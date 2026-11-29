@@ -19,6 +19,14 @@ plate, then anything you can't see before sending, then config ergonomics.
    per print, and nothing more. Packing by hand has come up once (sheets-04d, rows), so per
    the [skill precedent](../../design/process/dsl-extension-skill-evaluation.md) a second plate
    that wants packing comes before the skill. Session task board, 2026-10-03.
+2. **A rights record for each design in bikar, and a check that refuses a listing without one.**
+   D-102 says nothing goes on sale until a person has cleared it. The record keeps where the
+   design came from, where the pattern itself comes from (with the evidence that it is
+   historical), the source's terms, any permission, the credit line, a verdict for each channel
+   (our store, Etsy, UK-EU) and who cleared it when. The fields and the nine refusal rules are in
+   [selling rights](../../design/storefront/selling-rights.md#the-rights-record). This is bikar's
+   to build; it unblocks the Lab's store mode showing only cleared designs. From the selling-rights
+   check, 2026-11-29.
 
 ## Waiting on Omar
 
@@ -50,6 +58,18 @@ plate, then anything you can't see before sending, then config ergonomics.
   for the Lab and the print-time color match both reuse this read, so they have nothing to serve
   until it runs. On macOS the background `node` may also need allowing under Local Network
   settings. From the session task board, 2026-11-02.
+- **Selling rights: two emails and one call before gBV can be listed.** All three are in
+  [selling rights](../../design/storefront/selling-rights.md#first-actions-cheapest-first), each
+  with what to say. (1) Email GeoGebra at office@geogebra.org to ask whether drawing in GeoGebra and
+  then selling coasters rebuilt in our own tool needs their commercial licence. Every design drawn
+  in GeoGebra waits on this. (2) Ask Samira Mian for written permission to sell coasters of her
+  ten-fold rosette (video gBV_JTt3Kxk), naming the channels and the credit. gBV waits on this. (3)
+  Decide whether the check holds GeoGebra-drawn designs until GeoGebra answers (recommended, costs
+  nothing today because gBV waits on the other two anyway) or only records the tool. The two
+  options are side by side in
+  [hold 1](../../design/storefront/selling-rights.md#hold-1-designs-drawn-in-geogebra). Meanwhile
+  a session can trace gBV to a dated source at the Itimad-ud-Daula tomb, which Omar then confirms.
+  From the selling-rights check, 2026-11-29.
 
 ## Found elsewhere, maybe this loop's
 
