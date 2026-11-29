@@ -95,6 +95,9 @@ spinner, orb and fidget-toy work; only the calls that pick a plate are here. Hig
 
 ### E. The spinner coaster: five choices
 
+**On hold** (Omar, 2026-11-28: "i want to hold on all spinner related peices"). Don't ask
+these or build a plate for them; see [the lower-priority backlog](../../docs/tasks/backlog.md#on-hold).
+
 The watcher session's pick is option 1 on each. The design is
 [spinner-coaster-design](../../docs/design/pieces/spinner-coaster-design.md).
 

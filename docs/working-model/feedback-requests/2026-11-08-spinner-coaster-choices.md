@@ -4,6 +4,9 @@ date: 2026-11-08
 
 # Spinner coaster: five choices before the first test piece
 
+**On hold** (Omar, 2026-11-28: "i want to hold on all spinner related peices"). None of the
+calls below was answered; leave them until he takes the spinner off hold.
+
 Tick one box per call. Nothing gets printed until you've answered. The first test pieces go to the
 plates session only after you say yes, and none of them risks the printer.
 

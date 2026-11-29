@@ -50,7 +50,8 @@ The backlogs stay where they are; this file points at them:
    line to `.claude/skills/prioritize-design/scoring.md`, add the import as a catalog-expansion
    backlog item, then run the `import-construction` skill on it. Get the D- id from
    `python3 tools/next_id.py next D`. The same call is entry D in [plates-and-feedback's list of plate decisions](plates-and-feedback.md#plate-decisions-waiting-on-omar-from-every-session).
-2. **Spinner coaster: five choices.** The design is
+2. **Spinner coaster: five choices. On hold** (Omar, 2026-11-28: "i want to hold on all spinner
+   related peices"); see [the lower-priority backlog](../../docs/tasks/backlog.md#on-hold). The design is
    [spinner-coaster-design.md](../../docs/design/pieces/spinner-coaster-design.md) (#957); the
    choices page with a picture per option is
    [2026-11-08-spinner-coaster-choices.md](../../docs/working-model/feedback-requests/2026-11-08-spinner-coaster-choices.md)
