@@ -54,9 +54,12 @@ someone's permission, and which are off-limits?
 - **Our own changes give us almost nothing of our own.** A new size, new colors, or the same design
   in plastic instead of paper are not original authorship ([F7](../../research/selling-rights-research-a.md#f7-compendium-iii-chapter-300-copyrightable-authorship-copyrightgov),
   §311.2; F6, §906.3). They also do not clean a source we had no right to use.
-- **Credit is mostly good manners in the US, and a legal duty only in some places.** The US moral
-  right of attribution does not cover applied art or merchandise (17 U.S.C. §101,
-  [F2](../../research/selling-rights-research-a.md#f2-17-usc-101-definitions-cornell-lii)). The UK
+- **Credit is mostly good manners in the US, and a legal duty only in some places.** The US right
+  "to claim authorship" belongs only to "the author of a work of visual art" (17 U.S.C. §106A,
+  [F40](../../research/selling-rights-research-a.md#f40-17-usc-106a-rights-of-attribution-and-integrity-cornell-lii)),
+  and that definition leaves out applied art and merchandise (§101,
+  [F2](../../research/selling-rights-research-a.md#f2-17-usc-101-definitions-cornell-lii)). A
+  licence can still make credit a condition (5b below). The UK
   gives the right only once an author asserts it ([F25](../../research/selling-rights-research-a.md#f25-uk-copyright-designs-and-patents-act-1988-s77-right-to-be-identified)),
   and France makes it perpetual ([F30](../../research/selling-rights-research-a.md#f30-french-intellectual-property-code-article-l121-1)).
   Both attach to an author's *work*, so they matter only where we used one.
@@ -77,7 +80,7 @@ Four ideas do most of the work. Each is from a primary source in the research fi
    expression is not protected either (merger), and stock elements common to a genre are not
    protected (scènes à faire). Both are named in the Copyright Office's Compendium, §313.3(B) and
    §313.4(I) (F7). Its examples come from stories, software and a jellyfish sculpture. **None of
-   the 50 sources searched here applies them to a geometric pattern**, so how far they reach for
+   the 52 sources searched here applies them to a geometric pattern**, so how far they reach for
    a ten-fold rosette is open.
 3. **Derivative work versus independent re-creation.** A derivative work recasts "one or more
    preexisting works" (§101, F2), and "merely incorporating ... [a] common geometric shape from
@@ -95,7 +98,7 @@ Four ideas do most of the work. Each is from a primary source in the research fi
    follow. Someone else's protected pattern stays protected when we put it on a coaster. And the
    coaster's shape is free to all. **Our patterns are often the cut-through structure of the
    piece, not paint on a surface.** That the test treats a structural pattern the same way is our
-   inference; none of the 50 sources searched here deals with a pierced or inlaid pattern.
+   inference; none of the 52 sources searched here deals with a pierced or inlaid pattern.
 
 **The Compendium is registration practice.** It says what the Copyright Office will register, not
 what a court will find infringed. We lean on it because courts often cite it, but a court can
@@ -109,13 +112,20 @@ A pattern drawn in the 14th or 16th century, or published in 1879, is out of cop
 Archive.org's copy of Bourgoin carries the Public Domain Mark
 ([F36](../../research/selling-rights-research-a.md#f36-internet-archive-search-api-bourgoin)),
 but that mark is the uploader's label, not a ruling. The fact that settles it is the publication
-year, 1879.
+year, 1879. The Copyright Office says "all works published in the United States before January 1,
+1931, are in the public domain"
+([F41](../../research/selling-rights-research-a.md#f41-copyright-office-circular-15a-duration-of-copyright)).
+Bourgoin was published in Paris, so that sentence does not cover it directly. Even a restored
+term for a foreign work is capped at what it "would have had", at most 95 years, which for 1879
+ended by 1974 (our reading of F41).
 
 Conditions:
 
 - **Work from the old source, not from a modern book's redraw of it.** A modern author who
   "selectively eliminated numerous design motifs" from public-domain carpets owned a thin
-  copyright in that selection, and a rival who copied the selection lost (Tufenkian, F11). A
+  copyright in that selection. The court found a rival's rug close enough to that selection to
+  infringe, and sent the case back for judgment for the designer unless a separate fraud defence
+  succeeded (Tufenkian, F11; what happened next was not looked up). A
   modern photo or faithful redraw of an old pattern gets no new protection in the US
   (Compendium §909.3(A), F6) or the EU (Directive 2019/790 Art. 14,
   [F28](../../research/selling-rights-research-a.md#f28-eu-directive-2019790-dsm-directive-article-14)).
@@ -140,7 +150,7 @@ restrict what we do with the video, which they call "Content": we may not "repro
 alter, modify" it except as the service allows
 ([F13](../../research/selling-rights-research-a.md#f13-youtube-terms-of-service)). We keep no frames
 and copy nothing from the video. The terms say nothing on what a viewer learns, and none of the
-50 sources searched here says they reach it. **How sure: medium-high.** **What would change it:**
+52 sources searched here says they reach it. **How sure: medium-high.** **What would change it:**
 a court reading "otherwise use ... any Content" to cover what was learned; or the pattern being
 the creator's own design after all (case 2b).
 
@@ -169,7 +179,8 @@ for the other two.
 
 ## Source 3: constructions following Broug's book
 
-The book is in copyright. It was published in 2008 and Broug is alive. Under the Thames & Hudson
+The book is in copyright. It was published in 2008, and a work made since 1978 is protected for
+its author's life plus 70 years (F41), so at least until 2078 whatever happens. Under the Thames & Hudson
 imprint it is a normal "all rights reserved" book; that last point is from a search snippet only
 ([S2](../../research/selling-rights-research-a.md#s2-eric-broug-rights-statements-from-search)).
 What the copyright covers is his text, drawings and photos, and any original designs or
@@ -302,9 +313,9 @@ protectable at all.
 - **France.** The right to be named is "perpétuel, inaliénable et imprescriptible" (F30). It
   attaches to an author's work, so it matters for sources 2b, 3b, 4a and 5, not for a method
   learned or an old anonymous pattern.
-- **Not researched: EU and UK design rights.** These are separate from copyright and can protect a
-  product's look for a few years after it is first shown. This is a real gap before shipping
-  there.
+- **Not researched: EU and UK design rights.** These are separate from copyright and may protect a
+  product's look. We fetched no source on them, so what they cover and for how long is not stated
+  here. This is a real gap before shipping there.
 - **Etsy.** A report takes a listing down without Etsy judging it, and "Repeat reports of
   infringement may result in the loss of account privileges"
   ([F34](../../research/selling-rights-research-a.md#f34-etsy-help-what-to-do-if-you-receive-a-notice-of-intellectual-property-infringement)).
@@ -344,7 +355,7 @@ protectable at all.
 
 **What credit does legally.**
 
-- US: credit is not owed for a coaster pattern (F2).
+- US: copyright law does not make credit owed for a coaster pattern (F2, F40). A licence or a contract still can.
 - Required where a licence makes it a condition (CC BY; GeoGebra's "Created with GeoGebra®, by
   [name of author of material]", F17).
 - UK and France: owed for an author's work, as above.
@@ -379,7 +390,7 @@ and the credit wording.
 
 | Source | Case | Verdict | How sure | Main sources |
 |---|---|---|---|---|
-| 1 Historical / public-domain book | traced to a dated old source | sellable (credit is good practice) | high | F1, F6 §909.3(A), F11, F28, F36 |
+| 1 Historical / public-domain book | traced to a dated old source | sellable (credit is good practice) | high | F1, F6 §909.3(A), F11, F28, F36, F41 |
 | 1 Historical / public-domain book | taken from a modern book's redraw | sellable with credit if it matches the old source; needs permission if it copies the modern selection | medium | F11, F6 |
 | 2 YouTube tutorial | historical pattern, found in an old source by us | sellable with credit | medium-high | F1, F7 §313.3(A), F9, F10, F13 |
 | 2 YouTube tutorial | creator's own design or arrangement | needs permission | medium | F6 §906.1, F11, F12 |
@@ -423,8 +434,10 @@ A listing check can refuse to list a design whose record is missing or fails a r
 
 - **No record, no listing.** Refuse any design without a record.
 - **The verdict must say yes.** Refuse unless the verdict is "sellable" or "sellable with credit".
-- **Sources 2 and 3 need a historical source.** Refuse if either source type is on the record and
-  the historical source field is empty, unless a permission row is filled in.
+  A design that "needs permission" moves to one of those two only when the permission field is
+  filled in, and the permission is then the reason for the verdict.
+- **Sources 2 and 3 need a historical source or a permission.** Refuse if either source type is
+  on the record and both the historical source field and the permission field are empty.
 - **Sources 4 and 5 need the licence.** Refuse if either source type is on the record and the
   licence-as-found field or its saved copy is empty.
 - **A credit is owed.** Refuse a "sellable with credit" design whose product page lacks the credit
@@ -463,9 +476,14 @@ These are ordered by how many designs each answer moves.
 
 ## Where this rests on snippets
 
-Of the 50 sources searched here, 39 were fetched and 11 were seen only as search snippets (the
+Of the 52 sources searched here, 41 were fetched and 11 were seen only as search snippets (the
 count and list are at the end of the [research file](../../research/selling-rights-research-a.md#what-was-searched-for-none-of-the-n-sources-claims)).
+Two of the fetched ones are second-hand copies, and nine more pages were opened but gave nothing
+to record; both are listed there too.
 
-No verdict above rests on a snippet alone. The Etsy rule (5c) rests on a news site's quote of Etsy's
-policy (F35); Etsy's own page refused us. The MakerWorld licence (5a) rests on a forum copy (F24).
-Both should be read on the primary page before a listing depends on them.
+Three points rest on a snippet alone: the Thingiverse line in 5a (S6), MakerWorld's commercial
+licence in 5b (S5), and the trademark point (S11). No verdict row rests only on them. The 5a
+verdict also stands on F21, F23 and F24, and 5b says each licence has to be read anyway. Two more
+rest on second-hand copies: the Etsy rule (5c) on a news site's quote of Etsy's policy (F35),
+because Etsy's own page refused us, and MakerWorld's standard licence (5a) on a forum copy
+(F24). All five should be read on the primary page before a listing depends on them.

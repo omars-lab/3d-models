@@ -28,8 +28,11 @@ How to read it:
 - **Fragments stay fragments.** For several pages the fetch tool capped each quote at about 125
   characters and handed back pieces. Where a quote below is a piece, it is shown as a piece, with
   "..." where the tool cut it. Pieces are not stitched together.
-- PDF quotes (the Copyright Office Compendium and the Star Athletica opinion) were re-checked by
-  searching the extracted text, so their wording is exact.
+- PDF quotes (F6 and F7, the Copyright Office Compendium; F12, the Star Athletica opinion) were
+  each checked by a script against the extracted PDF text after the draft was written. All
+  matched. Two failed the script only because the PDF breaks "two-dimensional" across a line, and
+  those two were checked by eye. Quotes from web pages (all other F entries) were not re-checked
+  this way; they are as the fetch tool returned them.
 - "Not found in N pages" means I looked on the N pages named and the thing was not there. It does
   not mean it does not exist.
 
@@ -68,9 +71,11 @@ Sources are numbered **F1...** (fetched) and **S1...** (snippet only). The count
   art, motion picture or other audiovisual work," ... "(ii) any merchandising item or advertising,
   promotional, descriptive, covering, or packaging material or container;"
 - Supports: a coaster is very likely a useful article (my reading: it protects a table surface;
-  the statute does not name coasters). The US moral right of attribution (§106A) does not reach
-  applied art or merchandise, so the US gives no general legal right to be credited for a coaster
-  pattern.
+  the statute does not name coasters). The US right "to claim authorship" belongs only to "the
+  author of a work of visual art" (§106A, F40), and this definition leaves out applied art and
+  merchandise. So, in my reading, the US copyright statute gives no general legal right to be
+  credited for a coaster pattern. Other US laws (contract terms, a licence's attribution clause)
+  can still require credit.
 
 ### F3. 17 U.S.C. §103, Cornell LII
 
@@ -280,8 +285,10 @@ bind courts.
   and arrangement."
 - Disposition: "We therefore VACATE the judgment of the district court and REMAND"; on remand, if
   the defense fails, the court "should enter judgment for the plaintiff and proceed to determine
-  the appropriate remedies". The defendant's rug copied Tufenkian's selection closely enough to
-  infringe the thin copyright.
+  the appropriate remedies". My reading of the opinion (not the court's words): the court found
+  the defendant's rug close enough to Tufenkian's selection to infringe, so the plaintiff wins
+  unless the defendant's separate fraud defence succeeds on remand. I did not look up what
+  happened on remand.
 - Supports: (a) a modern designer's selection from a traditional pattern (what they kept, dropped,
   rearranged) can be protected, thinly; (b) going back to the public-domain source and making our
   own selection is lawful; copying the modern designer's particular selection is the risk. This is
@@ -297,9 +304,12 @@ bind courts.
 - Test: a feature of a useful article is eligible if it "(1) can be perceived as a two- or
   three-dimensional work of art separate from the useful article and (2) would qualify as a
   protectable pictorial, graphic, or sculptural work either on its own or in some other medium if
-  imagined separately from the useful article."
-- "Just as two-dimensional fine art correlates to the shape of the canvas on which it is painted,
+  imagined separately from the useful article." (This is the wording at the end of the opinion;
+  its opening says "either on its own or fixed in some other tangible medium of expression".)
+- From the syllabus (the summary printed before the opinion, which is not part of it): "Just as
+  two-dimensional fine art correlates to the shape of the canvas on which it is painted,
   two-dimensional applied art correlates to the contours of the article on which it is applied."
+  The opinion itself says "fine art corresponds to the shape of the canvas".
 - "respondents have no right to prohibit any person from manufacturing a cheerleading uniform of
   identical shape, cut, and dimensions to the ones on which the decorations in this case appear.
   They may prohibit only the reproduction of the surface designs in any tangible medium of
@@ -698,8 +708,15 @@ bind courts.
   with no licenseurl field.
 - Supports: the item carries the Public Domain Mark. **The mark is the uploader's label, not a
   legal ruling.** The underlying fact is the date: published in 1879; a search summary (below)
-  gives Bourgoin's death as 1908. A work published in 1879 is in the US public domain (my
-  statement from the general US term rules, which I did not fetch here).
+  gives Bourgoin's death as 1908. The Copyright Office says "all works published in the United
+  States before January 1, 1931, are in the public domain" (F41). Bourgoin was published in Paris,
+  not the US, so that sentence does not cover it directly. The same circular says certain foreign
+  works were "restored as of January 1, 1996", and "the duration of the restored term is based on
+  the term of protection the work would have had without the informality". It gives the longest
+  term for older works as "95 years". My reading: even a restored term for a book published in
+  1879 would have ended by 1974, so Bourgoin is out of copyright in the US too. A lawyer should
+  confirm this before we rely on the same reasoning for a foreign book published after about
+  1930.
 
 ### S10. Bourgoin catalogue entries
 
@@ -760,12 +777,53 @@ bind courts.
   the time; the Compendium examples stand in for them).
 - How other sellers of Islamic-pattern goods word credit and permission. I found none to quote.
 
+## 11. Added after a review of the draft
+
+A review of the first draft found two claims that rested on my memory, not a fetched page. These
+two pages were fetched to ground them.
+
+### F40. 17 U.S.C. §106A (rights of attribution and integrity), Cornell LII
+
+- URL: https://www.law.cornell.edu/uscode/text/17/106A
+- Status: fetched
+- §106A(a): "Subject to section 107 and independent of the exclusive rights provided in section
+  106, the author of a work of visual art—"; (a)(1)(A) gives that author the right "to claim
+  authorship of that work".
+- Supports: the US credit right belongs only to the author of "a work of visual art". Read with
+  F2's definition, which excludes "applied art" and "any merchandising item", it does not reach a
+  coaster pattern (my reading).
+
+### F41. Copyright Office Circular 15A, Duration of Copyright
+
+- URL: https://www.copyright.gov/circs/circ15a.pdf (footer: "REVIEWED: 08/2011 REVISED: 04/2026")
+- Status: fetched (PDF downloaded, text extracted)
+- A work created on or after January 1, 1978 gets "a term lasting for the author's life plus an
+  additional 70 years."
+- "Applying these standards, all works published in the United States before January 1, 1931,
+  are in the public domain."
+- Foreign works: "certain foreign works whose U.S. copyright protection had been lost because of
+  noncompliance with formalities of U.S. law, were restored as of January 1, 1996", and "the
+  duration of the restored term is based on the term of protection the work would have had".
+- Supports: (a) Broug's 2008 book is protected for his life plus 70 years, if he is its sole
+  author and it is not a work made for hire (I did not check either); (b) the old-books reasoning
+  in F36.
+
 ---
 
 ## What was searched (for "none of the N sources" claims)
 
-- Pages fetched and read: 39 (F1 to F39).
+- Pages fetched and read: 41 (F1 to F41). Two of them are secondary copies of the rule they
+  report (F24, a forum copy of MakerWorld's licence; F35, a news site's copy of Etsy's rule).
+  F16 (Broug's home page) is counted for what it does not say: it has no permissions statement.
 - Pages seen only as search snippets: 11 (S1 to S11).
+- Pages opened that gave nothing worth recording, not counted above: archive.org's Bourgoin
+  details page (HTTP 404; the search API, F36, was used instead); findlaw's Second Circuit copy of
+  Tufenkian and a second law.resource.org copy (both HTTP 404); casemine's Tufenkian commentary
+  (paraphrase only, no quotes); vlex's Tufenkian excerpt (partial; it agreed with F11, as noted
+  there); help.printables.com (the address did not resolve); Shopify's help index at
+  help.shopify.com/en/manual/intellectual-property (an index page; F33 is the real page); the
+  Art of Islamic Pattern FAQ page (only its title came back); the TMEP (only the Foreword came
+  back, see S11).
 - Pages that refused the fetch tool and were reached another way or not at all: justia.com,
   openjurist.org, courtlistener.com (Tufenkian: reached via law.resource.org); makerworld.com
   (forum copy instead); thingiverse.com/legal, etsy.com/legal/ip, etsy.com/legal/creativity
@@ -775,4 +833,4 @@ bind courts.
   2026-09-27 (their licence position section) and the storefront design doc's GeoGebra and Broug
   lines.
 
-When the design note says "none of the sources searched here", it means these 50.
+When the design note says "none of the sources searched here", it means these 52 (41 fetched and 11 snippets).
