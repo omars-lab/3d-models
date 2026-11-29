@@ -12,12 +12,7 @@ another session is still using, a trap that needs a fix in its own PR.
 ### One app: what waits on Omar or comes later (2026-11-13)
 
 The one-app work (design `docs/design/process/users-and-surfaces-design.md`, D-130) moves the
-Print Hub's pages into the bikar Studio. The active items are in the monitor-print-watcher session's
-task list; these wait on Omar or come after them.
-
-- **Waits on Omar: re-run `make -C ~/Workspace/git/bikar app-agent-install` once** after the bikar
-  PR that adds the comment server's launch agent merges. That loads the second agent, so the
-  Comment button (press C) on http://127.0.0.1:7137/ stays up at login beside the app on 7136.
+Print Hub's pages into the bikar Studio. These wait on Omar or come later.
 - **Three look calls on the side bar (bikar #380, merged):** the cool grey document pages beside
   the bar's warm paper in light mode; faint text in dark mode at 4.3:1, under the usual 4.5:1 as it
   was before; and the editor on a phone, which cuts its code off at the right.
