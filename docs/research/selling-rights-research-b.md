@@ -88,6 +88,7 @@ these beyond what is written here):
 | F24 | 35 U.S.C. §171 (design patents) | statute | fetched (summarizer) |
 | F25 | 15 U.S.C. §1125(a) (Lanham Act §43(a)) | statute | fetched (summarizer) |
 | F26 | MakerWorld Membership Program Agreement | platform contract | fetched (raw, browser), partial |
+| F27 | Creative Commons BY 4.0 legal code | licence | fetched (raw) |
 | S1 | News coverage of Etsy's June 2025 handmade change for 3D prints | press | snippet |
 | S2 | Review Board refusal, Dunhill "Engine Turn" pattern | agency decision | snippet |
 | S3 | Review Board refusal, Hästens check fabric pattern | agency decision | snippet |
@@ -100,7 +101,9 @@ these beyond what is written here):
 | S10 | French CPI art. L121-1 (moral right) | statute | snippet |
 | S11 | EU Community Design Regulation 6/2002 art. 11 | statute | snippet |
 
-Totals: 26 fetched (F1 to F26) and 11 snippet-only (S1 to S11).
+Totals: 27 fetched (F1 to F27) and 11 snippet-only (S1 to S11). Of the 27 fetched, 20 were read
+raw (as text, or in a browser) and 7 only through a summarizer (F2, F15, F19, F20, F23, F24,
+F25). F26 was read only in part.
 
 ## US copyright: statute
 
@@ -482,6 +485,21 @@ Totals: 26 fetched (F1 to F26) and 11 snippet-only (S1 to S11).
 - Supports: selling prints of a CC BY-NC model, or of a remix of it, is outside the licence. The
   licence also does not reach material that is not protected in the first place (2(a)(2) and the
   general rule that a licence covers only rights the licensor has).
+
+### F27. Creative Commons Attribution 4.0, legal code
+
+- URL: https://creativecommons.org/licenses/by/4.0/legalcode.en
+- Read as: fetched (raw)
+- Quotes:
+  - 2(a)(1): "the Licensor hereby grants You a worldwide, royalty-free, non-sublicensable,
+    non-exclusive, irrevocable license to exercise the Licensed Rights in the Licensed Material
+    to: reproduce and Share the Licensed Material, in whole or in part; and produce, reproduce,
+    and Share Adapted Material." Unlike F16, the grant has no "NonCommercial" limit.
+  - 3(a)(1): "If You Share the Licensed Material (including in modified form), You must: retain
+    ... identification of the creator(s) ... a copyright notice; a notice that refers to" the
+    licence, and so on (the same attribution terms as F16).
+- Supports: prints of a CC BY model, or of a remix, may be sold, with the credit section 3 asks
+  for. CC BY-SA was not fetched; it adds a share-alike term for adapted files.
 
 ### F26. MakerWorld Membership Program Agreement
 

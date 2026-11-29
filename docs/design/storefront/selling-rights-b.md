@@ -36,9 +36,11 @@ snippet is flagged here.
    protect an ornamental design, and Baker v. Selden sets ornamental designs apart from
    method-teaching on exactly this point. So the question for every design is: **what did the
    teacher teach — a historical pattern, or a design of their own?**
-2. **Historical patterns are free.** Mamluk, Timurid and Mughal patterns, and plates from 19th
-   century books like Bourgoin's, are in the public domain. A US appeals court called "Islamic"
-   patterns stock elements that nobody owns. What a modern designer can own is only what they
+2. **Historical patterns are free in the US.** Mamluk, Timurid and Mughal patterns, and plates
+   from 19th century books like Bourgoin's, are in the public domain. A US appeals court called
+   "Islamic" patterns stock elements that nobody owns. That case was about a building, in one
+   circuit, and it still let a claim over one designer's particular arrangement go to a jury (see
+   the transfer note in [§1](#1-historical-patterns-and-public-domain-books)). What a modern designer can own is only what they
    added: their own selection and arrangement. That protection is "thin" (it is only infringed by
    close copying).
 3. **Our changes do not make a borrowed design ours.** Recoloring, resizing, framing and moving
@@ -47,7 +49,9 @@ snippet is flagged here.
    own licence. Using the file to make something we sell needs that licence to allow commercial
    use. Most of the licences seen here do not.
 5. **Etsy is stricter than our own store.** Etsy requires a 3D print to come from the seller's own
-   design. Prints of someone else's STL are out on Etsy, even with a licence.
+   design. On our reading, prints of someone else's STL are out on Etsy, even with a licence. Press
+   coverage of the rule says it "is not clear", and Etsy's own page does not address licensed
+   files directly.
 6. **One open point affects almost every design: our use of GeoGebra itself.** GeoGebra's licence
    says any use "for a commercial purpose" needs a special licence. Designing products we sell
    in it is, on a plain reading, such a use. See [§4](#4-geogebra-files-uploaded-by-other-users).
@@ -66,7 +70,7 @@ good practice or a licence term), **needs permission**, **do not sell**, **unset
 | 3. Construction from Broug's 2008 book | same split as 2a / 2b on the pattern's origin; never copy the book's drawings, photos or text | same | medium | F3, F9, F8 |
 | 4a. GeoGebra file another user uploaded, used as the file | do not sell (needs permission from GeoGebra and the uploader) | do not sell | medium-high | F15, F14 |
 | 4b. Same construction re-derived by us from a historical source, without the file | as type 1 or 2a | as type 1 | medium | F15, F1, F11 |
-| 5a. Third-party STL/3MF with a licence that allows commercial use (CC BY, CC BY-SA, a paid commercial tier) | sellable with credit (the licence requires it) | do not sell (not our design) | high on Shopify; medium on Etsy | F16, F18, S5, S6, S7 |
+| 5a. Third-party STL/3MF with a licence that allows commercial use (CC BY, CC BY-SA, a paid commercial tier) | sellable with credit (the licence requires it) | do not sell (not our design) | high on Shopify for CC BY; medium for CC BY-SA (not fetched) and paid tiers (snippet only); medium on Etsy | F27, F16, F18, S1, S5, S6, S7 |
 | 5b. Third-party STL/3MF that is non-commercial or personal use (CC BY-NC, Standard Digital File License) | do not sell, unless the creator gives written permission | do not sell | high | F16, F26, S5, S6 |
 | 6. Our own variations (frame, size, color, split, theme) | takes the verdict of the design it is applied to | same | high | F4 906.3, F5 311.2, F3 |
 | 6'. Our own original composition (a new arrangement, not a copy of one) | sellable; we may own a thin copyright in it | sellable | medium-high | F11, F4 906.1, F8 |
@@ -209,6 +213,11 @@ pattern is Broug's own composition, ask him (or his studio, Broug Ateliers) for 
 
 **How sure:** medium. Not checked: the book's own copyright page or any permissions note.
 
+**What would change it:** a permissions note in the book, or a written statement from Broug, that
+grants or refuses use of his compositions in products. A pattern the book presents as historical
+turning out to be his own would move it from 2a to 2b. A composition we took for his own that
+turns out to be attested historically would move it from 2b to 2a.
+
 ## 4. GeoGebra files uploaded by other users
 
 **4a. Using another user's uploaded file: do not sell** without permission. GeoGebra's terms
@@ -234,7 +243,17 @@ intended to secure a commercial advantage or the generation of revenue" (F14, fe
 Designing products we sell in GeoGebra fits that wording on a plain reading. But all of the listed
 examples are about educational materials, so the page does not name our case. **This is
 unsettled, and it touches every design we redraw in GeoGebra.** It is a contract and licence
-point. It does not change who owns the patterns. Three ways through:
+point. It does not change who owns the patterns.
+
+**How sure:** medium-high for 4a (no source found gives a commercial right in another user's file;
+the one doubt is whether uploads count as "Website Content"). Medium for 4b, which is reasoned
+rather than stated. Low-medium for the cross-cutting point.
+
+**What would change it:** an uploader's own stated licence on their file, or GeoGebra saying user
+uploads are not "Website Content", would open 4a to that uploader's permission alone. A written
+answer from GeoGebra on product design would settle the cross-cutting point either way.
+
+Three ways through the cross-cutting point:
 
 - write to office@geogebra.org (the page invites it: "If you are not sure whether your use is
   commercial or not, please just get in touch");
@@ -259,8 +278,10 @@ This is item 2 on the lawyer list.
 - **Thingiverse:** each upload carries the licence its uploader chose (S7, **snippet only**, from
   2016).
 - **A licence that allows commercial use** (CC BY, CC BY-SA, a paid commercial tier): sellable
-  with the credit the licence requires. CC licences require the creator's name, the notice, a
-  link to the licence and a note of changes (F16 §3).
+  with the credit the licence requires. CC BY grants the right to "reproduce and Share" the
+  model and to "produce, reproduce, and Share Adapted Material", with no non-commercial limit
+  (F27 §2(a)(1)). It requires the creator's name, the notice, a link to the licence and a note of
+  changes (F27 §3, the same as F16 §3). CC BY-SA was not fetched. Paid tiers rest on snippets.
 - **On Etsy: do not sell third-party STLs at all.** Etsy's Creativity Standards say 3D-printed
   items "must be produced based on a seller's original design" (F18). Press coverage reads this as
   ruling out printing others' commercially licensed files, while noting that "the policy is not
@@ -270,7 +291,12 @@ A file's licence binds only the protected parts. A CC BY-NC STL of a plain histo
 not lock up the pattern (F16 §2(a)(2)). So we may redraw the historical pattern ourselves (type
 1), but we may not print their file.
 
-**How sure:** high for the non-commercial rule; medium for the Etsy reading.
+**How sure:** high for the non-commercial rule and for CC BY; medium for paid tiers and the Etsy
+reading.
+
+**What would change it:** a site's licence text changing, or a file's licence being changed by its
+creator. Save a copy of the licence with the date it was read. Etsy stating that licensed files
+may, or may not, count as a seller's design would settle the Etsy column.
 
 ## 6. Our own variations
 
@@ -288,7 +314,16 @@ Where we compose something new (a new arrangement of motifs, not a copy of anyon
 the coaster can be ours. It may carry a thin copyright of our own (Feist, F11; Tufenkian, F8; the
 wrapping-paper example in 906.1). The pattern on the face is separable from the coaster (Star
 Athletica, F6; 924.3(D)), so that copyright would reach copies on any product. The coaster's
-shape stays free for anyone.
+shape stays free for anyone (924.3(E), F4).
+
+**How sure:** high that color, size, medium and plain frames add nothing (the Compendium says so in
+words). Medium-high that a new arrangement of our own is ours, since whether it clears the
+originality bar is decided design by design.
+
+**What would change it:** a variation that does more than restyle, such as a substantial new
+arrangement, could carry authorship of its own. But it still cannot cure copying of a base that
+needs permission. A court reading "splitting into pieces" as an artistic choice rather than a
+production one would matter only for designs we composed ourselves.
 
 ## 7. Credit and asking permission
 
@@ -371,8 +406,9 @@ in a counter notice. A design without one is a strike we cannot answer.
 - **UK and EU: unsettled.** The verdicts above apply US law. UK and EU courts use a different
   originality test (the "author's own intellectual creation" line). This research fetched nothing
   on it, so the US answers cannot simply be carried over. Moral rights (above) add a credit and
-  no-distortion duty for protected works. Historical patterns stay free everywhere, because their
-  term has long run out. The open part is the modern compositions and the borderline redraws.
+  no-distortion duty for protected works. Historical patterns should stay free there too, because any
+  copyright in them would have run out centuries ago, but no UK or EU source was fetched to
+  confirm it. The open part is the modern compositions and the borderline redraws.
 - **Etsy:** adds two things. First, Etsy's "original design" rule. Third-party STLs are out, and
   our redraws of traditional patterns should be described as our own drawings. How Etsy reads
   "original design" for a redrawn traditional pattern is not stated (F18). Second, Etsy's counter
