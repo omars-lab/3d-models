@@ -168,6 +168,12 @@ not-yet line; a tool that can't draw it is the finding (Omar, 2026-10-01, `loose
 decides from opens on a marked-up picture, gives each option its own, and is looked at in Obsidian
 before he hears of it** ([rules](.claude/skills/request-feedback/page-template.md#rules); 2026-10-12).
 
+**Deciding on an experience is a visual decision, never text in a terminal.** A call about how
+anything looks or behaves on screen (color, contrast, layout, a phone view) is built as real
+options, each rendered in the real app at 1280 and 390 px, and picked on a `request-feedback`
+page. Never as an AskUserQuestion. (Omar, 2026-11-29, after the side bar's three look calls were asked in chat: "deciding on
+expeirences should be a visuaol decision ... not one driven by text in a termainl".)
+
 **Fewer prints, and a waiting plate goes stale.** A new plate first takes in every open question still
 worth its grams, so one small plate closes many (closeout-1). Never assume Omar still has a plate's pieces:
 once a later plate moves a question on, or weeks pass, offer reprint or superseded-by-<plate> (2026-11-05).
