@@ -103,7 +103,7 @@ composition, or a lawyer reading Baker v. Selden's carve-out (below, under type 
 the old pattern itself. On Etsy, see [the Etsy hold](#hold-2-etsy-and-a-faithful-historical-redraw).
 
 **A and B:** agree on the verdict and the confidence. A alone fetched the Bourgoin record and
-the 1931 rule; B alone cited the Copyright Office's examples that list "standard chevron" and
+the 1931 rule. Both cite Compendium §313.4(J), but B alone quoted its list, which names "standard chevron" and
 "Familiar religious symbols such as crosses, stars, crescents" among things no one can register,
 with the closing line that a larger design using them "may be registered if the work as a whole
 contains a sufficient amount of creative expression" (Compendium §313.4(J), B-F5, re-checked).
@@ -120,7 +120,7 @@ our store.
   sequence "falls squarely within Section 102(b)'s exclusions" (both re-checked).
 - The Copyright Office lists "An extrapolation or application of an idea or system that always
   produces substantially the same result" among things it cannot register (Compendium §313.3(A),
-  B-F5, re-checked). Following a compass-and-ruler construction to its fixed result fits that.
+  A-F7, B-F5, re-checked). Following a compass-and-ruler construction to its fixed result fits that.
 - **Flagged, one pass only (B-F9, re-checked):** Baker itself says "these observations are not
   intended to apply to ornamental designs, or pictorial illustrations addressed to the taste. Of
   these it may be said, that their form is their essence." So the method rule protects us in
@@ -278,7 +278,9 @@ is sellable.
 
 "Held" means not listed there until the named question is answered. The Etsy column is held for
 types 1 to 4 because of [the Etsy hold](#hold-2-etsy-and-a-faithful-historical-redraw); Etsy is not
-open yet (D-102), so that costs nothing today. Every row drawn in GeoGebra is also subject to
+open yet (D-102), so that costs nothing today. Where the Etsy column says "needs permission" or
+"ask first", a permission is needed *and* the Etsy hold still applies: permission from a teacher
+does not make the design "a seller's original design". Every row drawn in GeoGebra is also subject to
 [the GeoGebra hold](#hold-1-designs-drawn-in-geogebra).
 
 | Source type | Our Shopify store | Etsy | How sure | A and B agree? | Sources |
@@ -336,7 +338,9 @@ channel when any of these hold, and says which:
 1. The design has no record.
 2. That channel's verdict is anything other than "sellable" or "sellable with credit".
 3. Where the pattern comes from is "unknown", or "creator's own" with no permission entry.
-4. The type is 1, 2a, 3 (historical) or 4b and the historical evidence or how-matched line is empty.
+4. Where the pattern comes from is "historical" and the historical evidence or how-matched line
+   is empty. This is keyed on the pattern's origin, not the source type, so a type 6 variation of
+   a historical design is held to it too.
 5. The creator's stated terms limit commercial use (type 2d) and there is no permission entry.
 6. The type is 4a or 5 and the licence text or its saved copy is missing.
 7. The verdict is "sellable with credit" and the credit line is empty.
@@ -349,8 +353,10 @@ still sets the verdict; the check does not work it out.
 
 ## The two holds Omar sets
 
-Both are recommendations here. Each is listed under "Waiting on Omar" in the
-[print-infrastructure backlog](../../tasks/print-infrastructure/backlog.md#waiting-on-omar).
+Both are recommendations here. Hold 1 is listed under "Waiting on Omar" in the
+[print-infrastructure backlog](../../tasks/print-infrastructure/backlog.md#waiting-on-omar),
+because it decides whether gBV can be listed. Hold 2 is not listed yet: it matters only when Etsy
+is about to open (D-102: Etsy later), and asking Etsy support then is the first step.
 
 ### Hold 1: designs drawn in GeoGebra
 
@@ -391,11 +397,13 @@ public-domain patterns. A faithful redraw of a 400-year-old pattern may or may n
 2. **Ask Samira Mian** for written permission (Omar, minutes): which design (the ten-fold rosette
    from video gBV_JTt3Kxk), selling 3D-printed coasters, our own store and later Etsy, US and
    abroad, for how long, and the credit she would like. **Unblocks** gBV's type 2d. If she
-   declines, gBV comes off the store whatever the trace finds, since her answer is the cheapest
-   way to remove the doubt about her terms.
+   declines, what happens to gBV is Omar's call. One option is to drop it. The other is to redraw
+   it from the historical source alone, as type 4b allows for a file. Whether her written terms
+   still reach a pattern we learned from her video is the open legal question (lawyer item 4).
 3. **Trace gBV to a historical source** (a session can do it; Omar confirms). The storefront doc
-   says the video teaches "the Itimad-ud-Daula tomb's ten-fold rosette" (Agra, built 1622 to 1628).
-   That is the video's claim, not yet a match. A quick search found leads, not a match: a photo
+   says the video teaches "the Itimad-ud-Daula tomb's ten-fold rosette" (in Agra). That is the
+   video's claim, not yet a match, and the tomb's date should come from the same source as the
+   match. A quick search found leads, not a match: a photo
    caption of a panel with ten-point stars at the tomb (Wikipedia, "Tomb of I'timād-ud-Daulah"),
    and the MIT tiling database's entries for the tomb (tilingsearch.mit.edu). Match a dated
    photograph or survey drawing to our drawing, side by side, and record it. **Unblocks** gBV's
@@ -410,7 +418,9 @@ public-domain patterns. A faithful redraw of a 400-year-old pattern may or may n
 
 ## What a lawyer should look at
 
-In the order that would change the most:
+D-102 already names "legal advice that a record per design is not enough" as a reason to reverse
+it, so a lawyer's read is the planned way to test this doc. In the order that would change the
+most:
 
 1. **GeoGebra.** Is drawing in GeoGebra then rebuilding in our own tool "commercial use", and does
    clause 7.2's "derived product" reach a non-licensee? Changes hold 1 and every GeoGebra-drawn row.
@@ -437,12 +447,26 @@ In the order that would change the most:
 |---|---|---|---|
 | Should the check hold GeoGebra-drawn designs now? | yes, refuse without a licence until settled | only once the question is decided | no source settles the question either way; the checker recommends A's rule on cost (hold 1) |
 | 2a confidence | medium-high; did not report YouTube's viewing clause | medium, because of it | the clause is there, word for word (re-checked); B's rating |
-| Baker v. Selden | method free; "it does not say the illustrations themselves may be copied" | method free, but the ornamental-designs carve-out applies to drawings | the carve-out is in the opinion (re-checked). Not a contradiction: A's hedge holds and B found more |
 | "2c" | creator said no commercial use | origin unknown | both cases are real; kept as 2c (unknown) and 2d (creator's terms) |
-| Type 6' | not a separate row | own composition sellable | B's row kept, flagged as one pass |
 | 5a confidence for CC BY | medium-high | high | the CC BY legal code allows sharing and requires credit (re-checked); B's rating |
 | Lawyer list order | GeoGebra first | tutorial compositions first | a matter of judgment; merged above with GeoGebra first because it touches every GeoGebra-drawn design |
-| Star Athletica's "correlates to the contours" | in the syllabus; the opinion says "corresponds to the shape of the canvas" | quoted as the opinion | the opinion has both phrases (re-checked); B was right, A's note was incomplete |
+
+**Not disagreements, but worth knowing:**
+
+- **One pass found more.** On Baker v. Selden, A said the method is free and "it does not say the
+  illustrations themselves may be copied". B found the passage that carves out ornamental designs
+  (re-checked). A's hedge holds; B simply went further. On the Compendium's surface-pattern
+  examples, A quoted §924.3(A) and B quoted §924.3(B), and both labels are right. B's separate
+  type 6' row (our own composition) is a case A did not split out, kept and flagged as one pass.
+- **A re-check that differed from a researcher's note.** A wrote that "correlates to the
+  contours" is from the syllabus and that the opinion says "corresponds to the shape of the
+  canvas". The opinion has both phrases, so B's quote of the opinion was right and A's note was
+  incomplete.
+- **A re-check that found less.** B quoted GeoGebra's licence page as saying, in effect, "If you
+  are not sure whether your use is commercial, get in touch". That line did not come back when the
+  checker re-read the page through a summarizing fetch. It is not contradicted, only unconfirmed.
+- **Shopify's counter-notice timing and repeat-infringer rule** are B's alone. A's page did not
+  have them ("Not found in 1 page").
 
 ## Verification
 
@@ -458,7 +482,8 @@ to us is still that one pass's reading and stays flagged.
 | Definitions of "derivative work", "useful article" (§101) | A-F2, B-F2 | re-read word for word, confirmed | both |
 | "Merely incorporating ... common geometric shape ... does not constitute derivative authorship" (Compendium §311.1) | A-F7 | re-read word for word, confirmed | A only |
 | Minuscule variations and change of medium add no copyright (§311.2) | A-F7, B-F5 | re-read word for word, confirmed | both |
-| "Extrapolation or application of an idea or system that always produces substantially the same result" (§313.3(A)) | B-F5 | re-read word for word, confirmed | B only |
+| "Extrapolation or application of an idea or system that always produces substantially the same result" (§313.3(A)) | A-F7, B-F5 | re-read word for word, confirmed | both (A cites it in its table, B quotes it) |
+| A new work's copyright covers only what it adds (§103(b)) | A-F3, B-F3 | not re-opened by the checker; both passes quote the same section | both |
 | Only a limited number of ways to express an idea: no registration (§313.3(B)) | A-F7, B-F5 | re-read word for word, confirmed | both |
 | "simple combination of a few familiar symbols or designs with minor linear or spatial variations"; chevron, stars, crescents; "larger design may be registered" (§313.4(J)) | A-F7, B-F5 | re-read word for word, confirmed; A quoted the opening, B the list and closing line | both |
 | Common geometric shapes; "unusual pattern" vs "preordained or obvious arrangement" (§906.1) | A-F6, B-F4 | re-read word for word, confirmed | both |
@@ -484,13 +509,19 @@ to us is still that one pass's reading and stays flagged.
 | GeoGebra GitHub clause 7.2 "derived product", in the commercial licence terms | A-F19 | re-read via a summary, confirmed; application flagged | A only |
 | cjAFU4ck: author Stewart C. Russell, "© 2026 GeoGebra®", cites Broug pp. 204-205 | A-F20 | re-read via a summary, confirmed | A only |
 | Samira Mian: "for personal use only" ... "without my prior written permission" | A-F14 (B-S9 snippet) | re-read via a summary, confirmed | A fetched; B snippet |
+| Samira Mian sells tutorial packs and merchandise on her own site | A-F15 | not re-opened; A only | A only |
+| No permissions statement on Broug's own site | A-F16 | not re-opened; "not found in 1 page" is A's, not a search of everything Broug has written | A only |
+| CC licences do not reach what copyright does not protect; licensors may sell commercial permissions | A-F22 | re-read word for word, confirmed | A only |
 | CC NonCommercial definition; §8(a) no restriction where no licence is needed | A-F21, B-F16 | re-read word for word, confirmed | both |
 | CC BY 4.0: may share, must identify the creator | B-F27 | re-read word for word, confirmed | B only |
 | MakerWorld standard licence forbids selling prints | A-F24 (B-F26 partial) | re-read via a summary of the forum copy, confirmed; still a user's copy, not MakerWorld's page | both, secondary |
 | Printables grants no licence of its own for files | A-F23 | could not re-fetch: the page returned 403, then a bot check in a browser | A only |
 | Etsy: computerized-tool items "must be produced based on a seller's original design", June 10, 2025 | B-F18 (A-F35 secondary) | re-read word for word in a browser, confirmed; the page does not define "original design" | both |
 | Etsy IP policy, October 29, 2026: counter notices "for US-based copyright infringement reports only", restore after 10 business days | B-F17 (A-S8 snippet) | re-read word for word in a browser, confirmed | B fetched; A snippet |
-| Shopify removes on notice; repost "in 10 to 14 business days"; repeat infringers terminated | B-F19, A-F33 | re-read via a summary, confirmed | both |
+| Shopify may remove content that breaks others' rights | A-F33, B-F20 | not re-opened (A-F33's page); consistent with B-F19 below | both |
+| Shopify repost "in 10 to 14 business days" after a counter-notice; repeat infringers' stores terminated | B-F19 | re-read via a summary, confirmed. A did not find these: "Not found in 1 page: Shopify's counter-notice steps or repeat-infringer rule" | B only |
+| US takedown law: a counter-notice restores material in 10 to 14 business days unless the owner sues (§512(g)) | A-F4 | not re-opened; matches the Shopify and Etsy pages above; one pass only, not carried into a verdict | A only |
+| Removing an author's name or licence terms from a copied file is its own risk (§1202) | A-F5 | not re-opened; one pass only. Reason the record keeps the licence copy and credit line for types 4 and 5 | A only |
 | VARA (§106A) excludes applied art | A-F40, B-F23 | re-read word for word, confirmed | both |
 | UK s.77 right must be asserted; s.80 derogatory treatment | A-F25, A-F26, B-F21, B-F22 | re-read via a summary, confirmed | both |
 | France L121-1 moral right is perpetual | A-F30 (B-S10 snippet) | re-read via a summary, confirmed | A fetched; B snippet |
@@ -499,7 +530,13 @@ to us is still that one pass's reading and stays flagged.
 | Lanham Act §43(a) false endorsement | B-F25 | not re-opened by the checker; flagged | B only |
 | Design patents (35 U.S.C. §171) | A-F38, B-F24 | not re-opened by the checker; no verdict rests on it | both |
 | Broug's book "All Rights Reserved"; Broug welcoming use | A-S2, B-S8 | snippets only, not re-opened; flagged | one pass each |
-| Model-site licence summaries (Thingiverse, Printables tiers) | A-S5, A-S6, B-S5, B-S6, B-S7 | snippets only, not re-opened; flagged | both, snippets |
+| Model-site licence summaries (Thingiverse, Printables tiers, MakerWorld's commercial tier) | A-S4, A-S5, A-S6, B-S5, B-S6, B-S7 | snippets only, not re-opened; flagged | both, snippets |
+| Shopify's acceptable use page and DMCA form page; Etsy's help page on receiving a notice | A-F31, A-F32, A-F34 | not re-opened; background on how takedowns reach us, no verdict rests on them | A only |
+| Etsy's June 2025 change, as press and other reports described it | A-F35, A-S9, B-S1 | not re-opened; superseded by the Etsy page itself (B-F18, re-read above) | both, secondary |
+| Craft patterns "generally not eligible for copyright" (a university library page) | A-F37 | not re-opened; A kept it as context only, since sewing patterns are not drawn art | A only |
+| Old patterns are prior art against a design patent (35 U.S.C. §102) | A-F39 | not re-opened; A only | A only |
+| More Review Board refusals; Hamil (a fabric-pattern case) | B-S2, B-S3, B-S4 | snippets only, not re-opened; flagged | B only |
+| Cofemel commentary; Bourgoin catalogue entries; USPTO on ornamental refusals | A-S7, A-S10, A-S11 | snippets only, not re-opened; flagged | A only |
 
 ## What neither pass searched
 
