@@ -38,39 +38,42 @@ Sources are numbered **F1...** (fetched) and **S1...** (snippet only).
 
 ## The short answer
 
-**Historical family, and the rosette itself is a near match; our coaster differs in two ways.**
+**Historical family. The video's tile is a near match to the wall; our coaster differs from the
+wall in two ways, and both come from us, not from the video.**
 
-The central part of our drawing sits on a rosette in a 2014 photograph of a panel on the tomb's
-wall (F2, F1). These parts land on the stones with only the drift that perspective explains:
+Our lines were drawn over a rosette in a 2014 photograph of a panel on the tomb (F2, F1). These
+parts land on the stones with only the drift that perspective explains:
 
 - the ten-pointed central star;
 - the ten darts around it;
 - the ten six-sided petals;
-- the ring of ten five-pointed stars.
+- eight of the ten small five-pointed stars around it.
 
-The rosettes repeat on a rhombic grid in both pictures.
+The rosettes repeat on a rhombic grid in both pictures. Where two rosettes sit side by side, the
+wall has a brown bow-tie: two half-stars facing each other, with white wedges between them. The
+video's tile makes the same shape. Its edges cut the small star at that corner in half, and each
+rosette keeps the half inside its own tile. The bow-tie's inner edges fall on the tile's edges
+(second picture below).
 
-It is not a line-for-line match of the whole coaster, for two reasons:
+So the whole coaster is not a line-for-line match, for two reasons:
 
-1. **The ten-pointed outline is our cut.** The coaster is one rosette with a ten-pointed outer
-   outline. On the building no rosette stands alone: its outer points run into shapes it shares with
-   the next rosettes. The outline is our choice of where to cut the field, not a closed shape on the
-   wall.
-2. **The joins between rosettes were not matched.** The shapes between rosettes are brown speckled
-   bow-ties and grey or white fillers on the wall. When I repeat our tile, I get lines lying along
-   the tile edges and corners that turn rather than run straight on. I could not make the two agree,
-   and could not show they differ either. They stay unchecked.
-
-The coaster shows only one rosette, so point 2 does not touch what we sell today. It would touch a
-tiled product.
+1. **Two of the ten small stars are completed by us.** The coaster draws the rosette's whole ring:
+   ten full five-pointed stars. On the wall, the two stars on the line to the side neighbors are
+   halves, joined into the bow-tie. The video's tile cuts them too. Our ring (bikar's construction,
+   not clipped to the tile) draws them whole.
+2. **The ten-pointed outline is our cut.** On the building no rosette stands alone: its outer points
+   run into shapes it shares with the next rosettes. The outline is our choice of where to cut the
+   field, not a closed shape on the wall.
 
 **Confidence:**
 
-- **Medium-high** that the rosette (all four parts listed above, plus the rhombic repeat) is on the
-  tomb.
-- **Medium** that nothing in our coaster is Samira Mian's own composition. Her description presents
-  it as the tomb's pattern, and no source I searched says she changed it. But the joins and the
-  outer points were not traced.
+- **Medium-high** that the rosette (star, darts, petals, eight full small stars, the rhombic repeat)
+  is on the tomb.
+- **Medium** that the video's tile, joins included, is the wall's pattern and not Samira Mian's own
+  composition. Her description presents it as the tomb's pattern, and no source I searched says she
+  changed it. The joins were matched by eye at one place, not traced stone by stone.
+- **High** that the two whole stars and the ten-pointed outline are ours. The video's final frame
+  cuts the stars at the tile corner, and the coaster does not.
 - **Low** on where on the building the panel is. F2 shows it on a wall, under an inscription band,
   beside a pierced stone screen. Neither the photo nor any text I found says which wall, or whether
   it is inside or outside.
@@ -100,6 +103,27 @@ How it was made:
 - **What is left out.** The Wade photo and Wichmann's drawing are not in this picture. Both are
   someone else's work under no open licence.
 
+At 3 o'clock and 9 o'clock in the left panel the wall has brown bow-ties, and in the middle panel our
+ring draws a full star over each. The other eight small stars sit on gold stars.
+
+### The join between two side-by-side rosettes
+
+![Left: the point where two side-by-side rosettes meet in the 2014 photo, with our tile repeated and drawn over it. Right: the same spot with only the coaster's whole ring drawn over it.](media/gbv-origin-a/gbv-join-on-tomb-photo.jpg)
+
+Photo: Royroydeb, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia
+Commons, from "Irregular patterns Itmad-ud-Daulah.jpg". Cropped, enlarged four times, and with our
+lines drawn over it. This combined picture is shared under CC BY-SA 4.0.
+
+- **Left, the video's tile repeated.** This is the rosette clipped to the rhombus, then copied to its
+  neighbors. Two tile edges cross at this corner, and they run along the inner edges of the two
+  brown half-stars. Each brown half is the part of a small star that lies in its own rosette's tile.
+- **Right, the coaster's ring.** Only the centre rosette's whole ring is drawn. It puts a full
+  five-pointed star here, centred on the tile corner. Its points cover the white wedges and the other
+  rosette's half.
+- **What this does not settle.** The fit is by eye at one join, with the same perspective drift. I
+  did not trace every stone of the bow-tie. I looked at other side-by-side joins by eye in F2 (top
+  and bottom halves) and in Wade's photo (F4): brown or dark bow-ties sit in the same place.
+
 ## Element by element
 
 "Match" means our lines lie on the stone joints. "Near match" means same shape and place, with the
@@ -110,11 +134,12 @@ drift above. "Differs" means the shapes are not the same. "Unchecked" means I co
 | Central star | ten points, each tip 72° (every line runs in one of five directions, 18° + 36k, so every angle is a multiple of 36°) | a white ten-pointed star; P48's text says "10-pointed star polygons with vertex angle of 72°" (F5) | near match |
 | Darts around the star | ten narrow four-sided regions between the star's points | ten black or grey darts in the same places; which are black and which grey varies from rosette to rosette | near match |
 | Petals | ten six-sided regions outside the darts | ten white six-sided pieces | near match |
-| Ring of small stars | ten five-pointed stars, 36° tips | ten gold five-pointed stars around each rosette | near match |
+| Ring of small stars | ten full five-pointed stars, 36° tips | eight full gold five-pointed stars; at the two places on the line to the side neighbors, a brown bow-tie of two half-stars | near match at eight; differs at two (we complete them) |
 | Centre | empty | a small gold flower roundel with a black dot inside the star | the photo has a filler we lack (an inlay detail, not a line of the pattern) |
 | Outer ten points | a closed ten-pointed outline at radius 1.0 | the same directions run on into shapes shared with the neighboring rosettes and into brown speckled fillers; no closed outline | differs: the outline is our cut of the field |
 | Repeat | rhombus with 72° and 108° corners; neighbor distances 1.453 across, 2.0 up and 1.236 on the diagonal; ratio 1.618 | rhombic; rough reading off the pin points: about 69° and a ratio of about 1.65, both bent by perspective | near match |
-| Between rosettes | when our clipped tile is repeated, 19 clipped segments lie along the tile edges; every line that reaches an edge meets a line in the next tile (no open ends), but many meet at turns of about 9°, 18° or 108°, not straight on | brown speckled bow-ties and grey or white fillers | unchecked: they do not look alike, but my clipping may not be how the video means the tile to repeat |
+| Between side-by-side rosettes (the video's tile, repeated) | 19 clipped segments lie along the tile edges, and every line that reaches an edge meets a line in the next tile (no open ends); at the side corner the two tile edges form the inner edges of two half-stars | a brown speckled bow-tie of two half-stars with white wedges above and below | near match by eye at one join; the lines along the tile edges are these bow-ties' inner edges, not stray lines |
+| Between rosettes elsewhere | many lines meet at turns of about 9°, 18° or 108° | grey or white fillers | unchecked |
 | Colors | none (a one-color coaster) | white marble, gold, black, grey and brown stone, spread unevenly across the panel | not a line question |
 
 What the video adds: its description says "the dotted lines of the rhombus indicate the tiles edge
@@ -124,9 +149,10 @@ same kind of repeat the wall shows. Its final frame (in this repo:
 shows the rosette clipped to that rhombus. The coaster takes one whole rosette instead
 ([gBV-top.png](../working-model/feedback-requests/2026-09-30-top-three-renders-media/gBV-top.png)).
 
-### Wichmann's drawing (P48) has something neither our drawing nor F2 shows
+### Wichmann's drawing (P48) shows the same half-stars
 
-The text of Tiling Search P48 (F5) agrees with our drawing on every point it states:
+The text of Tiling Search P48 (F5) agrees with the wall and with the video's tile on every point it
+states:
 
 - the symmetry group pmm;
 - every angle a multiple of 36°;
@@ -134,21 +160,17 @@ The text of Tiling Search P48 (F5) agrees with our drawing on every point it sta
 - five-pointed stars with 36° tips;
 - one of its tiles is a kite.
 
-**Its drawing does not agree in every row.** Some rows show full ten-pointed stars. The rows
-between show shapes that look like two half-stars joined and stretched, and places where black darts
-meet around white centres.
+It also says "8 five-pointed stars". That is a count over its repeating cell, not around one rosette,
+so I do not lean on it. It fits a wall where some star places are halves, not a ring of ten whole
+stars.
 
-**I did not find that in F2.** I looked at the top and bottom halves of the full panel. Every rosette
-there looked complete, and only the colors were uneven.
-
-**Three readings are possible, and none is settled:**
-
-- P48 records an irregularity in one panel;
-- P48 records a different panel (P48 is drawn from Wade's photo IND 0415, F4, not from F2);
-- P48 is a drawing slip.
-
-Looked at by eye, Wade's photo (F4) shows ten-fold rosettes on a rhombic grid ringed by gold
-five-pointed stars, like F2.
+Its drawing shows, between some rosettes, shapes that look like two half-stars joined, and places
+where dark darts meet around white centres. Before I looked at the join closely I read those as
+something F2 lacks. They are most likely the same bow-ties F2 shows where two rosettes sit side by
+side (picture above). That is a reading by eye; I did not lay P48's drawing over ours. P48 is drawn
+from Wade's photo IND 0415 (F4), not from F2. Looked at by eye, F4 shows ten-fold rosettes on a
+rhombic grid, ringed by gold five-pointed stars, with dark bow-ties between side-by-side rosettes,
+like F2.
 
 ## Did Samira Mian compose or simplify it?
 
@@ -164,15 +186,16 @@ pattern is from the Itimad Ud Daula, Agra in India." Her site lists a "Five & Te
 series but does not name this tomb or say anything about changing patterns (F10; the fetch tool
 returned a shortened page, so the rest of the site is unread).
 
-**Our drawing, measured, has nothing that the panel lacks inside the rosette.** The one thing
-in the coaster that is not on the wall as a closed shape is the ten-pointed outline. That is our cut,
-not hers.
+**Where the coaster differs from the wall, the difference is ours, not hers.** Inside the rosette,
+the video's tile has nothing the panel lacks, as far as the overlay shows. The two whole stars and
+the ten-pointed outline come from drawing the ring unclipped. Her final frame cuts those stars at
+the tile corner, as the wall does.
 
 **The hedges:**
 
 - Her own words are a claim, not evidence. The match above is the evidence.
 - Not finding a statement is not proof she changed nothing.
-- The joins between rosettes are unchecked.
+- The joins between rosettes were matched by eye at one place, not traced stone by stone.
 
 ## Where and when
 
@@ -212,12 +235,12 @@ areawise, rotated -1°". So the crop is 2026; the photo is 2014.
 | # | What | Link | Fetched or snippet | Date | Maker | What it gave |
 |---|---|---|---|---|---|---|
 | F1 | "Irregular patterns Itmad-ud-Daulah.jpg", Commons file and its upload record (API) | https://commons.wikimedia.org/wiki/File:Irregular_patterns_Itmad-ud-Daulah.jpg | fetched, image looked at | crop uploaded 2026-09-12 | photo Royroydeb; crop Wakobear | the rosette our lines are drawn on; CC BY-SA 4.0 |
-| F2 | "Decoration on the wall of the masoleoum of Itmad-ud-Daulah's tomb 3.jpg", full 3456×4608 image and record (API) | https://commons.wikimedia.org/wiki/File:Decoration_on_the_wall_of_the_masoleoum_of_Itmad-ud-Daulah%27s_tomb_3.jpg | fetched, image looked at (whole, top half, bottom half) | camera clock 2014-10-13; uploaded 2014-11-13 | Royroydeb, own work, CC BY-SA 4.0 | the whole panel in place on the wall; every rosette complete, colors uneven |
+| F2 | "Decoration on the wall of the masoleoum of Itmad-ud-Daulah's tomb 3.jpg", full 3456×4608 image and record (API) | https://commons.wikimedia.org/wiki/File:Decoration_on_the_wall_of_the_masoleoum_of_Itmad-ud-Daulah%27s_tomb_3.jpg | fetched, image looked at (whole, top half, bottom half) | camera clock 2014-10-13; uploaded 2014-11-13 | Royroydeb, own work, CC BY-SA 4.0 | the whole panel in place on the wall; rosettes on a rhombic grid, bow-ties between side-by-side rosettes, colors uneven |
 | F3 | "... tomb 1.jpg", 1280 px preview and record (API) | https://commons.wikimedia.org/wiki/File:Decoration_on_the_wall_of_the_masoleoum_of_Itmad-ud-Daulah%27s_tomb_1.jpg | fetched, image looked at | camera clock 2014-10-13 22:40:45 | Royroydeb, CC BY-SA 4.0 | the ten-fold panel above a six-fold lower panel |
-| F4 | David Wade, Pattern in Islamic Art, IND 0415 | https://patterninislamicart.com/single-id/460 | fetched, image looked at (not kept, not committed) | building "1626 CE / 1036 AH"; photo date not given | David Wade, "© 2026 David Wade" | same family by eye; no place on the building |
-| F5 | Brian Wichmann, Tiling Search P48 (HTML, PDF, GIF) | https://tilingsearch.mit.edu/HTML/data185/P48.html | fetched | page undated; cites Wichmann and Wade 2017, Fig 12.9b | Brian Wichmann | pmm; 72° ten-pointed stars; 36° five-pointed stars; a kite; all angles multiples of 36°; drawing has stretched shapes in some rows |
-| F6 | Tiling Search F6 | https://tilingsearch.mit.edu/HTML/data169/F6.html | fetched | page undated | Brian Wichmann, from an M. W. Meister photo | a different ten-fold pattern from the tomb (108° stars, regular pentagons); not ours |
-| F7 | Tiling Search IND0428 | https://tilingsearch.mit.edu/HTML/data189/IND0428.html | fetched | page undated | Brian Wichmann, from Wade IND 0428 | a six-fold pattern from the tomb; not ours |
+| F4 | David Wade, Pattern in Islamic Art, IND 0415 | https://patterninislamicart.com/single-id/460 | fetched, image looked at (a copy sits in my scratch folder only; not committed) | building "1626 CE / 1036 AH"; photo date not given | David Wade, "© 2026 David Wade" | same family by eye; no place on the building |
+| F5 | Brian Wichmann, Tiling Search P48 (HTML, PDF, GIF) | https://tilingsearch.mit.edu/HTML/data185/P48.html | fetched | page undated; cites Wichmann and Wade 2017, Fig 12.9b | Brian Wichmann | pmm; 72° ten-pointed stars; 36° five-pointed stars; a kite; all angles multiples of 36°; "8 five-pointed stars" per cell; drawing has joined half-stars between some rosettes |
+| F6 | Tiling Search F6 | https://tilingsearch.mit.edu/HTML/data169/F6.html | fetched (text only; its drawing not looked at) | page undated | Brian Wichmann, from an M. W. Meister photo | by its text a different ten-fold pattern from the tomb (108° stars, regular pentagons); not ours |
+| F7 | Tiling Search IND0428 | https://tilingsearch.mit.edu/HTML/data189/IND0428.html | fetched (text only; its drawing not looked at) | page undated | Brian Wichmann, from Wade IND 0428 | by its text a six-fold pattern from the tomb; not ours |
 | F8 | "Inlay Pattern from the Exterior of the I'timad ud-Daulah tomb in Agra.png", 1280 px preview and record (API) | https://commons.wikimedia.org/wiki/File:Inlay_Pattern_from_the_Exterior_of_the_I%27timad_ud-Daulah_tomb_in_Agra.png | fetched, image looked at | 2018-08-17 | Nina Garman, public domain | an eight-fold star pattern; not ours |
 | F9 | The video's own page, description and publish date read from the page's HTML | https://www.youtube.com/watch?v=gBV_JTt3Kxk | fetched (the fetch tool got no description; curl of the page did) | published 2017-12-13 | Samira Mian | "This pattern is from the Itimad Ud Daula, Agra in India."; the rhombus is the tile's edge, to be erased |
 | F10 | Samira Mian's site, front page | https://samiramian.uk | fetched (page shortened by the tool) | read 2026-11-30 | Samira Mian | a "Five & Tenfold Patterns" series; nothing on this tomb or on changing patterns |
@@ -240,27 +263,30 @@ only.
 
 ## Proposed values for the rights record
 
-- **where_the_pattern_comes_from:** historical.
+One sentence each, as the record asks.
 
-  The rosette is the tomb of Itimad-ud-Daula's ten-fold rosette. The coaster's ten-pointed outline
-  is our cut of that field, and belongs in "our changes".
-- **historical_evidence:** A ten-fold rosette panel on a wall of the tomb of Itimad-ud-Daula, Agra
-  (built in the 1620s, finished about 1628), photographed in 2014 by Royroydeb (Wikimedia Commons,
-  "Decoration on the wall of the masoleoum of Itmad-ud-Daulah's tomb 3.jpg", CC BY-SA 4.0). It is
+- **where_the_pattern_comes_from:** historical: the ten-fold rosette and its rhombic repeat are the
+  tomb of Itimad-ud-Daula's, and the coaster's two whole side stars and ten-pointed outline are our
+  changes (for "our changes").
+- **historical_evidence:** A ten-fold rosette panel on the tomb of Itimad-ud-Daula, Agra (built in
+  the 1620s, finished about 1628), in Royroydeb's 2014 photo "Decoration on the wall of the
+  masoleoum of Itmad-ud-Daulah's tomb 3.jpg" (Wikimedia Commons, CC BY-SA 4.0,
+  https://commons.wikimedia.org/wiki/File:Decoration_on_the_wall_of_the_masoleoum_of_Itmad-ud-Daulah%27s_tomb_3.jpg),
   also catalogued as Tiling Search P48 from David Wade's photo IND 0415.
-- **how_matched:** Our ring's lines were drawn over one rosette of the 2014 photo, placed by three
-  rosette centres. They fit the ten-pointed star, darts, petals and ring of ten five-pointed stars:
+- **how_matched:** Our lines, placed on the 2014 photo by three rosette centres, fall on its
+  ten-pointed star, darts, petals, eight full small stars and (for the video's tile, repeated) the
+  bow-tie of half-stars between side-by-side rosettes, within perspective drift and by eye
+  (`docs/research/media/gbv-origin-a/gbv-ring-on-tomb-photo.jpg`,
+  `docs/research/media/gbv-origin-a/gbv-join-on-tomb-photo.jpg`).
 
-  - within perspective drift;
-  - with the rhombic repeat agreeing;
-  - with the joins between rosettes not checked.
-
-  The picture is `docs/research/media/gbv-origin-a/gbv-ring-on-tomb-photo.jpg`.
+"On the tomb" follows the `contested:` block. "On a wall" rests only on the photo's own title and
+what it shows, so it is left out of the proposed value.
 
 **Confidence:**
 
 - medium-high for "historical" on the rosette;
-- medium for "nothing in the coaster is her composition";
+- medium that the video's tile, joins included, is the wall's and not her composition;
+- high that the two whole side stars and the outline are ours;
 - low on where on the building.
 
 This would move gBV from 2d toward 2a: sellable with credit once Samira Mian's written permission is
@@ -269,7 +295,7 @@ research does not answer them.
 
 **What would change the answer:**
 
-- a photo of a joint between rosettes that shows lines our tile lacks or adds (a 2a-with-changes
-  call, still not 2b for the coaster's single rosette);
+- a traced join between rosettes that shows lines the video's tile lacks or adds (that would be
+  something she changed, and would need its own call);
 - a statement by Samira Mian that she redrew or simplified the rosette;
 - a survey drawing that disagrees with the 72° tips or the five-pointed stars.
