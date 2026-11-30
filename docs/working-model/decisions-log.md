@@ -6201,7 +6201,9 @@ Omar, 2026-10-05, ticking seven calls of the
   the price move. Every price is still blank until the pricing settings are filled.
 - **No server and no signing key in the store.** A tampered cart line is caught by the hub after
   payment and held.
-- **bikar gains a rights record per design, and the first product waits for gBV's.**
+- **bikar gains a rights record per design, and the first product waits for gBV's.** Changed by
+  [D-132](#d-132--legal-questions-are-assumptions-in-the-raid-log-not-holds-in-code) on 2026-11-30:
+  the record and its check were taken out, and the legal questions are RAID assumptions instead.
 - **Opening waits on a photo of a printed gBV in one theme.** The photo setup is his.
 - **A store-launch skill holds one pre-launch checklist** that gathers every item the store still
   needs before it opens, from all the designs.
@@ -7077,5 +7079,49 @@ The listing is still refused until two more things happen: the GeoGebra hold is 
 drawn in GeoGebra) and someone signs the record off. The credit wording is a draft. The table has
 no UK/EU column, so that verdict is not given yet.
 
+*Since [D-132](#d-132--legal-questions-are-assumptions-in-the-raid-log-not-holds-in-code) (same
+day):* bikar's rights record and its check were taken out, so nothing refuses gBV's listing any
+more. The facts above are kept in [selling rights](../design/storefront/selling-rights.md#gbvs-record-as-it-stood).
+
 **What would reverse it:** Samira Mian objecting to coasters of this design being sold, which pulls
 the listing.
+
+## D-132 — Legal questions are assumptions in the RAID log, not holds in code
+
+Omar, 2026-11-30, in chat:
+
+- "hold on emailing them too / add this to backlog ... we are assuming we will have legal gorunds
+  to defend our use case. to minitage risk i will work with a lawer, oursessions should not worry
+  about this"
+- "tenant wise ... we should assume that we will successfully address our asusmptions"
+- "code wise ... having legal holds is a smell ... i want to remove all such logic and instead, add
+  the proper assumptions to our raid log"
+
+### What changed
+
+- **bikar's selling-rights check is gone** ([bikar #396](https://github.com/NaqshCoffee/bikar/pull/396), merged 2026-11-30): the
+  `bikar rights check` command, its nine rules, the GeoGebra hold setting, the `rights/` folder with
+  gBV's one record, and their tests. Nothing else called it. bikar's issue write-up of
+  2026-11-30, "The selling-rights check is removed" in its docs/issues folder, says how to bring
+  it back.
+- **The store's list is a sale choice, not a clearance** ([coffee-house-storefront #630](https://github.com/NaqshCoffee/coffee-house-storefront/pull/630), merged 2026-11-30):
+  its design-rights.yaml became on-sale.yaml, holding only the themes Omar puts on sale.
+  The sync already read nothing else, so the built store entries are unchanged.
+- **Each open legal question is an assumption** in the [RAID log](../raid.md), A3 to A9, worked
+  as if it resolves in our favour. Risk R1 holds the mitigation (Omar and a lawyer) and the
+  fallback (pull a listing if a complaint or a lawyer's answer says so).
+- **D-102's call 9 no longer gates a listing.** It chose "a record per design ... nothing listed
+  without one". The record per design is no longer kept and no longer required, and no sign-off
+  is needed to list a design. The rest of D-102 stands.
+- **Hold 1 and hold 2** in [selling rights](../design/storefront/selling-rights.md#the-two-questions-that-were-holds)
+  are not chosen either way: they are removed, and their questions are A3 and A7.
+
+### What stays
+
+The [selling-rights doc](../design/storefront/selling-rights.md) is kept as the reading list for
+the lawyer, and its verdict table as guidance: a third-party file under a non-commercial licence is
+still not something we sell, because that is a settled answer, not an open question.
+
+**What would reverse it:** a lawyer's answer, or a complaint, that one of the assumptions is
+wrong. That answer reopens the one question it touches, as a change to the work (pull a listing,
+redraw a design), not as a gate in code.

@@ -75,7 +75,7 @@ sources:
     url: https://www.youtube.com/watch?v=jlTmt_279M4
     supports: [caption, story]
 
-# Whose drawing our construction follows. Feeds the selling-rights record (design-rights, call 9).
+# Whose drawing our construction follows: the credit and the source the selling-rights doc reads (D-132).
 credit:
   creator: unravelling pattern
   title: "islamic geometry: how to draw 7, 4 fold pattern"

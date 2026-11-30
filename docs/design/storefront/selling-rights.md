@@ -9,8 +9,17 @@ feeds: "call 9 of the storefront design (which designs may be sold) and D-102"
 
 **Status:** draft, 2026-11-29. This is the consolidated doc to act on. It merges two independent
 research passes ([A](selling-rights-a.md), [B](selling-rights-b.md)), and a third agent re-opened
-the sources behind every claim the verdicts rest on (see [Verification](#verification)). Two holds
-are Omar's to set ([The two holds](#the-two-holds-omar-sets)). A lawyer has not read any of it.
+the sources behind every claim the verdicts rest on (see [Verification](#verification)). A lawyer
+has not read any of it.
+
+**Since 2026-11-30 nothing here holds a listing.** Omar: "code wise ... having legal holds is a smell
+... i want to remove all such logic and instead, add the proper assumptions to our raid log"
+([D-132](../../working-model/decisions-log.md#d-132--legal-questions-are-assumptions-in-the-raid-log-not-holds-in-code)).
+bikar's rights record and its check were taken out, and each open legal question below is now an
+assumption in the [RAID log](../../raid.md) (A2 to A9), which we proceed on. Omar works them with a
+lawyer, and risk R1 there says what happens if one fails. This doc stays as the research behind
+those assumptions and the lawyer's reading list. Where it says "held", "hold" or "the check", read
+it as the research's recommendation at the time, not a rule anything enforces.
 
 ## The premise and the question
 
@@ -100,7 +109,7 @@ modern redraw.
 
 **What would change it:** finding that the "historical" pattern is really a modern author's
 composition, or a lawyer reading Baker v. Selden's carve-out (below, under type 2) as reaching
-the old pattern itself. On Etsy, see [the Etsy hold](#hold-2-etsy-and-a-faithful-historical-redraw).
+the old pattern itself. On Etsy, see [the Etsy question](#etsy-and-a-faithful-historical-redraw) (assumption A7).
 
 **A and B:** agree on the verdict and the confidence. A alone fetched the Bourgoin record and
 the 1931 rule. Both cite Compendium §313.4(J), but B alone quoted its list, which names "standard chevron" and
@@ -277,12 +286,14 @@ is sellable.
 
 ## The verdict table
 
-"Held" means not listed there until the named question is answered. The Etsy column is held for
-types 1 to 4 because of [the Etsy hold](#hold-2-etsy-and-a-faithful-historical-redraw); Etsy is not
-open yet (D-102), so that costs nothing today. Where the Etsy column says "needs permission" or
-"ask first", a permission is needed *and* the Etsy hold still applies: permission from a teacher
-does not make the design "a seller's original design". Every row drawn in GeoGebra is also subject to
-[the GeoGebra hold](#hold-1-designs-drawn-in-geogebra).
+This is the research's reading, as checked on 2026-11-29. "Held" meant "not listed there until
+the named question is answered"; since D-132 each such question is an assumption in the
+[RAID log](../../raid.md) we proceed on, so read "held" as "rests on that assumption". The Etsy
+column was held for types 1 to 4 because of [the Etsy question](#etsy-and-a-faithful-historical-redraw)
+(now A7); Etsy is not open yet (D-102). Where the Etsy column says "needs permission" or
+"ask first", a permission is needed *and* the Etsy question still applies: permission from a
+teacher does not make the design "a seller's original design". Every row drawn in GeoGebra also
+rests on [the GeoGebra question](#geogebra) (now A3).
 
 | Source type | Our Shopify store | Etsy | How sure | A and B agree? | Sources |
 |---|---|---|---|---|---|
@@ -301,12 +312,17 @@ does not make the design "a seller's original design". Every row drawn in GeoGeb
 | 6. Our changes to a design (size, color, frame, split, theme) | the base design's verdict | the base design's verdict | high | agree | A-F3, A-F6, A-F7; B-F3, B-F4, B-F5 |
 | 6'. Our own original composition | sellable | sellable | medium-high | only B | B-F4, B-F8, B-F11 |
 | Any type, shipped to the UK or EU | held (separate UK-EU verdict) | held | low | B as a row; A more sources | A-F25 to A-F30; B-F21, B-F22, B-S10, B-S11 |
-| Any design drawn in GeoGebra | unsettled: held under the recommended rule | held | low | agree it is unsettled; disagree on holding now | A-F18, A-F19; B-F14 |
+| Any design drawn in GeoGebra | unsettled; we proceed on assumption A3 (D-132) | held | low | agree it is unsettled; disagree on holding now | A-F18, A-F19; B-F14 |
 
 ## The rights record
 
-One record per design, kept in bikar's design files (D-102). These fields merge both passes' lists;
-each line says why it is there.
+**Not built any more.** bikar kept one record per design and a check that refused a listing from
+2026-11-30 (bikar #394, #395) until D-132 took both out the same day. The table below is kept as
+the list of facts worth having on file for a design, the kind of thing a lawyer or a takedown
+notice would ask for. Nothing reads it and nothing refuses on it. gBV's record as it stood is kept
+[below](#gbvs-record-as-it-stood).
+
+These fields merge both passes' lists; each line says why it is there.
 
 | Field | What it holds | Why |
 |---|---|---|
@@ -319,7 +335,7 @@ each line says why it is there.
 | how matched | one or two lines on how we checked our drawing against the old source, with a side-by-side picture | shows we matched the old pattern, not a modern author's choices |
 | creator's stated terms | any written statement by the tutorial maker, author or uploader on commercial use, with link, date and a saved copy; and, if a person ruled that it does not hold this design back, who set it aside, when and why | type 2d, and so a later change of terms cannot be argued backwards; the statement stays as found when it is set aside |
 | licence as found | for files: the licence text as found, its link, the date, and a saved copy (PDF or picture) | licences change; the copy shows what applied on the day |
-| drawing tool | GeoGebra, our pattern language, other; and GeoGebra's answer or licence, if any | [the GeoGebra hold](#hold-1-designs-drawn-in-geogebra) |
+| drawing tool | GeoGebra, our pattern language, other; and GeoGebra's answer or licence, if any | [the GeoGebra question](#geogebra) |
 | permission | who gave it, when, its scope (which design, channels, countries, products, how long), the credit asked for, and the saved reply | needed whenever a verdict says "needs permission" or "ask first" |
 | our changes | what we changed or composed | type 6 and 6'; shows what is ours |
 | verdict per channel | Shopify, Etsy, UK-EU: sellable, sellable with credit, needs permission, ask first, held, do not sell | the check reads this |
@@ -330,11 +346,10 @@ each line says why it is there.
 | cleared by, cleared on | who signed off and the date | D-102: a person clears each design |
 | re-check by | a date, or a trigger (a new channel, a new country, a licence change) | verdicts age |
 
-### What the check refuses
+### What the check refused, before it was removed
 
-The check runs when a design is listed (the Lab's store mode, per the
-[launch checklist](../../../.claude/skills/launch-store/checklist.md)). It refuses a listing on a
-channel when any of these hold, and says which:
+Kept as a record of what was built and taken out (D-132); none of it runs. The check ran when a
+design was to be listed, and refused a listing on a channel when any of these held:
 
 1. The design has no record.
 2. That channel's verdict is anything other than "sellable" or "sellable with credit".
@@ -347,22 +362,73 @@ channel when any of these hold, and says which:
 6. The type is 4a or 5 and the licence text or its saved copy is missing.
 7. The verdict is "sellable with credit" and the credit line is empty.
 8. The drawing tool is GeoGebra and there is neither GeoGebra's answer nor a licence on file
-   (the recommended rule; [hold 1](#hold-1-designs-drawn-in-geogebra) is Omar's call).
-9. Cleared by or cleared on is empty, or the re-check date has passed.
+   (the recommended rule, then called hold 1).
+9. Cleared by or cleared on was empty, or the re-check date had passed.
 
-Rules 3 to 9 keep a "sellable" verdict from standing without the evidence it rests on. A person
-still sets the verdict; the check does not work it out.
+Rule 6's advice still stands as plain sense rather than a rule: a file whose licence says
+non-commercial (type 5b) is not something we sell.
 
-## The two holds Omar sets
+### gBV's record as it stood
 
-Both are recommendations here. Hold 1 decides whether gBV can be listed. Since 2026-11-30 it is
-**on hold**, with the GeoGebra email, in the
-[lower-priority backlog](../../tasks/backlog.md#on-hold): Omar works the legal side with a lawyer,
-and sessions proceed on the assumption that we have legal grounds to defend our use case
-([RAID log](../../raid.md), A2 and R1). Hold 2 is not listed yet: it matters only when Etsy
-is about to open (D-102: Etsy later), and asking Etsy support then is the first step.
+gBV is the ten-fold rosette from the tomb of Itimad-ud-Daula, our first product (D-102). Its
+record in bikar held these facts when the record was removed (bikar #395, the last version). They
+are kept here so nothing is lost; the full record can be read back from bikar's history at commit
+f44a88a5, file rights/designs/gBV_JTt3Kxk.json.
 
-### Hold 1: designs drawn in GeoGebra
+- **Type and verdicts:** 2a (a tutorial of a pattern we traced to a historical source); what we
+  took, the pattern; origin, historical. Shopify, "sellable with credit"; Etsy, "held" (now
+  assumption A7); UK and EU, not set, since the verdict table has no UK and EU column (now A8).
+- **The source we learned from:** Samira Mian's video "#13 Tenfold - Itimad Ud Daula - Mughal
+  India - How to draw Islamic Geometry", <https://www.youtube.com/watch?v=gBV_JTt3Kxk>, used
+  2026-09-28.
+- **The historical evidence:** a ten-fold rosette panel in inlaid stone on the tomb of
+  Itimad-ud-Daula in Agra; where on the building is not settled. The tomb was built in the 1620s
+  and finished about 1628; no source dates the inlay itself. Three sources:
+  [Royroydeb's photo](https://commons.wikimedia.org/wiki/File:Decoration_on_the_wall_of_the_masoleoum_of_Itmad-ud-Daulah%27s_tomb_3.jpg)
+  on Wikimedia Commons (CC BY-SA 4.0); [David Wade's photo IND 0415](https://patterninislamicart.com/single-id/460),
+  undated; and Brian Wichmann's drawing [Tiling Search P48](https://tilingsearch.mit.edu/HTML/data185/P48.html),
+  made from Wade's photo. Details in the [origin research](../../research/gbv-origin-consolidated.md).
+- **How matched:** our rosette's lines, recomputed from the construction, lie on P48 to within 1%
+  of the central star's radius in 72 of 80 segments, and every line of the rhombus tile the video
+  teaches lies on it. That is a match to Wichmann's reading of the wall. Against the wall itself,
+  our lines drawn on Royroydeb's photo sit on the stone joints by eye only, with no correction for
+  camera angle ([the picture](../../research/media/gbv-origin-b/commons-side-by-side.jpg)). The
+  8 segments off P48 are our own: 6 of the coaster's 41 faces, where the two side stars are drawn
+  whole and four outer points beside them are reshaped.
+- **The creator's stated terms:** Samira Mian, on her
+  [Patreon page](https://www.patreon.com/c/samiramian), found 2026-11-29: "All teaching materials
+  and resources provided by me are for personal use only. They must not be used, copied, or
+  distributed for any paid workshops, classes, or commercial purposes ... without my prior written
+  permission." Read from fragments of the page; no saved copy. Not settled: whether it takes in her
+  free YouTube videos, whether it binds a viewer who never joined her Patreon, and whether drawing
+  a pattern we learned counts as using the materials. Set aside by Omar on 2026-11-30
+  ([D-131](../../working-model/decisions-log.md#d-131--gbv-is-historical-and-may-be-listed-with-credit-to-the-tomb-without-waiting-for-the-video-maker)),
+  in the record's words: "If she objects, the listing is pulled." The question behind it is
+  assumption A5.
+- **Credit line,** shown on the product page: "After a ten-fold rosette inlaid in stone on the tomb
+  of Itimad-ud-Daula, Agra (1620s)." Whether it implies endorsement is assumption A6.
+- **Drawing tool:** GeoGebra, then rebuilt in naqsh, our pattern language; no answer or licence
+  from GeoGebra. The GeoGebra commands are youtube's reconstructions/gBV_JTt3Kxk/construction.ggb-commands,
+  sha256 5c082fc6e6e95b821f894ec99daf6035008bb710e48b9e267d335152d6eb6c68; the naqsh file is
+  bikar's patterns/Constructions/gBV_JTt3Kxk.bkr. Whether GeoGebra needs a licence is assumption A3.
+- **Our changes:** redrawn step by step from the video as GeoGebra commands, then imported into
+  naqsh; made into a flat minimal coaster, its loose pieces and a cup band. In the drawing: the two
+  small stars at 3 and 9 o'clock drawn whole (the wall has half-stars joined into a bow-tie), the
+  four outer points beside them reshaped, the single rosette cut out along its outline, the inlaid
+  flowers left out, and colors chosen per theme.
+- **Not filled:** licence (none, it is not a file), permission, a trademark check on the name
+  (now A9), a side-by-side picture field, and a re-check date. Its two re-check triggers were
+  "Samira Mian objects: pull the listing" and "GeoGebra's written answer is on file".
+- **Sign-off:** none was given before the record was removed; since D-132 none is needed to list.
+
+## The two questions that were holds
+
+The research recommended two holds. Both are now assumptions we proceed on (D-132): GeoGebra is
+A3 and Etsy is A7 in the [RAID log](../../raid.md). The facts behind each stay here for the lawyer.
+Emailing GeoGebra is on hold with the rest of the legal work, in the
+[lower-priority backlog](../../tasks/backlog.md#on-hold).
+
+### GeoGebra
 
 GeoGebra's licence page says "Any use of GeoGebra for a commercial purpose is subject to and
 requires a special license", and its examples are about publishers, paid courses and "educational
@@ -373,33 +439,29 @@ reading alone, flagged). We draw in GeoGebra and then rebuild in our own pattern
 that is "use of GeoGebra for a commercial purpose" no source settles. GeoGebra's own page says to
 ask them at office@geogebra.org (B-F14).
 
-| Option | What it buys | What it costs | What it commits us to |
-|---|---|---|---|
-| **Hold now (recommended)**: rule 8 refuses until GeoGebra answers or a licence is held (A's rule) | nothing goes on sale on an untested reading of GeoGebra's terms | every GeoGebra-drawn design, gBV included, waits for one email reply. Since D-131 (2026-11-30) gBV waits only on this and its sign-off, so the hold now delays gBV until GeoGebra answers | send the email now; if they say a licence is needed, buy one or redraw in another tool |
-| **Record, don't hold**: the tool is recorded, rule 8 is off until the answer comes (B's rule) | listings are not held by GeoGebra's reply time | we may sell before learning it was not allowed; a takedown or licence fee after the fact | still send the email; turn rule 8 on if the answer is "licence needed" |
+The research weighed holding GeoGebra-drawn designs until GeoGebra answered (A's rule) against
+recording the tool and selling meanwhile (B's rule). D-132 settled it the second way, without the
+check: we proceed on assumption A3, and if GeoGebra or a lawyer says a licence is needed, we buy
+one or redraw in another tool (R1's fallback).
 
-Recommended because the cost was near zero when written (robustness over ease). Since D-131 it is
-gBV's time to market: the hold keeps gBV off the store until GeoGebra replies.
-
-### Hold 2: Etsy and a faithful historical redraw
+### Etsy and a faithful historical redraw
 
 Etsy's Creativity Standards (last updated June 10, 2025) say items made with "computerized tools
 such as a laser printer, 3D printer" "must be produced based on a seller's original design"
 (B-F18, re-checked in a browser). The page does not define "original design" and says nothing about
 public-domain patterns. A faithful redraw of a 400-year-old pattern may or may not be "our design".
 
-| Option | What it buys | What it costs | What it commits us to |
-|---|---|---|---|
-| **Hold types 1 to 4 off Etsy until Etsy answers (recommended)** | no shop suspension risk on a new channel | nothing until Etsy opens (D-102: Etsy later) | ask Etsy support before opening there |
-| **List only 6' and clearly-changed designs on Etsy** | a start on Etsy without asking | judgment per design on "changed enough", which Etsy does not define | a second, Etsy-only verdict per design |
+The research recommended keeping types 1 to 4 off Etsy until Etsy support answered. Under D-132
+this is assumption A7 instead: we proceed as if Etsy accepts a faithful redraw. It costs nothing
+today, since Etsy is not open (D-102: Etsy later).
 
 ## First actions, cheapest first
 
-1. **On hold since 2026-11-30** (Omar, with a lawyer; see [the two holds](#the-two-holds-omar-sets)).
-   **Email GeoGebra** at office@geogebra.org (Omar, minutes): "We draw constructions in GeoGebra,
+1. **On hold since 2026-11-30** (Omar, with a lawyer; the question is assumption A3, see
+   [GeoGebra](#geogebra)). **Email GeoGebra** at office@geogebra.org (Omar, minutes): "We draw constructions in GeoGebra,
    then rebuild them in our own software and sell physical coasters made from our rebuild. No
    GeoGebra file, picture or output is in the product. Is this commercial use that needs a
-   licence?" **Unblocks** hold 1: every GeoGebra-drawn design, gBV included.
+   licence?" Since D-132 it blocks nothing: the answer either confirms A3 or starts R1's fallback.
 2. **Ask Samira Mian** for written permission (Omar, minutes): which design (the ten-fold rosette
    from video gBV_JTt3Kxk), selling 3D-printed coasters, our own store and later Etsy, US and
    abroad, for how long, and the credit she would like. **No longer blocks gBV** since
@@ -410,7 +472,7 @@ public-domain patterns. A faithful redraw of a 400-year-old pattern may or may n
 3. **Done 2026-11-30 ([D-131](../../working-model/decisions-log.md#d-131--gbv-is-historical-and-may-be-listed-with-credit-to-the-tomb-without-waiting-for-the-video-maker)).** gBV was traced to the
    tomb ([research](../../research/gbv-origin-consolidated.md)) and recorded as 2a, historical,
    with the video maker's terms set aside by Omar's call. Shopify is "sellable with credit",
-   Etsy "held"; the listing still waits on the GeoGebra hold and a sign-off. The action as
+   Etsy "held". Since D-132 nothing else waits: no GeoGebra hold and no sign-off. The action as
    first written: **Trace gBV to a historical source** (a session can do it; Omar confirms). The storefront doc
    says the video teaches "the Itimad-ud-Daula tomb's ten-fold rosette" (in Agra). That is the
    video's claim, not yet a match, and the tomb's date should come from the same source as the
@@ -419,8 +481,9 @@ public-domain patterns. A faithful redraw of a 400-year-old pattern may or may n
    and the MIT tiling database's entries for the tomb (tilingsearch.mit.edu). Match a dated
    photograph or survey drawing to our drawing, side by side, and record it. **Unblocks** gBV's
    "where the pattern comes from" field (2d becomes 2a plus permission, or 2b).
-4. **Build the record and the check in bikar** ([backlog item 2](../../tasks/print-infrastructure/backlog.md#open-in-roi-order)).
-   **Unblocks** listing anything, as D-102 requires.
+4. **Built 2026-11-30 (bikar #394, #395) and removed the same day by D-132.** The action as first
+   written was to build the record and the check in bikar, since D-102 asked for a record before
+   any listing. D-132 replaced the check with assumptions in the RAID log.
 5. **Consider a cleaner first product.** The candidate screen credits jlTmt_279M4 to Bourgoin's
    plate 170 ([licence position](../../research/candidate-screen-2026-09-27.md#licence-position)),
    a public-domain book on the Internet Archive. If it is redrawn from the plate and not drawn in
@@ -434,7 +497,7 @@ it, so a lawyer's read is the planned way to test this doc. In the order that wo
 most:
 
 1. **GeoGebra.** Is drawing in GeoGebra then rebuilding in our own tool "commercial use", and does
-   clause 7.2's "derived product" reach a non-licensee? Changes hold 1 and every GeoGebra-drawn row.
+   clause 7.2's "derived product" reach a non-licensee? Tests assumption A3 and every GeoGebra-drawn row.
    (A put this first, B second.)
 2. **Where a teacher's own composition starts.** When is a tutorial or book pattern the creator's
    own selection (Tufenkian's thin copyright) rather than the historical pattern? Changes 2a/2b and
@@ -456,7 +519,7 @@ most:
 
 | Point | A | B | What the source shows |
 |---|---|---|---|
-| Should the check hold GeoGebra-drawn designs now? | yes, refuse without a licence until settled | only once the question is decided | no source settles the question either way; the checker recommends A's rule on cost (hold 1) |
+| Should the check hold GeoGebra-drawn designs now? | yes, refuse without a licence until settled | only once the question is decided | no source settles the question either way; the checker recommended A's rule on cost. D-132 went with neither: no check, assumption A3 |
 | 2a confidence | medium-high; did not report YouTube's viewing clause | medium, because of it | the clause is there, word for word (re-checked); B's rating |
 | "2c" | creator said no commercial use | origin unknown | both cases are real; kept as 2c (unknown) and 2d (creator's terms) |
 | 5a confidence for CC BY | medium-high | high | the CC BY legal code allows sharing and requires credit (re-checked); B's rating |

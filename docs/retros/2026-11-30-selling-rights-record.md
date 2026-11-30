@@ -11,6 +11,8 @@ folded: no
 - `build/look` (this session's starting folder) is a folder inside the shared main checkout, not a worktree. A `git switch -c` there moved the shared checkout off master until it was switched back. Run `git rev-parse --show-toplevel` before making a branch from a folder you did not create.
 - Two bikar pushes timed out on tests other repos' jobs had starved (load average 45 to 75). Waiting for the load to fall below 8 with a background `until` loop, then pushing, got through.
 - The after-edit hook `check-decision-anchors.py` from the decision-tracking-manager plugin points at a file that does not exist, and errors on every edit. The edits still go through.
+- Later the same day (branch legal-holds-to-assumptions): a bikar path written in backticks in the decisions log failed hook `35-doc-pointers`, because the gate looks for it in this repo. Write a sibling's path as plain text plus its PR link.
 
 ## Worth copying
+- Taking a legal hold out of the store was wording only: its sync script read just the on-sale list, so the file was renamed and reworded, and the store sync's check saying "up to date, 18 themes, 0 active" proved nothing on the store changed. Read what the code actually reads before planning a code change.
 - The rights-record agent wrote its PR body to the scratchpad with a placeholder for the last push's result, so the main session could fill it in and open the PR after the agent stopped.

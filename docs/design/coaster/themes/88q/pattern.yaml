@@ -51,7 +51,7 @@ sources:
     url: https://en.wikipedia.org/wiki/Amir_Qijmas_al-Ishaqi_Mosque
     supports: [story]
 
-# Whose drawing our construction follows. Feeds the selling-rights record (design-rights, call 9).
+# Whose drawing our construction follows: the credit and the source the selling-rights doc reads (D-132).
 credit:
   creator: Eman Zainab
   title: "4 Fold Rosette with 16 Petals | Step by Step construction | Islamic Geometric Patterns"

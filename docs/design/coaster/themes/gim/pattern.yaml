@@ -62,7 +62,7 @@ sources:
     url: https://archive.org/details/creswell-k.-a.-c.-1979-early-muslim-architecture-volume-ii-early-abbasids-ummaya
     supports: [story]
 
-# Whose drawing our construction follows. Feeds the selling-rights record (design-rights, call 9).
+# Whose drawing our construction follows: the credit and the source the selling-rights doc reads (D-132).
 credit:
   creator: Sarah Brewer (mathémartiste)
   title: GeoGebra for Absolute Beginners - Simple 6-fold Star Rosette PART 1

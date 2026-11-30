@@ -65,7 +65,7 @@ sources:
     url: https://www.samiramian.uk/books
     supports: [caption]
 
-# Whose drawing our construction follows. Feeds the selling-rights record (design-rights, call 9).
+# Whose drawing our construction follows: the credit and the source the selling-rights doc reads (D-132).
 credit:
   creator: Samira Mian
   title: "#13 - Tenfold Rosette 3 Ways Tutorial - Drawing & Painting Islamic Geometric Pattern"

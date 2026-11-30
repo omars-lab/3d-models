@@ -46,7 +46,7 @@ sources:
     url: https://archive.bridgesmathart.org/2022/bridges2022-391.pdf
     supports: [caption, story]
 
-# Whose drawing our construction follows. Feeds the selling-rights record (design-rights, call 9).
+# Whose drawing our construction follows: the credit and the source the selling-rights doc reads (D-132).
 credit:
   creator: Sarah Brewer (mathémartiste)
   title: Variable-angled 12-6-4 Star Rosette Pattern in GeoGebra

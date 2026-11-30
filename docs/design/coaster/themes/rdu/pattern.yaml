@@ -70,7 +70,7 @@ sources:
     url: https://tilingsearch.mit.edu/HTML/data161/P222.html
     supports: [story]
 
-# Whose drawing our construction follows. Feeds the selling-rights record (design-rights, call 9).
+# Whose drawing our construction follows: the credit and the source the selling-rights doc reads (D-132).
 credit:
   creator: Sarah Brewer (mathémartiste)
   title: 8-fold star rosette with sequences in GeoGebra
