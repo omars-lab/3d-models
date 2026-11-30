@@ -26,7 +26,9 @@ This is research, not legal advice.
 
 **The pattern is historical, and inside one tile its lines match the tomb's.** Two photographs of
 the tomb wall by different photographers show it. Brian Wichmann's drawing of it (Tiling Search
-P48) matches our tile exactly. Against the wall itself the match is by eye.
+P48) matches our tile exactly. Against the wall itself the match is by eye: our lines were drawn
+on the Commons photo by both researchers; Wade's photo was compared by eye without lines drawn
+on it.
 
 **Six of the coaster's 41 faces are ours, not the wall's.** All six sit on the line to the next
 rosette left and right:
@@ -46,7 +48,7 @@ values](#proposed-record-values) has the wording.
 
 - **High** that the pattern is on the tomb.
 - **Medium-high** that our tile's lines are the wall's line for line: exact against P48, by eye
-  against both photos.
+  with our lines drawn on the Commons photo.
 - **Medium-high** on what is ours: the geometry counts it exactly against P48 and the repeated
   tile, and by eye on the photo.
 - **Low** on where on the building the panel is, and no source here dates the inlay itself.
@@ -71,7 +73,7 @@ Each source is marked the way both research docs marked theirs:
 | C6 | Samira Mian, [Patreon](https://www.patreon.com/c/samiramian) | fetched (summarizer); wording may be slightly reworded | "All teaching materials and resources provided by me are for personal use only." "They must not be used, copied, or distributed for any paid workshops, classes, or commercial purposes" "without my prior written permission." This agrees with the statement already saved in the bikar record. The page does not name YouTube videos or free tutorials. |
 | C7 | A variant wording, "for personal and educational use only", on another Patreon page | snippet | Not opened; only a search result. |
 | C8 | Samira Mian's site, [samiramian.uk](https://samiramian.uk) | fetched (summarizer), page cut short | No terms seen. Nothing on this tomb, and nothing saying she adapted or simplified a pattern. |
-| C9 | The video's final frame, saved in this repo: [video-gBV_JTt3Kxk.png](../working-model/feedback-requests/2026-09-29-open-calls-media/video-gBV_JTt3Kxk.png) | looked at | The rosette clipped to the rhombus tile. At the tile's left and right corners the small star is cut in half. |
+| C9 | Our rebuild check of the video, saved in this repo: [video-gBV_JTt3Kxk.png](../working-model/feedback-requests/2026-09-29-open-calls-media/video-gBV_JTt3Kxk.png), from the [2026-09-29 open calls page](../working-model/feedback-requests/2026-09-29-open-calls.md) | looked at | Three panels: a frame from the video, our GeoGebra rebuild, and the difference between them (the page says pink is only in the video, green only in ours). That page scores the edge match 0.906, 11 of 11 steps. In the video's frame and in our rebuild, the rosette is clipped to the rhombus tile, and at the tile's left and right corners the small star is cut in half. It is one frame; which point in the video it comes from is not said. |
 | C10 | Our own drawing: bikar's construction patterns/Constructions/gBV_JTt3Kxk.bkr (on bikar's main) and the coaster's faces, [base.svg](../design/coaster/themes/gbv/base.svg) | read, and recomputed (see [the method](#how-the-geometry-was-checked)) | The ring of 80 line segments, the rhombus tile, and the coaster's 41 faces. |
 
 **Not opened by me or by either researcher:**
@@ -79,7 +81,7 @@ Each source is marked the way both research docs marked theirs:
 - Wichmann and Wade 2017, Fig 12.9b;
 - the Qatar University record "Mausoleum of Itimad-u-Dawla, 1628 AD, analysis of a wall pattern"
   (A saw it only as a snippet);
-- Royroydeb's other photos of the tomb, a 1976 photo and a c. 1810 watercolor in the same Commons
+- Royroydeb's other photos of the tomb, other than "tomb 1" (A opened it) and "tomb 3" (C1), a 1976 photo and a c. 1810 watercolor in the same Commons
   category (A's leads);
 - Archnet's photos, the British Library and V&A collections, Ebba Koch's plates (B's list).
 
@@ -104,12 +106,14 @@ photos show the same panel or a matching twin.
 | Other Tiling Search entries for the tomb (F6, IND0428) are different patterns | yes, by their text | yes, by their text (F6 raw, others summarizer) | Not re-opened by me. By text only; their drawings were not looked at. |
 | Dates: "the 1620s" or "finished about 1628", per pattern.yaml's `contested:` block; no source dates the inlay of this panel | yes | yes | Supported. P48 gives AH 1035 and Wade's page AH 1036; each is only what that page prints. |
 | Where on the building: say "on the tomb" | yes, low confidence on the place | yes | Supported: no text places the panel; C1 shows only a wall, an inscription band and a screen. |
-| Whether her personal-use terms reach a viewer of her free videos is not settled | yes | not covered | Still open (C6 does not name YouTube). |
 
 ### Where they disagree
 
 **1. How the match was made.** A matched by eye only, placing our lines on the Commons photo by
-three rosette centres. B matched exactly against P48 and by eye against both photos.
+three rosette centres, and looked at Wade's photo by eye for the bow-ties. B matched exactly
+against P48, drew our faces on two rosettes of the Commons photo, and fitted our repeat to the
+rosette centres it read off both photos. Only B's fit touches Wade's photo with numbers, and that
+overlay was not kept (Wade's photo has no open licence).
 
 - *Which the sources support:* both methods hold up, and B's goes further. I re-ran B's P48 check
   and got the same numbers (below). B left a 2% miss on the side neighbours unexplained; every one
@@ -140,7 +144,7 @@ wall's. B: medium-high, line for line.
   overlaid our faces on two rosettes, one of them in a row P48 does not draw. That is more than
   one look, but it is still by eye against the wall.
 - *The hedge both keep:* nobody watched the video. The tie between the video and our construction
-  rests on the video's description (C5), its saved final frame (C9) and our redraw.
+  rests on the video's description (C5), the one saved frame and our rebuild beside it (C9).
 
 ### Only A found it
 
@@ -168,6 +172,10 @@ wall's. B: medium-high, line for line.
 - **Rough lattice proportions** read from the photos (row height over column width 1.42 and 1.31,
   ours 1.376). Not re-checked; a reading by eye, uncorrected for camera angle.
 - **What was not searched** (Archnet, the British Library, the V&A, Koch, Fig 12.9b). Kept above.
+- **Her Patreon terms are not settled.** B names them as left open; A does not cover them.
+  Neither pass researched them. The statement comes from the earlier selling-rights research and
+  is already in the bikar record; I re-opened the page (C6). Whether the terms reach a viewer of
+  her free videos is still open: C6 does not name YouTube.
 
 ## What is ours in the drawing
 
@@ -234,7 +242,9 @@ and it has an edge the wall lacks. The other 35, including 6 of the 10 outer poi
 the repeated tile and of P48.
 
 **What this does not show.** P48 is a drawing made from Wade's photo. Matching it exactly is
-matching Wichmann's reading of the wall. Against the wall itself, both researchers overlaid by eye.
+matching Wichmann's reading of the wall. Against the wall itself, both researchers drew our lines
+on the Commons photo and read the result by eye; Wade's photo got only B's rough fit of rosette
+centres and A's look.
 B reports that its misses on the Commons photo grow toward one corner, as camera angle would make
 them; neither corrected for camera angle.
 
@@ -246,6 +256,10 @@ them; neither corrected for camera angle.
   stays a fair hedge for the coaster, since six of its faces are ours. Omar's call.
 - **pattern.yaml's source line for the Commons photo** names the 2026 crop with the 2014 date. The
   dated source is the full photo (C1); the crop could be listed as "cropped by Wakobear, 2026".
+- **pattern.yaml cites Tiling Search F6 for the caption and the fold.** Both research passes read
+  F6, by its text, as a different ten-fold pattern from the same tomb (108° stars, regular
+  pentagons; ours has 72° stars). P48 is the entry that matches. The F6 line could be dropped or
+  replaced by P48.
 - **The how-matched picture.** selling-rights.md asks for a side-by-side picture. Both research PRs
   carry one built only from the Commons photo, credited CC BY-SA 4.0. Whichever PR merges gives
   the record its picture; B's shows our faces on two rosettes and our repeat over the whole panel.
@@ -283,10 +297,10 @@ building; no source dates the inlay itself):
 
 **how_matched** (confidence **medium-high**):
 
-> Our rosette's lines, recomputed from the construction, lie exactly on Wichmann's drawing P48 in
-> 72 of 80 segments, and every line of the construction's rhombus tile (the tile the video
-> teaches, by its description and final frame) lies on it. By eye, they sit on
-> the stone joints of both photos. The 8 segments off P48 are the coaster's own: the two whole
+> Our rosette's lines, recomputed from the construction, lie on Wichmann's drawing P48 (within 1%
+> of the central star's radius) in 72 of 80 segments, and every line of the construction's rhombus
+> tile (the tile the video teaches, by its description and a saved frame) lies on it. Drawn on
+> Royroydeb's photo, they sit on the stone joints by eye. The 8 segments off P48 are the coaster's own: the two whole
 > side stars and four outer points, where on the wall the next rosette cuts in. Side-by-side
 > picture: the Commons photo with our lines on it.
 
