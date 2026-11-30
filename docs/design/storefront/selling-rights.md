@@ -355,9 +355,11 @@ still sets the verdict; the check does not work it out.
 
 ## The two holds Omar sets
 
-Both are recommendations here. Hold 1 is listed under "Waiting on Omar" in the
-[print-infrastructure backlog](../../tasks/print-infrastructure/backlog.md#waiting-on-omar),
-because it decides whether gBV can be listed. Hold 2 is not listed yet: it matters only when Etsy
+Both are recommendations here. Hold 1 decides whether gBV can be listed. Since 2026-11-30 it is
+**on hold**, with the GeoGebra email, in the
+[lower-priority backlog](../../tasks/backlog.md#on-hold): Omar works the legal side with a lawyer,
+and sessions proceed on the assumption that we have legal grounds to defend our use case
+([RAID log](../../raid.md), A2 and R1). Hold 2 is not listed yet: it matters only when Etsy
 is about to open (D-102: Etsy later), and asking Etsy support then is the first step.
 
 ### Hold 1: designs drawn in GeoGebra
@@ -393,7 +395,8 @@ public-domain patterns. A faithful redraw of a 400-year-old pattern may or may n
 
 ## First actions, cheapest first
 
-1. **Email GeoGebra** at office@geogebra.org (Omar, minutes): "We draw constructions in GeoGebra,
+1. **On hold since 2026-11-30** (Omar, with a lawyer; see [the two holds](#the-two-holds-omar-sets)).
+   **Email GeoGebra** at office@geogebra.org (Omar, minutes): "We draw constructions in GeoGebra,
    then rebuild them in our own software and sell physical coasters made from our rebuild. No
    GeoGebra file, picture or output is in the product. Is this commercial use that needs a
    licence?" **Unblocks** hold 1: every GeoGebra-drawn design, gBV included.
