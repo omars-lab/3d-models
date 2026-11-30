@@ -12,7 +12,12 @@ look at, and a failure that names its cause.
 Order within the list: a check that passes wrongly first, then a step done by hand on every
 plate, then anything you can't see before sending, then config ergonomics.
 
-1. **A plate-packing skill: try layouts, measure the empty bed, keep the best.** Lay a plate's
+1. **The rights check says so when it passes over a set-aside term.** Since D-131 a creator's
+   stated terms can be set aside by a person (bikar's rights record, `set_aside`), and the check
+   then passes rule 5 without a word. A passing check should print one note line naming who set
+   the term aside and when, so an override is never silent. Small; bikar's rights check only.
+   From the gBV call, 2026-11-30.
+2. **A plate-packing skill: try layouts, measure the empty bed, keep the best.** Lay a plate's
    pieces out several ways, measure each with `python3 tools/plate_grade.py --fill`, and keep
    the fullest that still slices clean. Worth less since D-098 (2026-10-04): the fill bar is 0,
    so packing no longer decides whether a plate is production; it now saves time and filament
@@ -50,18 +55,16 @@ plate, then anything you can't see before sending, then config ergonomics.
   for the Lab and the print-time color match both reuse this read, so they have nothing to serve
   until it runs. On macOS the background `node` may also need allowing under Local Network
   settings. From the session task board, 2026-11-02.
-- **Selling rights: two emails and one call before gBV can be listed.** All three are in
+- **Selling rights: one email and one call before gBV can be listed.** Both are in
   [selling rights](../../design/storefront/selling-rights.md#first-actions-cheapest-first), each
   with what to say. (1) Email GeoGebra at office@geogebra.org to ask whether drawing in GeoGebra and
   then selling coasters rebuilt in our own tool needs their commercial licence. Every design drawn
-  in GeoGebra waits on this. (2) Ask Samira Mian for written permission to sell coasters of her
-  ten-fold rosette (video gBV_JTt3Kxk), naming the channels and the credit. gBV waits on this. (3)
-  Decide whether the check holds GeoGebra-drawn designs until GeoGebra answers (recommended, costs
-  nothing today because gBV waits on the other two anyway) or only records the tool. The two
-  options are side by side in
-  [hold 1](../../design/storefront/selling-rights.md#hold-1-designs-drawn-in-geogebra). Meanwhile
-  a session can trace gBV to a dated source at the Itimad-ud-Daula tomb, which Omar then confirms.
-  From the selling-rights check, 2026-11-29.
+  in GeoGebra waits on this. (2) Decide whether the check holds GeoGebra-drawn designs until
+  GeoGebra answers or only records the tool; the two options are side by side in
+  [hold 1](../../design/storefront/selling-rights.md#hold-1-designs-drawn-in-geogebra). Then
+  someone signs gBV's record off (its `cleared_by` and `cleared_on`, in bikar's rights folder)
+  and settles the draft credit wording. Asking Samira Mian no longer blocks gBV: Omar set her terms
+  aside on 2026-11-30 (D-131). From the selling-rights check, 2026-11-29; updated 2026-11-30.
 
 ## Found elsewhere, maybe this loop's
 

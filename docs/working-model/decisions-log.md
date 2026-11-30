@@ -7049,3 +7049,33 @@ nothing on the page. Seven calls stay open in §12 of the design; none blocks th
 **What would reverse it:** the first slices showing that one codebase slows the print pages down
 more than the joined Waiting list saves Omar, or Omar choosing a shared shell across all his
 projects once he takes up the launcher again.
+
+## D-131 — gBV is historical and may be listed with credit to the tomb, without waiting for the video maker
+
+Omar, 2026-11-30, answering a question in chat after the check on where gBV comes from
+([research](../research/gbv-origin-consolidated.md)) traced its rosette to the tomb of
+Itimad-ud-Daula in Agra (1620s): our lines sit on Wichmann's drawing P48 in 72 of 80 segments, and
+on Royroydeb's 2014 photo of the wall by eye.
+
+### The options on the table
+
+- **Keep her terms and wait for her OK** (recommended): record the pattern as historical, but leave
+  Samira Mian's "personal use only" statement holding the listing until she says yes. Safe, slow.
+- **Historical, sellable now** (the pick): record it as historical and set her terms aside, so gBV
+  can be listed with credit to the tomb. Our tile was learned from her video, not drawn from the
+  wall, so this goes against her stated terms; if she objects, the listing is pulled.
+
+### What was picked
+
+Historical, sellable now. bikar's rights record for gBV is type 2a, origin historical, with the
+three sources and how they were matched. Her statement stays on the record word for word; a new
+`set_aside` entry on it says Omar set it aside on 2026-11-30 and why, and the check no longer
+counts it. Under the 2a row of [selling-rights.md](../design/storefront/selling-rights.md), our
+Shopify store is "sellable with credit" and Etsy is "held".
+
+The listing is still refused until two more things happen: the GeoGebra hold is decided (gBV was
+drawn in GeoGebra) and someone signs the record off. The credit wording is a draft. The table has
+no UK/EU column, so that verdict is not given yet.
+
+**What would reverse it:** Samira Mian objecting to coasters of this design being sold, which pulls
+the listing.
