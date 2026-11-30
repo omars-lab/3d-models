@@ -156,8 +156,9 @@ re-checked.) Whether that statement, on her Patreon page, binds someone who watc
 YouTube video is not settled; it may, or it may reach only her paid materials. Low confidence on
 the law, high confidence that asking settles it. She also sells tutorial packs and merchandise on
 her own site (A-F15), so selling may matter to her. (A fetched this page; B saw it only as a
-search snippet, B-S9.) **This is the gBV coaster's case**, since gBV is redrawn from her video
-gBV_JTt3Kxk.
+search snippet, B-S9.) **This was the gBV coaster's case**, since gBV is redrawn from her video
+gBV_JTt3Kxk. On 2026-11-30 gBV was traced to the tomb of Itimad-ud-Daula and Omar set her terms
+aside ([D-131](../../working-model/decisions-log.md#d-131--gbv-is-historical-and-may-be-listed-with-credit-to-the-tomb-without-waiting-for-the-video-maker)), so gBV is now 2a. Her statement stays on its record.
 
 **What would change type 2:** a court or a lawyer reading YouTube's viewing clause as reaching
 what we make after watching; a creator's written permission (moves 2b and 2d to sellable with
@@ -316,7 +317,7 @@ each line says why it is there.
 | where the pattern comes from | historical, creator's own, our own, or unknown | the deciding fact for types 1 to 4 |
 | historical evidence | the old source: building and city, or book, plate and page, and its date; a link or citation anyone can check (a museum record, the archive.org scan) | "historical" is a claim, and this is what proves it |
 | how matched | one or two lines on how we checked our drawing against the old source, with a side-by-side picture | shows we matched the old pattern, not a modern author's choices |
-| creator's stated terms | any written statement by the tutorial maker, author or uploader on commercial use, with link, date and a saved copy | type 2d, and so a later change of terms cannot be argued backwards |
+| creator's stated terms | any written statement by the tutorial maker, author or uploader on commercial use, with link, date and a saved copy; and, if a person ruled that it does not hold this design back, who set it aside, when and why | type 2d, and so a later change of terms cannot be argued backwards; the statement stays as found when it is set aside |
 | licence as found | for files: the licence text as found, its link, the date, and a saved copy (PDF or picture) | licences change; the copy shows what applied on the day |
 | drawing tool | GeoGebra, our pattern language, other; and GeoGebra's answer or licence, if any | [the GeoGebra hold](#hold-1-designs-drawn-in-geogebra) |
 | permission | who gave it, when, its scope (which design, channels, countries, products, how long), the credit asked for, and the saved reply | needed whenever a verdict says "needs permission" or "ask first" |
@@ -341,7 +342,8 @@ channel when any of these hold, and says which:
 4. Where the pattern comes from is "historical" and the historical evidence or how-matched line
    is empty. This is keyed on the pattern's origin, not the source type, so a type 6 variation of
    a historical design is held to it too.
-5. The creator's stated terms limit commercial use (type 2d) and there is no permission entry.
+5. The type is 2d, or a creator's stated terms limit commercial use and no one has set them aside,
+   and there is no permission entry. Setting a statement aside never lifts type 2d by itself.
 6. The type is 4a or 5 and the licence text or its saved copy is missing.
 7. The verdict is "sellable with credit" and the credit line is empty.
 8. The drawing tool is GeoGebra and there is neither GeoGebra's answer nor a licence on file
@@ -371,10 +373,11 @@ ask them at office@geogebra.org (B-F14).
 
 | Option | What it buys | What it costs | What it commits us to |
 |---|---|---|---|
-| **Hold now (recommended)**: rule 8 refuses until GeoGebra answers or a licence is held (A's rule) | nothing goes on sale on an untested reading of GeoGebra's terms | every GeoGebra-drawn design, gBV included, waits for one email reply; gBV is waiting on two other things anyway (type 2d and its trace), so it costs no time today | send the email now; if they say a licence is needed, buy one or redraw in another tool |
+| **Hold now (recommended)**: rule 8 refuses until GeoGebra answers or a licence is held (A's rule) | nothing goes on sale on an untested reading of GeoGebra's terms | every GeoGebra-drawn design, gBV included, waits for one email reply. Since D-131 (2026-11-30) gBV waits only on this and its sign-off, so the hold now delays gBV until GeoGebra answers | send the email now; if they say a licence is needed, buy one or redraw in another tool |
 | **Record, don't hold**: the tool is recorded, rule 8 is off until the answer comes (B's rule) | listings are not held by GeoGebra's reply time | we may sell before learning it was not allowed; a takedown or licence fee after the fact | still send the email; turn rule 8 on if the answer is "licence needed" |
 
-Recommended because the cost is near zero today (robustness over ease).
+Recommended because the cost was near zero when written (robustness over ease). Since D-131 it is
+gBV's time to market: the hold keeps gBV off the store until GeoGebra replies.
 
 ### Hold 2: Etsy and a faithful historical redraw
 
@@ -396,11 +399,16 @@ public-domain patterns. A faithful redraw of a 400-year-old pattern may or may n
    licence?" **Unblocks** hold 1: every GeoGebra-drawn design, gBV included.
 2. **Ask Samira Mian** for written permission (Omar, minutes): which design (the ten-fold rosette
    from video gBV_JTt3Kxk), selling 3D-printed coasters, our own store and later Etsy, US and
-   abroad, for how long, and the credit she would like. **Unblocks** gBV's type 2d. If she
+   abroad, for how long, and the credit she would like. **No longer blocks gBV** since
+   [D-131](../../working-model/decisions-log.md#d-131--gbv-is-historical-and-may-be-listed-with-credit-to-the-tomb-without-waiting-for-the-video-maker): Omar set her terms aside, and her objecting would pull the listing. If she
    declines, what happens to gBV is Omar's call. One option is to drop it. The other is to redraw
    it from the historical source alone, as type 4b allows for a file. Whether her written terms
    still reach a pattern we learned from her video is the open legal question (lawyer item 4).
-3. **Trace gBV to a historical source** (a session can do it; Omar confirms). The storefront doc
+3. **Done 2026-11-30 ([D-131](../../working-model/decisions-log.md#d-131--gbv-is-historical-and-may-be-listed-with-credit-to-the-tomb-without-waiting-for-the-video-maker)).** gBV was traced to the
+   tomb ([research](../../research/gbv-origin-consolidated.md)) and recorded as 2a, historical,
+   with the video maker's terms set aside by Omar's call. Shopify is "sellable with credit",
+   Etsy "held"; the listing still waits on the GeoGebra hold and a sign-off. The action as
+   first written: **Trace gBV to a historical source** (a session can do it; Omar confirms). The storefront doc
    says the video teaches "the Itimad-ud-Daula tomb's ten-fold rosette" (in Agra). That is the
    video's claim, not yet a match, and the tomb's date should come from the same source as the
    match. A quick search found leads, not a match: a photo
