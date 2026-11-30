@@ -19,14 +19,6 @@ plate, then anything you can't see before sending, then config ergonomics.
    per print, and nothing more. Packing by hand has come up once (sheets-04d, rows), so per
    the [skill precedent](../../design/process/dsl-extension-skill-evaluation.md) a second plate
    that wants packing comes before the skill. Session task board, 2026-10-03.
-2. **A rights record for each design in bikar, and a check that refuses a listing without one.**
-   D-102 says nothing goes on sale until a person has cleared it. The record keeps where the
-   design came from, where the pattern itself comes from (with the evidence that it is
-   historical), the source's terms, any permission, the credit line, a verdict for each channel
-   (our store, Etsy, UK-EU) and who cleared it when. The fields and the nine refusal rules are in
-   [selling rights](../../design/storefront/selling-rights.md#the-rights-record). This is bikar's
-   to build; it unblocks the Lab's store mode showing only cleared designs. From the selling-rights
-   check, 2026-11-29.
 
 ## Waiting on Omar
 
