@@ -6,6 +6,25 @@ it back; a loop that takes one on moves it into its own backlog.
 
 ## On hold
 
+**Selling rights: the GeoGebra email, hold 1 and gBV's sign-off.** On hold, Omar 2026-11-30:
+"hold on emailing them too / add this to backlog ... we are assuming we will have legal gorunds to
+defend our use case. to minitage risk i will work with a lawer, oursessions should not worry about
+this". Recorded in the [RAID log](../raid.md) as assumption A2 and risk R1. Sessions don't email
+GeoGebra or creators, don't research rights, and don't wait on any of it. What brings it back:
+Omar or his lawyer asking.
+
+Where it stood: three steps were waiting before gBV could be listed, each written out in
+[selling rights](../design/storefront/selling-rights.md#first-actions-cheapest-first).
+(1) Email GeoGebra at office@geogebra.org to ask whether drawing in GeoGebra and then selling
+coasters rebuilt in our own tool needs their commercial licence. (2) Decide whether bikar's rights
+check holds GeoGebra-drawn designs until GeoGebra answers or only records the tool
+([hold 1](../design/storefront/selling-rights.md#hold-1-designs-drawn-in-geogebra)). (3) Sign gBV's
+record off (its `cleared_by` and `cleared_on`, in bikar's rights folder) and settle the draft
+credit wording. Asking Samira Mian no longer blocks gBV: Omar set her terms aside on 2026-11-30
+(D-131). Until hold 1 and the sign-off are settled, bikar's rights check still refuses gBV (rules 8
+and 9). That refusal is expected, and nothing is to be done about it while this is on hold.
+Moved from the print-infrastructure backlog's "Waiting on Omar" list on 2026-11-30.
+
 **A spinner coaster: pause the print, drop in a bearing, resume.** On hold, Omar 2026-11-28: "i
 want to hold on all spinner related peices". Nothing on it is built, printed, bought or asked
 until he takes it off hold. What brings it back: Omar asking for it.

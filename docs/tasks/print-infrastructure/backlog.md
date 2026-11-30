@@ -50,16 +50,6 @@ plate, then anything you can't see before sending, then config ergonomics.
   for the Lab and the print-time color match both reuse this read, so they have nothing to serve
   until it runs. On macOS the background `node` may also need allowing under Local Network
   settings. From the session task board, 2026-11-02.
-- **Selling rights: one email and one call before gBV can be listed.** Both are in
-  [selling rights](../../design/storefront/selling-rights.md#first-actions-cheapest-first), each
-  with what to say. (1) Email GeoGebra at office@geogebra.org to ask whether drawing in GeoGebra and
-  then selling coasters rebuilt in our own tool needs their commercial licence. Every design drawn
-  in GeoGebra waits on this. (2) Decide whether the check holds GeoGebra-drawn designs until
-  GeoGebra answers or only records the tool; the two options are side by side in
-  [hold 1](../../design/storefront/selling-rights.md#hold-1-designs-drawn-in-geogebra). Then
-  someone signs gBV's record off (its `cleared_by` and `cleared_on`, in bikar's rights folder)
-  and settles the draft credit wording. Asking Samira Mian no longer blocks gBV: Omar set her terms
-  aside on 2026-11-30 (D-131). From the selling-rights check, 2026-11-29; updated 2026-11-30.
 
 ## Found elsewhere, maybe this loop's
 
