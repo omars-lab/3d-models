@@ -62,7 +62,7 @@ Royroydeb, CC BY-SA 4.0. The date is when the photo was taken, not when the ston
 |---|---|
 | `where_the_pattern_comes_from` | historical |
 | `historical_evidence` | Ten-fold rosette stone inlay on the Tomb of Itimad-ud-Daula, Agra (the 1620s), shown in Royroydeb's Wikimedia Commons photo taken 13 October 2014 (CC BY-SA 4.0) and David Wade's photo IND 0415 (undated), and redrawn by Brian Wichmann as Tiling Search P48. |
-| `how_matched` | Our rosette's lines, recomputed from the construction, lie on P48's lines in 72 of 80 segments and in every line of the repeated tile, and by eye they sit on the stone joints of the 2014 photo, whose middle five rows follow our repeat; the 8 segments off P48 are the coaster's outermost ones, where the wall's next rosette cuts in. |
+| `how_matched` | Our rosette's lines, recomputed from the construction, lie on P48's lines in 72 of 80 segments and in every line of one rhombus tile placed on a complete star, and by eye they sit on the stone joints of the 2014 photo, whose middle five rows follow our repeat; the 8 segments off P48 are the coaster's outermost ones, where the wall's next rosette cuts in. |
 | confidence | high on historical; medium-high on line for line (exact against P48, by eye against the photos) |
 
 ## Sources
@@ -122,10 +122,11 @@ How each source was read:
 **5. Other Tiling Search entries for the tomb:** BR11, IND0428, CECIL3, AJL1, AJL2, P23N2, F78.
 
 - **Read:** fetched (summarizer).
-- **Result:** none is our pattern.
+- **Result:** judged from the summarizer's text descriptions (fold counts, star angles, captions),
+  not by looking at the drawings, none reads as our pattern. A look at the drawings could change this.
 
 **6. Samira Mian, "#13 Tenfold - Itimad Ud Daula - Mughal India - How to draw Islamic Geometry"**
-(YouTube gBV_JTt3Kxk)
+<https://www.youtube.com/watch?v=gBV_JTt3Kxk>
 
 - **Read:** the page HTML, fetched (raw). I read the description, **not the video itself**.
 - **Dates:** published 2017-12-13.
@@ -150,9 +151,12 @@ A dated survey drawing, if one exists, would most likely be in one of these.
 
 ## Samira's part: did she compose or simplify it?
 
-She names the tomb as the source and credits Wade's site for the photo. That is the same photo
-behind P48. Her description says the rhombus is "the tiles edge". So the tile she teaches is the
-rhombus our construction uses, and the repeat in this comparison is hers, not something we added.
+She names the tomb as the source and credits Wade's site for the photo. That is probably the same
+photo behind P48 (IND 0415), but her description does not name the photo. Her description also says
+"the dotted lines of the rhombus indicate the tiles edge", so she teaches a rhombus tile. That one
+line does not show it is the same rhombus our construction uses, or that she repeats it by straight
+translation. I did not watch the video, so I cannot say whether the repeat checked here is hers or
+something our construction added.
 
 Neither her video description nor her home page says she adapted or simplified the pattern. That
 silence is not evidence either way. The line comparison below is what settles it.
@@ -195,8 +199,8 @@ The rights question turns on the tile against the wall. Coaster-only differences
 | 4 | ring of 10 gold five-pointed stars | coaster: 10 | P48 and both photos: 8 of them; at 3 and 9 o'clock a brown speckled bowtie-shaped stone (6 corners) instead, because the next rosette sideways shares that spot | **different on the coaster only.** The repeated tile has the bowties too, since its sideways neighbour sits at the same distance (6.155 star radii) |
 | 5 | 10 outer points (6 corners, the rosette's rim) | coaster: 10 | 6 the same; the 4 beside 3 and 9 o'clock are reshaped by the same neighbour (largest corner gap 0.38 star radii) | **different on the coaster only**, same cause as row 4 |
 | 6 | lines of one rosette | 80 segments | 72 of 80 lie wholly on P48 lines. The 8 that don't are the 4 copies each of two segments, pointing at the sideways neighbours: one leaves P48 at 2% of its length, the other at 78% | **match** except the coaster's outermost lines (rows 4 and 5) |
-| 7 | the tile, repeated | rhombus with angles of 72° and 108°; repeat steps (3.08, ±4.24) star radii; rows 8.47 apart, same-row neighbours 6.155 apart | P48's tile around a complete star: 100% of the tile's line samples on P48 lines. The sideways neighbours: 98% (the tile runs past the edge of P48's 612-point-wide drawing). The diagonal neighbours: 81.5%, and tiles two rows away about 40–50%. Both measure disagreement **with P48**, which mirrors there (next row) | **match within one tile** against P48 |
-| 8 | how the rosettes repeat on the wall | straight translation, no mirror | Both photos: a row of mirrored, cut rosette pairs; then **five single rows** following one translation; then another mirrored pair row. P48 draws only one single row between pair rows, so it is a simplified version of the panel | **match** for the panel's middle (rows 1–5 and the inner member of each pair); **different** at the panel ends, which mirror |
+| 7 | the tile, repeated | rhombus with angles of 72° and 108°; repeat steps (3.08, ±4.24) star radii; rows 8.47 apart, same-row neighbours 6.155 apart | P48's tile around a complete star: 100% of the tile's line samples on P48 lines. The sideways neighbours: 98% (the 2% miss is not explained; the tile runs past the edge of P48's 612-point-wide drawing, which may be the cause, but I did not check which samples fail). The diagonal neighbours: 81.5%, and tiles two rows away about 40–50%. Both measure disagreement **with P48**, which mirrors there (next row) | **match within one tile** against P48 |
+| 8 | how the rosettes repeat on the wall | straight translation, no mirror | Both photos: a row of mirrored, cut rosette pairs; then **five single rows** following one translation; then another mirrored pair row. P48 draws only one single row between pair rows, so it is a simplified version of the panel | **match** for the panel's middle (rows 1–5, and the centres of the inner member of each pair, whose stars are cut); **different** at the panel ends, which mirror |
 | 9 | flowers in the star centres | none | every star has an inlaid gold flower: round with a dot in the single rows, a free-form one in the paired rows | **the tomb has, ours lacks** (inlay inside a face; no line of the pattern changes) |
 | 10 | colors and stones | ours are chosen per theme | white marble, gold-yellow, black, grey and brown speckled stones | not compared (color is not the pattern) |
 
@@ -242,7 +246,7 @@ drawn in magenta.
 - orange rings: the rosette centres I read from the photo;
 - magenta dots and blue rhombus tiles: where our repeat puts them, fitted for origin and size only;
 - at the top and bottom, the outer member of each mirrored pair, where our repeat would put a
-  dot about one star radius away.
+  dot about two star radii away.
 
 Wade's photo and P48 were compared the same way but are not reproduced here, because neither
 carries an open licence. Follow the links in Sources to see them.
