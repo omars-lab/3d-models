@@ -72,8 +72,9 @@ So the whole coaster is not a line-for-line match, for two reasons:
 - **Medium** that the video's tile, joins included, is the wall's pattern and not Samira Mian's own
   composition. Her description presents it as the tomb's pattern, and no source I searched says she
   changed it. The joins were matched by eye at one place, not traced stone by stone.
-- **High** that the two whole stars and the ten-pointed outline are ours. The video's final frame
-  cuts the stars at the tile corner, and the coaster does not.
+- **Medium-high** that the two whole stars and the ten-pointed outline are ours. The video's final
+  frame (looked at by eye, from the copy in this repo) cuts the rosette at the tile's side corners,
+  and the coaster does not.
 - **Low** on where on the building the panel is. F2 shows it on a wall, under an inscription band,
   beside a pierced stone screen. Neither the photo nor any text I found says which wall, or whether
   it is inside or outside.
@@ -111,7 +112,8 @@ ring draws a full star over each. The other eight small stars sit on gold stars.
 ![Left: the point where two side-by-side rosettes meet in the 2014 photo, with our tile repeated and drawn over it. Right: the same spot with only the coaster's whole ring drawn over it.](media/gbv-origin-a/gbv-join-on-tomb-photo.jpg)
 
 Photo: Royroydeb, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia
-Commons, from "Irregular patterns Itmad-ud-Daulah.jpg". Cropped, enlarged four times, and with our
+Commons, from "Irregular patterns Itmad-ud-Daulah.jpg" (a crop of "Decoration on the wall of the
+masoleoum of Itmad-ud-Daulah's tomb 3.jpg"). Cropped further, enlarged four times, and with our
 lines drawn over it. This combined picture is shared under CC BY-SA 4.0.
 
 - **Left, the video's tile repeated.** This is the rosette clipped to the rhombus, then copied to its
@@ -120,6 +122,11 @@ lines drawn over it. This combined picture is shared under CC BY-SA 4.0.
 - **Right, the coaster's ring.** Only the centre rosette's whole ring is drawn. It puts a full
   five-pointed star here, centred on the tile corner. Its points cover the white wedges and the other
   rosette's half.
+- **Which lines these are.** The lines along the tile edges in the left panel are pattern lines of
+  bikar's ring that fall on the tile edge once the ring is clipped, not the rhombus itself. The video
+  says to erase the rhombus. From its final frame I cannot tell by eye whether her finished drawing
+  keeps a line there. If it does not, the bow-tie's inner edges come from the wall and from bikar's
+  ring, not from her tile, and the "video's tile matches the join" call is weaker.
 - **What this does not settle.** The fit is by eye at one join, with the same perspective drift. I
   did not trace every stone of the bow-tie. I looked at other side-by-side joins by eye in F2 (top
   and bottom halves) and in Wade's photo (F4): brown or dark bow-ties sit in the same place.
@@ -242,7 +249,7 @@ areawise, rotated -1°". So the crop is 2026; the photo is 2014.
 | F6 | Tiling Search F6 | https://tilingsearch.mit.edu/HTML/data169/F6.html | fetched (text only; its drawing not looked at) | page undated | Brian Wichmann, from an M. W. Meister photo | by its text a different ten-fold pattern from the tomb (108° stars, regular pentagons); not ours |
 | F7 | Tiling Search IND0428 | https://tilingsearch.mit.edu/HTML/data189/IND0428.html | fetched (text only; its drawing not looked at) | page undated | Brian Wichmann, from Wade IND 0428 | by its text a six-fold pattern from the tomb; not ours |
 | F8 | "Inlay Pattern from the Exterior of the I'timad ud-Daulah tomb in Agra.png", 1280 px preview and record (API) | https://commons.wikimedia.org/wiki/File:Inlay_Pattern_from_the_Exterior_of_the_I%27timad_ud-Daulah_tomb_in_Agra.png | fetched, image looked at | 2018-08-17 | Nina Garman, public domain | an eight-fold star pattern; not ours |
-| F9 | The video's own page, description and publish date read from the page's HTML | https://www.youtube.com/watch?v=gBV_JTt3Kxk | fetched (the fetch tool got no description; curl of the page did) | published 2017-12-13 | Samira Mian | "This pattern is from the Itimad Ud Daula, Agra in India."; the rhombus is the tile's edge, to be erased |
+| F9 | The video's own page, description and publish date read from the page's HTML | https://www.youtube.com/watch?v=gBV_JTt3Kxk | fetched (the fetch tool got no description; curl of the page did); the video itself not watched; its final frame looked at by eye from the copy already in this repo | published 2017-12-13 | Samira Mian | "This pattern is from the Itimad Ud Daula, Agra in India."; the rhombus is the tile's edge, to be erased; the final frame shows the rosette clipped to the rhombus |
 | F10 | Samira Mian's site, front page | https://samiramian.uk | fetched (page shortened by the tool) | read 2026-11-30 | Samira Mian | a "Five & Tenfold Patterns" series; nothing on this tomb or on changing patterns |
 | F11 | Commons category "Decoration of the Itmad-Ud-Daulah's Tomb", file list (API) | https://commons.wikimedia.org/wiki/Category:Decoration_of_the_Itmad-Ud-Daulah%27s_Tomb | fetched (list only; files beyond F1–F3 and F8 not opened) | read 2026-11-30 | Commons | leads: more Royroydeb photos ("tomb", "tomb 0", "4", "5"), a 1976 photo, a c. 1810 watercolor of the interior |
 | S1 | Samira Mian handout, "Exploring Eightfold" | https://www.birs.ca/workshops/2021/21w2240/files/Samira_Mian.pdf | snippet | 2021 workshop | Samira Mian | not about this pattern |
@@ -286,7 +293,7 @@ what it shows, so it is left out of the proposed value.
 
 - medium-high for "historical" on the rosette;
 - medium that the video's tile, joins included, is the wall's and not her composition;
-- high that the two whole side stars and the outline are ours;
+- medium-high that the two whole side stars and the outline are ours;
 - low on where on the building.
 
 This would move gBV from 2d toward 2a: sellable with credit once Samira Mian's written permission is
