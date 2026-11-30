@@ -12,12 +12,7 @@ look at, and a failure that names its cause.
 Order within the list: a check that passes wrongly first, then a step done by hand on every
 plate, then anything you can't see before sending, then config ergonomics.
 
-1. **The rights check says so when it passes over a set-aside term.** Since D-131 a creator's
-   stated terms can be set aside by a person (bikar's rights record, `set_aside`), and the check
-   then passes rule 5 without a word. A passing check should print one note line naming who set
-   the term aside and when, so an override is never silent. Small; bikar's rights check only.
-   From the gBV call, 2026-11-30.
-2. **A plate-packing skill: try layouts, measure the empty bed, keep the best.** Lay a plate's
+1. **A plate-packing skill: try layouts, measure the empty bed, keep the best.** Lay a plate's
    pieces out several ways, measure each with `python3 tools/plate_grade.py --fill`, and keep
    the fullest that still slices clean. Worth less since D-098 (2026-10-04): the fill bar is 0,
    so packing no longer decides whether a plate is production; it now saves time and filament
