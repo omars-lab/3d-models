@@ -46,8 +46,7 @@ A call line's tick must match its call on the open-calls page: ticked when the p
 
 ## Designs and pictures
 
-- [ ] A rights record in bikar's design files: the design's source, the source's terms, who cleared it and when, with the Lab's store mode showing only cleared designs. The record and its check are built (bikar #394, `bikar rights check`); the Lab's store mode is not, and no design is cleared yet. *Who:* bikar. *Tracked:* [selling rights](../../../docs/design/storefront/selling-rights.md).
-- [ ] gBV's record written and cleared: the first product waits on it. *Who:* Omar. *Tracked:* [D-102](../../../docs/working-model/decisions-log.md#d-102--the-stores-first-setup-basic-plan-priced-by-finish-set-and-colors-etsy-later).
+- [x] Selling rights need no record or sign-off before a design is listed: the open legal questions are assumptions A2 to A9 in the RAID log, worked by Omar with a lawyer, and nothing in code holds a listing. bikar's rights record and check were built and then taken out on 2026-11-30. *Who:* Omar. *Tracked:* [D-132](../../../docs/working-model/decisions-log.md#d-132--legal-questions-are-assumptions-in-the-raid-log-not-holds-in-code).
 - [x] Drawn listing pictures for a theme, each labeled as a drawing: `themes.py listing` (3d-models #562). *Who:* 3d-models. *Tracked:* [product pictures](../../../docs/design/storefront/shopify-storefront-design.md#118-product-pictures-what-a-listing-shows-and-how-each-picture-is-made).
 - [ ] A photo of a real print of each listed design before opening, starting with gBV in one theme, and the photo setup (light, a background, a mug). *Who:* Omar. *Tracked:* [D-102](../../../docs/working-model/decisions-log.md#d-102--the-stores-first-setup-basic-plan-priced-by-finish-set-and-colors-etsy-later).
 

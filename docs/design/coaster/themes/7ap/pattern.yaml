@@ -48,7 +48,7 @@ sources:
     url: https://www.scipedia.com/public/Abdullahi_Bin-Embi_2013a
     supports: [story]
 
-# Whose drawing our construction follows. Feeds the selling-rights record (design-rights, call 9).
+# Whose drawing our construction follows: the credit and the source the selling-rights doc reads (D-132).
 credit:
   creator: Sarah Brewer (mathémartiste)
   title: Geogebra for Beginners 8-Fold Rosette Walkthrough

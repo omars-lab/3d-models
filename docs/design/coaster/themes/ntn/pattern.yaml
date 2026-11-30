@@ -86,7 +86,7 @@ sources:
     url: https://commons.wikimedia.org/wiki/File:%D8%B2%D8%AE%D8%A7%D8%B1%D9%81_%D8%A7%D9%84%D9%85%D8%AF%D8%B1%D8%B3%D8%A9_%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%86%D8%B5%D8%B1%D9%8A%D8%A9.jpg
     supports: [story]
 
-# Whose drawing our construction follows. Feeds the selling-rights record (design-rights, call 9).
+# Whose drawing our construction follows: the credit and the source the selling-rights doc reads (D-132).
 credit:
   creator: Samira Mian
   title: "#24 Mustansiriya Madrasa, Baghdad - How to draw Islamic Geometry - زخارف اسلامية هندسية"

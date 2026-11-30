@@ -90,7 +90,7 @@ sources:
     url: https://archive.org/details/HankinSaracenicArt
     supports: [caption, fold, story]
 
-# Whose drawing our construction follows. Feeds the selling-rights record (design-rights, call 9).
+# Whose drawing our construction follows: the credit and the source the selling-rights doc reads (D-132).
 credit:
   creator: Sarah Brewer (mathémartiste)
   title: "Pattern from the tomb of Itimud ad-Daula in Agra India with GeoGebra"

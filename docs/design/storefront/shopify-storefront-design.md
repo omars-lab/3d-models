@@ -940,7 +940,7 @@ section to.
 | S2 | The public Lab build on its own host, and the hand-off to the cart | S0, calls 8 and 9; the domain (§16.4) | a custom design reaches checkout with the agreed attributes (§12.3) |
 | S3 | Intake: the inbox, the hub's pull and sweep, the coloring check, holds, the order file | S1, S2, the order-driven planner (its phase 1) | S1 to S8 pass |
 | S4 | Write-back: shipping with tracking, release of holds, cancellation | S3 | a test order goes from paid to shipped with Shopify's email |
-| S5 | Open the store | S4; call 9 cleared for each listed design; prices set (order-driven phase 3); lead time and returns set (call 7); the pictures call 10 requires | the price check passes, and Omar opens it |
+| S5 | Open the store | S4; each listed design put on sale by Omar (call 9; no legal sign-off, D-132); prices set (order-driven phase 3); lead time and returns set (call 7); the pictures call 10 requires | the price check passes, and Omar opens it |
 | Later | Etsy (call 6); a set holder; quotes from the hub's pages | S5 | |
 
 ## 16. Decisions to make for the store
@@ -1105,7 +1105,13 @@ and a secret to get the same result.
 
 **Decided 2026-10-05:** a record per design, nothing listed without one → [D-102](../../working-model/decisions-log.md#d-102--the-stores-first-setup-basic-plan-priced-by-finish-set-and-colors-etsy-later).
 
-No design's right to sell is recorded today, so no product can be listed until this is decided.
+**Changed 2026-11-30:** the record and the check that refused a listing were built in bikar and
+then taken out. Nothing in code holds a listing now; each open legal question is an assumption in
+the [RAID log](../../raid.md) (A2 to A9), worked by Omar with a lawyer →
+[D-132](../../working-model/decisions-log.md#d-132--legal-questions-are-assumptions-in-the-raid-log-not-holds-in-code).
+The table below is the choice as it was made on 2026-10-05.
+
+No design's right to sell was recorded then, so no product can be listed until this is decided.
 This doc does not say whether any design may be sold; it says only who decides and where the
 answer is kept.
 
@@ -1290,7 +1296,9 @@ None of these waits on a call:
 - **Use a Bambu product photo, or present a drawing as a photo** (SF-16, SF-53).
 - **Set a price, a lead time or a returns policy,** publish the template, open the store, or
   change Cloudflare settings (§16.4).
-- **List a design** whose right to sell is not recorded (call 9).
+- **Put a design or theme on sale** that Omar has not put on sale himself (the store's sell list,
+  call 9). No legal sign-off waits behind that list: the legal questions are assumptions in the
+  [RAID log](../../raid.md), Omar's to work with a lawyer (D-132).
 - **Put a customer's name, address, email or order** in 3d-models or in the public Lab's files
   (§13).
 - **Edit 3d-models or bikar directly** from that session. Changes go as pull requests to their
@@ -1425,5 +1433,5 @@ Gathered from a sweep of the three repos on 2026-10-04. Each gap names where thi
 - Both Lab hosts redirect to the team's login: the team's access notes, verified live 2026-09-02.
 - The store's tooling, theme, hosting and its rights blocker: coffee-house-storefront's
   `DESIGN.md`, 2026-10-04 (a private repo, so cited in words).
-- The hero picture's command: `bikar:packages/cli/src/index.ts:L1340 "function renderCoasterPreview"`
+- The hero picture's command: `bikar:packages/cli/src/index.ts:L1338 "function renderCoasterPreview"`
 - The gallery already draws every splittable coaster with it: `3d-models:Makefile:L827 "--format preview"`
