@@ -13,7 +13,8 @@ is run and replaced by its output. It does this **after decrypting**, so a comma
 hidden inside an `encrypted:` value runs too. Single-quoted values are left alone.
 dotenvx's own page on the file format says the same: "Command substitution is
 applied for unquoted and double-quoted values" (dotenvx.com/docs/env-file, fetched
-2026-12-06). No option turns it off.
+2026-12-06). No option turns it off, as far as the page and `--help` for `decrypt`,
+`get` and `run` show.
 
 This repo commits `.env` itself, encrypted. Anyone who can push can plant a
 command in it: the public key needed to encrypt is in the file, so no private
@@ -67,6 +68,10 @@ Never point dotenvx (`run`, `get`, `decrypt`, or the library) at the committed
 this; don't follow them.
 
 ## Not covered here
+
+- A planted value under a new key name is decrypted like any other; only its
+  printer keys are used here, so that matters less than in a repo that exports
+  every key.
 
 The single-quote rule is dotenvx behavior, not a promise. Re-run the tests above
 before moving the 2.30.0 pin.
