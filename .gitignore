@@ -40,8 +40,9 @@ tools/bambu/node_modules/
 .bambu/
 # dotenvx: .env is encrypted-at-rest (commit-safe), but .env.keys is the PRIVATE
 # decryption key — never track it. Config lives here via `dotenvx set` (BAMBU_TOKEN
-# is the LAN access code; host/serial/model are non-secret). Run the CLI under
-# `dotenvx run -- bin/bambu …` so the values reach process.env.
+# is the LAN access code; host/serial/model are non-secret). A bare `bin/bambu …`
+# reads and decrypts it itself; never `dotenvx run` it, which runs any $(command)
+# hidden in a value (docs/issues/dotenvx-command-substitution.md).
 /.env.keys
 
 # Bambu/BambuStudio slicer output: the CLI writes result.json to the CWD on a

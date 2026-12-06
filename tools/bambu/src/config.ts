@@ -74,6 +74,42 @@ function fromMcpJson(startDir: string): Partial<PrinterConfig> {
   return {};
 }
 
+// dotenvx runs a `$(command)` it finds in a double-quoted or unquoted value, after decrypting it,
+// in parse() as much as in `dotenvx run` (2.30.0 tested). The .env is committed and its public key
+// is in it, so anyone who can push could hide a command in an `encrypted:` value. dotenvx never
+// substitutes inside single quotes, so parse() only ever sees a copy in which every line has a
+// known shape and every value is single-quoted (docs/issues/dotenvx-command-substitution.md).
+const CIPHER_LINE = /^(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)=(["']?)(encrypted:[A-Za-z0-9+/=]+|)\2[ \t]*$/;
+// dotenvx itself may end a public-key line with `# -fk <path>`; a comment after a closing quote is
+// never evaluated.
+const PUBKEY_LINE =
+  /^(?:export[ \t]+)?(DOTENV_PUBLIC_KEY[A-Za-z0-9_]*)=(?:(["'])([0-9a-fA-F]+)\2(?:[ \t]+#.*)?|([0-9a-fA-F]+))[ \t]*$/;
+
+/** `src` with comments dropped and every value single-quoted. Throws, naming the line (never the
+ *  value), on any line that is not `KEY=encrypted:<base64>`, an empty value or a public key. */
+export function singleQuotedSource(src: string, file: string): string {
+  const out: string[] = [];
+  src.split(/\r?\n/).forEach((line, i) => {
+    const s = line.trim();
+    if (!s || s.startsWith("#")) return;
+    const pub = PUBKEY_LINE.exec(s);
+    if (pub) {
+      out.push(`${pub[1]}='${pub[3] ?? pub[4]}'`);
+      return;
+    }
+    const enc = CIPHER_LINE.exec(s);
+    if (!enc) {
+      throw new Error(
+        `${file} line ${i + 1} is not KEY=encrypted:<ciphertext>, an empty value or a DOTENV_PUBLIC_KEY line, ` +
+          `so dotenvx could run a command in it. Not reading it. Fix: re-encrypt with dotenvx set, and look at ` +
+          `who added line ${i + 1} (docs/issues/dotenvx-command-substitution.md).`,
+      );
+    }
+    out.push(`${enc[1]}='${enc[3]}'`);
+  });
+  return out.join("\n") + "\n";
+}
+
 /** The printer keys from the nearest `.env` (cwd upward), decrypted with the `DOTENV_PRIVATE_KEY`
  *  in the `.env.keys` beside it or in the environment. A value that stays encrypted (no key, or the
  *  wrong one) is left out rather than passed on as a host or token. */
@@ -87,15 +123,22 @@ export function fromDotenv(startDir: string, env: NodeJS.ProcessEnv = process.en
       if (!privateKey && existsSync(keysFile)) {
         privateKey = parseDotenv(readFileSync(keysFile, "utf8"), { processEnv: {} }).DOTENV_PRIVATE_KEY;
       }
+      const safe = singleQuotedSource(readFileSync(file, "utf8"), file);
       let parsed: Record<string, string>;
       try {
-        parsed = parseDotenv(readFileSync(file, "utf8"), { processEnv: {}, privateKey });
+        parsed = parseDotenv(safe, { processEnv: {}, privateKey });
       } catch {
         return {};
       }
       const out: Partial<PrinterConfig> = {};
       for (const [field, key] of Object.entries(ENV_KEYS) as [keyof typeof ENV_KEYS, string][]) {
         const v = parsed[key];
+        if (v && (v.includes("$(") || v.includes("`"))) {
+          throw new Error(
+            `the decrypted value of ${key} in ${file} holds $( or a backtick. Refusing it: if it is not yours, ` +
+              `someone planted it; find the commit that changed ${key} (docs/issues/dotenvx-command-substitution.md).`,
+          );
+        }
         if (v && !v.startsWith("encrypted:")) (out as Record<string, string>)[field] = v;
       }
       return out;
