@@ -69,9 +69,13 @@ this; don't follow them.
 
 ## Not covered here
 
-- A planted value under a new key name is decrypted like any other; only its
-  printer keys are used here, so that matters less than in a repo that exports
-  every key.
+- A planted value under a new key name (`PATH`, `NODE_OPTIONS`, `BASH_ENV`) passes the
+  value check; this is a known limit. Only the printer keys are used here, so it
+  matters less than in a repo that exports every key. Key names are plaintext in the
+  committed file, so a review of the diff sees it; nothing here refuses it.
+- `dotenvx set` re-reads every value in the file, so it runs a planted command too
+  (tested on 2.22.0 and 2.38.2). Run the bambu config read before a `dotenvx set` on
+  this `.env`, and stop if it refuses.
 
 The single-quote rule is dotenvx behavior, not a promise. Re-run the tests above
 before moving the 2.30.0 pin.
