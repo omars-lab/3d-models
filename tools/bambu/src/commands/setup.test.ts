@@ -9,6 +9,14 @@ vi.mock("../config.js", async (orig) => ({
   },
 }));
 
+// No real BambuStudio, ffmpeg or Bambu Connect: their probes are slow and depend on the Mac.
+vi.mock("../backends/studio-cli.js", () => ({ probeStudio: async () => ({ found: false }) }));
+vi.mock("../log.js", async (orig) => ({
+  ...(await orig<typeof import("../log.js")>()),
+  runWithTimeout: async () => ({ code: 1, stdout: "", stderr: "", timedOut: false }),
+}));
+vi.mock("../backends/applescript.js", () => ({ appInstalled: () => false }));
+
 const { printDiscovered, runDoctor } = await import("./setup.js");
 
 describe("a printer config that cannot be read", () => {

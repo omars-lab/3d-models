@@ -34,45 +34,36 @@ const ENV_KEYS = {
   slicerPath: "SLICER_PATH",
 } as const;
 
-function fromEnv(): Partial<PrinterConfig> {
+function fromEnv(env: NodeJS.ProcessEnv): Partial<PrinterConfig> {
   const out: Partial<PrinterConfig> = {};
   for (const [field, key] of Object.entries(ENV_KEYS) as [keyof typeof ENV_KEYS, string][]) {
-    const v = process.env[key];
+    const v = env[key];
     if (v) (out as Record<string, string>)[field] = v;
   }
   return out;
 }
 
-/** The griches server's env block inside .mcp.json, if present. Search cwd upward to the repo root. */
-function fromMcpJson(startDir: string): Partial<PrinterConfig> {
-  let dir = startDir;
-  for (let i = 0; i < 6; i++) {
-    try {
-      const raw = readFileSync(join(dir, ".mcp.json"), "utf8");
-      const json = JSON.parse(raw) as {
-        mcpServers?: Record<string, { env?: Record<string, string> }>;
-      };
-      const servers = json.mcpServers ?? {};
-      // Prefer a server literally named "bambu"; otherwise the first one carrying PRINTER_HOST.
-      const entry =
-        servers["bambu"] ??
-        Object.values(servers).find((s) => s.env && ENV_KEYS.host in s.env);
-      const env = entry?.env;
-      if (env) {
-        const out: Partial<PrinterConfig> = {};
-        for (const [field, key] of Object.entries(ENV_KEYS) as [keyof typeof ENV_KEYS, string][]) {
-          if (env[key]) (out as Record<string, string>)[field] = env[key]!;
-        }
-        return out;
-      }
-    } catch {
-      /* no .mcp.json here — keep walking up */
-    }
-    const parent = join(dir, "..");
-    if (parent === dir) break;
-    dir = parent;
+/** The griches server's env block in this repo's own `.mcp.json` (at `root`), if present. Never one
+ *  found above the caller's folder: run from inside another repo, its .mcp.json must not answer
+ *  before this repo's .env does. */
+function fromMcpJson(root: string): Partial<PrinterConfig> {
+  let raw: string;
+  try {
+    raw = readFileSync(join(root, ".mcp.json"), "utf8");
+  } catch {
+    return {}; // no .mcp.json in this repo
   }
-  return {};
+  const json = JSON.parse(raw) as {
+    mcpServers?: Record<string, { env?: Record<string, string> }>;
+  };
+  const servers = json.mcpServers ?? {};
+  // Prefer a server literally named "bambu"; otherwise the first one carrying PRINTER_HOST.
+  const entry = servers["bambu"] ?? Object.values(servers).find((s) => s.env && ENV_KEYS.host in s.env);
+  const out: Partial<PrinterConfig> = {};
+  for (const [field, key] of Object.entries(ENV_KEYS) as [keyof typeof ENV_KEYS, string][]) {
+    if (entry?.env?.[key]) (out as Record<string, string>)[field] = entry.env[key]!;
+  }
+  return out;
 }
 
 // dotenvx runs a `$(command)` it finds in a double-quoted or unquoted value, after decrypting it,
@@ -111,6 +102,17 @@ export function pubkeyName(file: string): string {
 // second line inside the first. Refused anywhere in the file, as the commit check refuses them.
 const LINE_SEPARATOR = /\r(?!\n)|[\u2028\u2029]/;
 
+/** What to do about a refused line. Never "run dotenvx on this file": dotenvx set, encrypt, get and
+ *  run all re-read every value in it and run a $(command) hidden in any of them. Mirrored by fix_hint
+ *  in .claude/gates/check_env_encrypted.sh. */
+function fixHint(file: string, line: number): string {
+  return (
+    `Fix: open ${file} in an editor and delete line ${line}; run \`tools/bambu/bin/bambu setup doctor\` (it reads ` +
+    `the file safely and refuses a planted value); then set the value again with \`dotenvx set KEY <value>\` ` +
+    `(docs/issues/dotenvx-command-substitution.md).`
+  );
+}
+
 /** `src` with comments dropped and every value single-quoted. Throws, naming the line (never the
  *  value), on any line that is not `KEY=encrypted:<base64>`, an empty value or this file's public
  *  key. */
@@ -124,7 +126,8 @@ export function singleQuotedSource(src: string, file: string): string {
           `(docs/issues/dotenvx-command-substitution.md).`,
       );
     }
-    const s = line.trim();
+    // Spaces and tabs only, as the commit check trims: String.trim() would also take a form feed.
+    const s = line.replace(/^[ \t]+|[ \t]+$/g, "");
     if (!s || s.startsWith("#")) return;
     const pub = PUBKEY_LINE.exec(s);
     if (pub && pub[1] === pubkeyName(file)) {
@@ -135,14 +138,14 @@ export function singleQuotedSource(src: string, file: string): string {
     if (!enc || enc[1]!.startsWith("DOTENV_PUBLIC_KEY")) {
       throw new Error(
         `${file} line ${i + 1} is not KEY=encrypted:<ciphertext>, an empty value or this file's ${pubkeyName(file)} ` +
-          `line, so dotenvx could run a command in it. Not reading it. Fix: re-encrypt with dotenvx set, and look at ` +
-          `who added line ${i + 1} (docs/issues/dotenvx-command-substitution.md).`,
+          `line, so dotenvx could run a command in it. Not reading it. Look at who added line ${i + 1}. ` +
+          fixHint(file, i + 1),
       );
     }
     if (enc[3] === "encrypted:") {
       throw new Error(
         `${file} line ${i + 1}: ${enc[1]} is \`encrypted:\` with no ciphertext after it, which dotenvx never ` +
-          `writes. Fix: set it again with dotenvx set, or make it an empty value (${enc[1]}=).`,
+          `writes. ` + fixHint(file, i + 1),
       );
     }
     out.push(`${enc[1]}='${enc[3]}'`);
@@ -150,20 +153,18 @@ export function singleQuotedSource(src: string, file: string): string {
   return out.join("\n") + "\n";
 }
 
-/** This repo's root: the folder holding `.git` above this file (a worktree's `.git` is a file),
- *  or, failing that, the known path three folders up from tools/bambu/src. Never the caller's cwd:
- *  bambu run from inside another repo must not read that repo's .env. */
+/** This repo's root: three folders up from tools/bambu/src, where this file lives. Not a walk up to
+ *  the nearest `.git`, which in a copy without one would land on whatever repo holds it, and never
+ *  the caller's cwd: bambu run from inside another repo must not read that repo's .env. */
 export function bambuRepoRoot(from: string = dirname(fileURLToPath(import.meta.url))): string {
-  for (let dir = from, i = 0; i < 8; i++) {
-    if (existsSync(join(dir, ".git"))) return dir;
-    const parent = dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
+  const root = join(from, "..", "..", "..");
+  if (!existsSync(join(root, "tools", "bambu", "src"))) {
+    throw new Error(`bambu's source is not at tools/bambu/src under ${root}; it was moved. Fix: bambuRepoRoot in config.ts.`);
   }
-  return join(from, "..", "..", "..");
+  return root;
 }
 
-let warnedNoKey = false;
+const warnedNoKey = new Set<string>();
 
 /** The printer keys from `<root>/.env` (this repo's own, committed encrypted), decrypted with the
  *  `DOTENV_PRIVATE_KEY` in the `.env.keys` beside it or in the environment. With no key at all it
@@ -179,8 +180,8 @@ export function fromDotenv(root: string, env: NodeJS.ProcessEnv = process.env): 
     privateKey = parseDotenv(readFileSync(keysFile, "utf8"), { processEnv: {} }).DOTENV_PRIVATE_KEY;
   }
   if (!privateKey) {
-    if (!warnedNoKey) {
-      warnedNoKey = true;
+    if (!warnedNoKey.has(file)) {
+      warnedNoKey.add(file);
       process.stderr.write(
         `ev=dotenv_no_key file=${file} msg="no .env.keys beside it and no DOTENV_PRIVATE_KEY, so its printer ` +
           `config is not read. Fix: lpass show --notes dotenvx/3d-models > ${keysFile}"\n`,
@@ -194,6 +195,16 @@ export function fromDotenv(root: string, env: NodeJS.ProcessEnv = process.env): 
   } catch (e) {
     throw new Error(`dotenvx could not decrypt ${file}: ${(e as Error).message}`, { cause: e });
   }
+  // Every decrypted value is checked, not only the printer's: this read is also the safe way to
+  // check a .env before running dotenvx on it (fixHint).
+  for (const [key, v] of Object.entries(parsed)) {
+    if (v && (v.includes("$(") || v.includes("`") || /[\n\r\u2028\u2029]/.test(v))) {
+      throw new Error(
+        `the decrypted value of ${key} in ${file} holds $(, a backtick or a line break. Refusing it: if it is not ` +
+          `yours, someone planted it; find the commit that changed ${key} (docs/issues/dotenvx-command-substitution.md).`,
+      );
+    }
+  }
   const out: Partial<PrinterConfig> = {};
   for (const [field, key] of Object.entries(ENV_KEYS) as [keyof typeof ENV_KEYS, string][]) {
     const v = parsed[key];
@@ -204,23 +215,21 @@ export function fromDotenv(root: string, env: NodeJS.ProcessEnv = process.env): 
           `is not the one it was encrypted with. Fix: lpass show --notes dotenvx/3d-models > ${keysFile}`,
       );
     }
-    if (v.includes("$(") || v.includes("`") || v.includes("\n") || v.includes("\r")) {
-      throw new Error(
-        `the decrypted value of ${key} in ${file} holds $(, a backtick or a line break. Refusing it: if it is not ` +
-          `yours, someone planted it; find the commit that changed ${key} (docs/issues/dotenvx-command-substitution.md).`,
-      );
-    }
     (out as Record<string, string>)[field] = v;
   }
   return out;
 }
 
-export function loadConfig(cwd = process.cwd(), root = bambuRepoRoot()): PrinterConfig {
-  const env = fromEnv();
+/** Precedence: the environment, then this repo's .mcp.json, then this repo's .env. The caller's
+ *  folder plays no part. `root` and `env` are for tests. */
+export function loadConfig(opts: { root?: string; env?: NodeJS.ProcessEnv } = {}): PrinterConfig {
+  const root = opts.root ?? bambuRepoRoot();
+  const procEnv = opts.env ?? process.env;
+  const env = fromEnv(procEnv);
   if (Object.keys(env).length > 0) return { ...env, source: "env" };
-  const mcp = fromMcpJson(cwd);
+  const mcp = fromMcpJson(root);
   if (Object.keys(mcp).length > 0) return { ...mcp, source: ".mcp.json" };
-  const dot = fromDotenv(root);
+  const dot = fromDotenv(root, procEnv);
   if (Object.keys(dot).length > 0) return { ...dot, source: ".env" };
   return { source: "none" };
 }

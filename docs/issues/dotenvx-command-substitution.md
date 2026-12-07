@@ -110,6 +110,31 @@ fail on the previous `config.ts`.
 
 Tests: 6 of the 44 config and doctor tests fail on c48cd6a.
 
+### After the third review (2026-12-07)
+
+- **No refusal says "run dotenvx on this file".** `dotenvx set`, `encrypt`, `get` and `run`
+  all re-read every value in the file and run a `$(command)` hidden in any of them. Every
+  refusal, in bambu and in the commit check, now says: open the file, delete the line, run
+  `bin/bambu setup doctor`, then set the value again. The setup skill says the same before
+  its `dotenvx set` step. The doctor is a safe check because bambu now refuses a planted
+  value in any key of the `.env`, not only the printer's five.
+- **The two readers agree on more shapes.** Both now treat only spaces and tabs as blank
+  space, so a form feed is refused by both. Both refuse a carriage return at the very end
+  of a file. Both accept a whitespace-only line, a CRLF blank line and an indented comment.
+- **bambu's root is the known path.** It is three folders up from `tools/bambu/src`,
+  whether or not a `.git` is there. It no longer walks up to the nearest `.git`, which in a
+  copy without one would land on whatever repo holds it.
+- **This repo's `.env` wins over another repo's `.mcp.json`.** bambu reads only this repo's
+  `.mcp.json`, no longer one found above the caller's folder.
+- **Tests.**
+  - The default root is now tested for real: a copy of `config.ts` placed in a made-up repo,
+    with made-up keys, run from inside another repo whose `.mcp.json` and `.env` would
+    otherwise answer, with an empty environment.
+  - The doctor test stubs BambuStudio, ffmpeg and Bambu Connect.
+  - The no-key test checks its stderr line. The warning is now given once per file.
+
+Tests: 3 of the config and doctor tests, and 3 of the commit check's cases, fail on 1cc85ee.
+
 ## The rule
 
 Never point dotenvx (`run`, `get`, `decrypt`, or the library) at the committed

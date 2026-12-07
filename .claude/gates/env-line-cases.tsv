@@ -32,3 +32,4 @@
 .env	reject	BAMBU_TOKEN="encrypted:QUJD" EVIL=$(touch pwned)
 .env.ci.local	accept	DOTENV_PUBLIC_KEY_CI_LOCAL="02abababababababababababababababababababababababababababababababab"
 .env.ci.local	reject	DOTENV_PUBLIC_KEY_CI="02abababababababababababababababababababababababababababababababab"
+.env	reject	BAMBU_TOKEN="encrypted:QUJD"# a form feed

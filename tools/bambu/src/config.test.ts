@@ -1,9 +1,9 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import dotenvx from "@dotenvx/dotenvx";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { bambuRepoRoot, fromDotenv, loadConfig, pubkeyName, singleQuotedSource } from "./config.js";
 
 // The printer config sat encrypted in the repo .env while every printer command said "Not
@@ -24,38 +24,56 @@ describe("fromDotenv", () => {
     expect(fromDotenv(dir, {})).toEqual({ host: "10.0.0.9", serial: "SERIAL123", token: "tok-5678" });
   });
 
-  afterEach(() => vi.unstubAllEnvs());
-
-  it("finds this repo's root from its own file by default, and the known path without a .git", () => {
+  it("finds this repo's root three folders up from its own file, whether or not .git is there", () => {
     const here = fileURLToPath(new URL(".", import.meta.url));
-    // The default: three folders up from tools/bambu/src, where .git is.
     expect(bambuRepoRoot()).toBe(join(here, "..", "..", ".."));
-    expect(existsSync(join(bambuRepoRoot(), ".git"))).toBe(true);
-    // No .git above: the known path, three folders up from where it started.
+    // A copy without .git (a git archive, a CI cache) gets the same answer, never an ancestor's repo.
     const bare = mkdtempSync(join(tmpdir(), "bambu-no-git-"));
     const src = join(bare, "tools", "bambu", "src");
     mkdirSync(src, { recursive: true });
     expect(bambuRepoRoot(src)).toBe(join(src, "..", "..", ".."));
+    // Moved out of tools/bambu/src: refused, not guessed.
+    expect(() => bambuRepoRoot(mkdtempSync(join(tmpdir(), "bambu-moved-")))).toThrow(/was moved/);
   });
 
-  it("reads this repo's own .env, never one above the caller's cwd", async () => {
-    // A clean environment: an exported printer key would answer before any .env is read.
-    for (const k of ["PRINTER_HOST", "BAMBU_SERIAL", "BAMBU_TOKEN", "BAMBU_MODEL", "SLICER_PATH", "DOTENV_PRIVATE_KEY"]) {
-      vi.stubEnv(k, "");
-    }
-    // Another repo's .env, with a line our reader refuses, must not reach loadConfig.
+  // The default root, run for real: a copy of config.ts placed in a made-up repo, so its own
+  // location decides the root, with made-up keys only. The caller sits inside another repo whose
+  // .mcp.json and .env would both answer if bambu looked at the caller's folder.
+  it("by default reads its own repo's .env, before another repo's .mcp.json or .env", async () => {
+    const fake = await encryptedRepo(); // the made-up repo: .env and .env.keys at its root
+    const fakeSrc = join(fake, "tools", "bambu", "src");
+    mkdirSync(fakeSrc, { recursive: true });
+    copyFileSync(fileURLToPath(new URL("./config.ts", import.meta.url)), join(fakeSrc, "config.ts"));
+    symlinkSync(fileURLToPath(new URL("../node_modules", import.meta.url)), join(fake, "tools", "bambu", "node_modules"));
     const other = mkdtempSync(join(tmpdir(), "bambu-other-repo-"));
     writeFileSync(join(other, ".env"), 'PRINTER_HOST="$(touch pwned)"\n');
+    writeFileSync(join(other, ".mcp.json"), JSON.stringify({ mcpServers: { bambu: { env: { PRINTER_HOST: "10.6.6.6" } } } }));
     mkdirSync(join(other, "sub"));
-    const ownRoot = mkdtempSync(join(tmpdir(), "bambu-own-root-"));
-    expect(() => loadConfig(join(other, "sub"), ownRoot)).not.toThrow();
-    expect(loadConfig(join(other, "sub"), ownRoot)).toEqual({ source: "none" });
+    const copy = (await import(pathToFileURL(join(fakeSrc, "config.ts")).href)) as typeof import("./config.js");
+    const before = process.cwd();
+    process.chdir(join(other, "sub"));
+    try {
+      // A clean environment: an exported printer key would answer before any file is read.
+      expect(copy.loadConfig({ env: {} })).toEqual({ host: "10.0.0.9", serial: "SERIAL123", token: "tok-5678", source: ".env" });
+    } finally {
+      process.chdir(before);
+    }
+    expect(existsSync(join(other, "sub", "pwned"))).toBe(false);
   });
 
-  it("with no key at all, says so on stderr and reads nothing", async () => {
+  it("with no key at all, says so once on stderr and reads nothing", async () => {
     const dir = await encryptedRepo();
     rmSync(join(dir, ".env.keys"));
-    expect(fromDotenv(dir, {})).toEqual({});
+    const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    try {
+      expect(fromDotenv(dir, {})).toEqual({});
+      expect(fromDotenv(dir, {})).toEqual({});
+      const lines = err.mock.calls.map((c) => String(c[0])).filter((l) => l.includes("ev=dotenv_no_key"));
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain(join(dir, ".env"));
+    } finally {
+      err.mockRestore();
+    }
   });
 
   it("throws, naming the key, when the key does not open the file", async () => {
@@ -124,6 +142,25 @@ describe("fromDotenv", () => {
       [".env.staging.txt", "DOTENV_PUBLIC_KEY_STAGING"],
     ];
     for (const [file, name] of cases) expect([file, pubkeyName(file)]).toEqual([file, name]);
+  });
+
+  it("reads a whitespace-only line and an indented comment as the commit check does, and refuses a form feed", () => {
+    expect(() => singleQuotedSource('A="encrypted:QUJD"\r\n\r\n   \n\t# a note\r\nB=', ".env")).not.toThrow();
+    expect(() => singleQuotedSource('A="encrypted:QUJD"\r', ".env")).toThrow(/holds a bare carriage return/);
+    expect(() => singleQuotedSource('A="encrypted:QUJD"\f# x\n', ".env")).toThrow(/is not KEY=encrypted/);
+  });
+
+  it("never tells the user to run dotenvx on the file it refused", () => {
+    for (const src of ['A="$(touch pwned)"\n', 'A="encrypted:"\n']) {
+      let msg = "";
+      try {
+        singleQuotedSource(src, ".env");
+      } catch (e) {
+        msg = (e as Error).message;
+      }
+      expect(msg).toMatch(/delete line 1; run `tools\/bambu\/bin\/bambu setup doctor`/);
+      expect(msg).not.toMatch(/re-encrypt with dotenvx|dotenvx (run|get|encrypt)/);
+    }
   });
 
   it("keeps dotenvx's own -fk note on the public-key line", () => {

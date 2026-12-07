@@ -75,7 +75,12 @@ install Bambu Connect: it's the GUI/AppleScript fallback for actions with no hea
    **Storing the access code (it is a secret).** Two options: (a) paste it into the gitignored
    `.mcp.json` (`bambu setup mcp` prints the block), or (b) — preferred — keep it encrypted-at-rest
    with **dotenvx**: `dotenvx set BAMBU_TOKEN "$(pbpaste)"` writes an encrypted `.env` (commit-safe;
-   the private `.env.keys` is gitignored, never committed). The CLI reads that `.env` itself,
+   the private `.env.keys` is gitignored, never committed). **Run `bin/bambu setup doctor` first,
+   and only `dotenvx set` if it reads the `.env` cleanly:** `dotenvx set` decrypts every value in
+   the file and runs a `$(command)` hidden in any of them, and anyone who can push can plant one.
+   The doctor reads the file through bambu's checked reader, which refuses such a value. If the
+   doctor or the commit check refuses a line, open `.env`, delete that line by hand, run the doctor
+   again, then set the value again (docs/issues/dotenvx-command-substitution.md). The CLI reads that `.env` itself,
    decrypting it with the key in `.env.keys`, so a bare `bin/bambu …` works; no `dotenvx run`
    wrapper is needed (config precedence is env → `.mcp.json` → `.env`). Add the non-secret
    `PRINTER_HOST` / `BAMBU_SERIAL` / `BAMBU_MODEL=x2d` the same way.
