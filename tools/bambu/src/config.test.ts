@@ -112,6 +112,32 @@ describe("fromDotenv", () => {
     expect(existsSync(marker)).toBe(false);
   });
 
+  it("refuses a $( in any key, the one thing dotenvx runs, and leaves other keys' backticks and line breaks alone", async () => {
+    const dir = await encryptedRepo();
+    await plant(dir, "OTHER_SETTING", "x$(echo hi)");
+    expect(() => fromDotenv(dir, {})).toThrow(/OTHER_SETTING .*holds \$\(/);
+    const ok = await encryptedRepo();
+    await plant(ok, "PEM_BLOCK", "-----BEGIN-----\nabc\n-----END-----");
+    await plant(ok, "SHELL_NOTE", "run `make`");
+    expect(fromDotenv(ok, {}).host).toBeDefined();
+  });
+
+  it("refuses a backtick in the printer's own values", async () => {
+    const dir = await encryptedRepo();
+    await plant(dir, "BAMBU_TOKEN", "tok`x`");
+    expect(() => fromDotenv(dir, {})).toThrow(/BAMBU_TOKEN .*backtick/);
+  });
+
+  it("names a malformed .mcp.json instead of a bare SyntaxError", () => {
+    const root = mkdtempSync(join(tmpdir(), "bambu-mcpjson-"));
+    try {
+      writeFileSync(join(root, ".mcp.json"), "{ not json");
+      expect(() => loadConfig({ root, env: {} })).toThrow(new RegExp(`${join(root, ".mcp.json")} is not valid JSON`));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("refuses a decrypted value holding a line break", async () => {
     const dir = await encryptedRepo();
     await plant(dir, "BAMBU_TOKEN", "tok\nPRINTER_HOST=evil");
@@ -158,8 +184,9 @@ describe("fromDotenv", () => {
       } catch (e) {
         msg = (e as Error).message;
       }
-      expect(msg).toMatch(/delete line 1; run `tools\/bambu\/bin\/bambu setup doctor`/);
-      expect(msg).not.toMatch(/re-encrypt with dotenvx|dotenvx (run|get|encrypt)/);
+      expect(msg).toMatch(/open \.env in an editor, delete line 1, then set the value again/);
+      // Nothing to run on the file before the line is gone: not dotenvx, and not bambu's doctor.
+      expect(msg).not.toMatch(/re-encrypt with dotenvx|dotenvx (run|get|encrypt)|doctor|safe/);
     }
   });
 

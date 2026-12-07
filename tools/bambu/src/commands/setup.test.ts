@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 // A config that cannot be read (a .env line refused, a key that does not open it) must come out
 // as a failed check or a printed note, never as a crash that hides everything else.
@@ -36,5 +39,37 @@ describe("a printer config that cannot be read", () => {
     } finally {
       log.mockRestore();
     }
+  });
+});
+
+describe("the doctor's .mcp.json check", () => {
+  const roots: string[] = [];
+  const root = (mcpJson?: string) => {
+    const r = mkdtempSync(join(tmpdir(), "bambu-doctor-"));
+    roots.push(r);
+    if (mcpJson !== undefined) writeFileSync(join(r, ".mcp.json"), mcpJson);
+    return r;
+  };
+  afterEach(() => {
+    for (const r of roots.splice(0)) rmSync(r, { recursive: true, force: true });
+  });
+  const mcpCheck = async (r: string) => (await runDoctor({ probeMcp: false, root: r })).find((c) => c.name === ".mcp.json");
+
+  it("fails on a malformed file, naming it", async () => {
+    const r = root("{ not json");
+    expect(await mcpCheck(r)).toEqual({ name: ".mcp.json", status: "FAIL", detail: expect.stringContaining(`${join(r, ".mcp.json")} is not valid JSON`) });
+  });
+
+  it("reads the file loadConfig reads, not one in the caller's folder", async () => {
+    const r = root(); // no .mcp.json in bambu's repo
+    const caller = root(JSON.stringify({ mcpServers: { bambu: { env: {} } } }));
+    const cwd = process.cwd();
+    process.chdir(caller);
+    try {
+      expect((await mcpCheck(r))?.status).toBe("WARN");
+    } finally {
+      process.chdir(cwd);
+    }
+    expect((await mcpCheck(caller))?.status).toBe("PASS");
   });
 });

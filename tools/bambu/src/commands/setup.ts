@@ -10,9 +10,8 @@
 
 import { Command } from "commander";
 import { connect as netConnect } from "node:net";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { loadConfig, mask, type PrinterConfig } from "../config.js";
+import { existsSync } from "node:fs";
+import { loadConfig, mask, mcpJsonPath, readMcpJson, type PrinterConfig } from "../config.js";
 import { probeStudio } from "../backends/studio-cli.js";
 import { appInstalled } from "../backends/applescript.js";
 import { McpBackend } from "../backends/mcp.js";
@@ -52,29 +51,27 @@ async function hasFfmpeg(): Promise<boolean> {
   return res.code === 0;
 }
 
-/** Does the repo have a real .mcp.json wiring the bambu server? (searches cwd up to repo root) */
-function mcpJsonPresent(cwd = process.cwd()): { present: boolean; path?: string } {
-  let dir = cwd;
-  for (let i = 0; i < 6; i++) {
-    const p = join(dir, ".mcp.json");
-    if (existsSync(p)) {
-      try {
-        const j = JSON.parse(readFileSync(p, "utf8")) as { mcpServers?: Record<string, unknown> };
-        if (j.mcpServers && ("bambu" in j.mcpServers || Object.keys(j.mcpServers).length > 0)) {
-          return { present: true, path: p };
-        }
-      } catch {
-        /* malformed — treat as absent */
-      }
-    }
-    const parent = join(dir, "..");
-    if (parent === dir) break;
-    dir = parent;
+/** The .mcp.json check, on the same file loadConfig reads (this repo's own, never one above the
+ *  caller's folder). A file that is there but is not JSON fails, naming it. */
+function mcpJsonCheck(root?: string): Check {
+  const name = ".mcp.json";
+  let json;
+  try {
+    json = readMcpJson(root);
+  } catch (e) {
+    return { name, status: "FAIL", detail: (e as Error).message };
   }
-  return { present: false };
+  const path = mcpJsonPath(root);
+  if (json?.mcpServers && Object.keys(json.mcpServers).length > 0) return { name, status: "PASS", detail: path };
+  return {
+    name,
+    status: "WARN",
+    detail: json ? `${path} wires no MCP server — run \`bambu setup mcp\`` : `no ${path} — run \`bambu setup mcp\` or copy .mcp.json.example`,
+  };
 }
 
-export async function runDoctor(opts: { probeMcp?: boolean }): Promise<Check[]> {
+/** `root` is for tests: the repo whose .mcp.json is checked (default: bambu's own). */
+export async function runDoctor(opts: { probeMcp?: boolean; root?: string }): Promise<Check[]> {
   const checks: Check[] = [];
   // A config that cannot be read (a .env line refused, a key that does not open it) is the first
   // failed check, with its cause, not a crash that hides every other check.
@@ -110,12 +107,7 @@ export async function runDoctor(opts: { probeMcp?: boolean }): Promise<Check[]> 
   });
 
   // 3. .mcp.json wiring
-  const mcpj = mcpJsonPresent();
-  checks.push({
-    name: ".mcp.json",
-    status: mcpj.present ? "PASS" : "WARN",
-    detail: mcpj.present ? mcpj.path! : "no .mcp.json — run `bambu setup mcp` or copy .mcp.json.example",
-  });
+  checks.push(mcpJsonCheck(opts.root));
 
   // 4. Bambu Studio (slicing)
   const studio = await probeStudio();

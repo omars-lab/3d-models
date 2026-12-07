@@ -114,10 +114,9 @@ Tests: 6 of the 44 config and doctor tests fail on c48cd6a.
 
 - **No refusal says "run dotenvx on this file".** `dotenvx set`, `encrypt`, `get` and `run`
   all re-read every value in the file and run a `$(command)` hidden in any of them. Every
-  refusal, in bambu and in the commit check, now says: open the file, delete the line, run
-  `bin/bambu setup doctor`, then set the value again. The setup skill says the same before
-  its `dotenvx set` step. The doctor is a safe check because bambu now refuses a planted
-  value in any key of the `.env`, not only the printer's five.
+  refusal, in bambu and in the commit check, now says: open the file, delete the line, then
+  set the value again. (This round also sent the user to `bin/bambu setup doctor` between
+  the two, as a "safe check"; the fourth review dropped that, below.)
 - **The two readers agree on more shapes.** Both now treat only spaces and tabs as blank
   space, so a form feed is refused by both. Both refuse a carriage return at the very end
   of a file. Both accept a whitespace-only line, a CRLF blank line and an indented comment.
@@ -134,6 +133,29 @@ Tests: 6 of the 44 config and doctor tests fail on c48cd6a.
   - The no-key test checks its stderr line. The warning is now given once per file.
 
 Tests: 3 of the config and doctor tests, and 3 of the commit check's cases, fail on 1cc85ee.
+
+### After the fourth review (2026-12-07)
+
+- **The advice is only: open the file, delete the line, set the value again.** The doctor
+  is no longer called a safe check anywhere: not in the commit check's messages
+  (`fix_hint` and its closing lines), not in bambu's (`fixHint`), not in the setup skill.
+  A grep for the doctor described as safe, or as a step before dotenvx, finds nothing else.
+- **`$(` is refused in any key; a backtick or a line break only in the printer's keys.**
+  dotenvx 2.30.0 runs `$(…)` and leaves a backtick as it is, quoted or not (checked with
+  made-up values). So the any-key check covers exactly what dotenvx would run if the file
+  were handed to it, and a key bambu does not use may hold a multi-line value or a
+  backtick. The printer's own values keep the rule they had before the third review.
+- **A malformed `.mcp.json` fails loud, naming the file**, in bambu's config reader and in
+  the doctor, rather than a bare `SyntaxError` or being treated as absent.
+- **The doctor checks the `.mcp.json` bambu reads**: this repo's own, at the known root,
+  not one found by walking up from the caller's folder.
+- **A commented-out secret written `# KEY = value`** (spaces around `=`) is now blocked by
+  the commit check, as `# KEY=value` already was.
+
+Tests: on 6e26e32, 5 of the config and doctor tests fail (the advice, the any-key
+backtick and line break, the malformed `.mcp.json` in bambu and in the doctor, and the
+doctor reading the caller's `.mcp.json`), and 2 of the commit check's cases do
+(`# KEY = value`, plain and exported).
 
 ## The rule
 

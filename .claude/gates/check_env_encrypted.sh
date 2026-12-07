@@ -60,11 +60,11 @@ pubkey_name() {
 }
 
 # fix_hint <file> <line> <key> — what to do about a refused line. Never "run dotenvx on
-# this file": dotenvx set, encrypt, get and run all re-read every value in it and run a
-# $(command) hidden in any of them. Remove the line by hand first, then check the file
-# with bambu's reader, which refuses a planted value, and only then set the value again.
+# this file", nor on anything first: dotenvx set, encrypt, get and run all re-read every
+# value in it and run a $(command) hidden in any of them. Remove the line by hand, in an
+# editor, and only then set the value again. Mirrored by fixHint in tools/bambu/src/config.ts.
 fix_hint() {
-  echo "Fix: open $1 in an editor and delete line $2; run \`tools/bambu/bin/bambu setup doctor\` (it reads the file safely and refuses a planted value); then set $3 again with \`dotenvx set $3 <value> -f $1\`."
+  echo "Fix: open $1 in an editor, delete line $2, then set $3 again (\`dotenvx set $3 <value> -f $1\`)."
 }
 
 # A bare carriage return, U+2028 or U+2029 is a line break to dotenvx (JavaScript) but not
@@ -130,10 +130,11 @@ scan() {
           # sight: dotenvx leaves comments untouched when it encrypts. Only a
           # comment that un-comments to KEY=<plaintext> is blocked; prose
           # comments and commented ciphertext/empty values pass.
-          ckey=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*#[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)=.*$/\2/p')
+          # Spaces around `=` allowed (`# KEY = value`), as an uncommented line allows them.
+          ckey=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*#[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p')
           [ -z "$ckey" ] && continue
           case "$ckey" in DOTENV_PUBLIC_KEY*) continue ;; esac
-          cval=$(printf '%s' "$line" | sed 's/^[[:space:]]*#[[:space:]]*//; s/^[^=]*=//; s/^["'\'']//; s/["'\'']$//')
+          cval=$(printf '%s' "$line" | sed 's/^[[:space:]]*#[[:space:]]*//; s/^[^=]*=//; s/^[[:space:]]*//; s/[[:space:]]*$//; s/^["'\'']//; s/["'\'']$//')
           case "$cval" in
             encrypted:*|'') continue ;;
             *) violations=$((violations + 1))
@@ -202,6 +203,12 @@ self_test() {
 '  1
   run_case "a commented-out plaintext value"          .env      '# TOKEN=abc123
 '  1
+  run_case "a commented-out value with spaces round =" .env     '# TOKEN = abc123
+'  1
+  run_case "the same, exported and quoted"            .env      '#   export TOKEN = "abc123"
+'  1
+  run_case "commented ciphertext with spaces round =" .env      '# OLD = encrypted:BBy
+'  0
   run_case "a line that is neither comment nor KEY=v" .env      'export
 '  1
   run_case "a plaintext value in .env.production"     .env.production 'A=1
@@ -258,6 +265,6 @@ echo "check_env_encrypted: refusing." >&2
 echo "  This repo's .env is committed ENCRYPTED (dotenvx; .env.keys stays ignored)." >&2
 echo "  A plaintext value here is published to GitHub the moment it is pushed, and" >&2
 echo "  a pushed credential is compromised whether or not the commit is removed." >&2
-echo "  Fix each line as its BLOCK says: delete it by hand, check with bambu setup doctor," >&2
-echo "  then set the value again. Never run dotenvx on the file before that." >&2
+echo "  Fix each line as its BLOCK says: open the file in an editor, delete that line," >&2
+echo "  then set the value again. Never run dotenvx on the file before the line is gone." >&2
 exit 1

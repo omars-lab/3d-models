@@ -46,16 +46,36 @@ function fromEnv(env: NodeJS.ProcessEnv): Partial<PrinterConfig> {
 /** The griches server's env block in this repo's own `.mcp.json` (at `root`), if present. Never one
  *  found above the caller's folder: run from inside another repo, its .mcp.json must not answer
  *  before this repo's .env does. */
-function fromMcpJson(root: string): Partial<PrinterConfig> {
+export function mcpJsonPath(root: string = bambuRepoRoot()): string {
+  return join(root, ".mcp.json");
+}
+
+/** This repo's .mcp.json, parsed; undefined when there is none. A file that is there but is not
+ *  JSON throws, naming the file: read as absent, the printer config would quietly come from .env. */
+export function readMcpJson(root: string = bambuRepoRoot()): McpJson | undefined {
+  const file = mcpJsonPath(root);
   let raw: string;
   try {
-    raw = readFileSync(join(root, ".mcp.json"), "utf8");
-  } catch {
-    return {}; // no .mcp.json in this repo
+    raw = readFileSync(file, "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return undefined; // no .mcp.json in this repo
+    throw new Error(`could not read ${file}: ${(e as Error).message}`, { cause: e });
   }
-  const json = JSON.parse(raw) as {
-    mcpServers?: Record<string, { env?: Record<string, string> }>;
-  };
+  try {
+    return JSON.parse(raw) as McpJson;
+  } catch (e) {
+    throw new Error(
+      `${file} is not valid JSON (${(e as Error).message}). Fix: correct it, or compare it with .mcp.json.example.`,
+      { cause: e },
+    );
+  }
+}
+
+type McpJson = { mcpServers?: Record<string, { env?: Record<string, string> }> };
+
+function fromMcpJson(root: string): Partial<PrinterConfig> {
+  const json = readMcpJson(root);
+  if (!json) return {};
   const servers = json.mcpServers ?? {};
   // Prefer a server literally named "bambu"; otherwise the first one carrying PRINTER_HOST.
   const entry = servers["bambu"] ?? Object.values(servers).find((s) => s.env && ENV_KEYS.host in s.env);
@@ -102,14 +122,13 @@ export function pubkeyName(file: string): string {
 // second line inside the first. Refused anywhere in the file, as the commit check refuses them.
 const LINE_SEPARATOR = /\r(?!\n)|[\u2028\u2029]/;
 
-/** What to do about a refused line. Never "run dotenvx on this file": dotenvx set, encrypt, get and
- *  run all re-read every value in it and run a $(command) hidden in any of them. Mirrored by fix_hint
- *  in .claude/gates/check_env_encrypted.sh. */
+/** What to do about a refused line. Never "run dotenvx on this file", nor on anything first: dotenvx
+ *  set, encrypt, get and run all re-read every value in it and run a $(command) hidden in any of them.
+ *  Mirrored by fix_hint in .claude/gates/check_env_encrypted.sh. */
 function fixHint(file: string, line: number): string {
   return (
-    `Fix: open ${file} in an editor and delete line ${line}; run \`tools/bambu/bin/bambu setup doctor\` (it reads ` +
-    `the file safely and refuses a planted value); then set the value again with \`dotenvx set KEY <value>\` ` +
-    `(docs/issues/dotenvx-command-substitution.md).`
+    `Fix: open ${file} in an editor, delete line ${line}, then set the value again ` +
+    `(\`dotenvx set KEY <value> -f ${file}\`; docs/issues/dotenvx-command-substitution.md).`
   );
 }
 
@@ -195,12 +214,13 @@ export function fromDotenv(root: string, env: NodeJS.ProcessEnv = process.env): 
   } catch (e) {
     throw new Error(`dotenvx could not decrypt ${file}: ${(e as Error).message}`, { cause: e });
   }
-  // Every decrypted value is checked, not only the printer's: this read is also the safe way to
-  // check a .env before running dotenvx on it (fixHint).
+  // Any key: a `$(`, the one thing dotenvx runs (2.30.0 runs `$(…)` and leaves a backtick as
+  // it is), so a later `dotenvx set` or `run` on this file would run it. Nothing else in a key bambu
+  // does not use is its business.
   for (const [key, v] of Object.entries(parsed)) {
-    if (v && (v.includes("$(") || v.includes("`") || /[\n\r\u2028\u2029]/.test(v))) {
+    if (v && v.includes("$(")) {
       throw new Error(
-        `the decrypted value of ${key} in ${file} holds $(, a backtick or a line break. Refusing it: if it is not ` +
+        `the decrypted value of ${key} in ${file} holds $(, which dotenvx would run. Refusing it: if it is not ` +
           `yours, someone planted it; find the commit that changed ${key} (docs/issues/dotenvx-command-substitution.md).`,
       );
     }
@@ -209,6 +229,14 @@ export function fromDotenv(root: string, env: NodeJS.ProcessEnv = process.env): 
   for (const [field, key] of Object.entries(ENV_KEYS) as [keyof typeof ENV_KEYS, string][]) {
     const v = parsed[key];
     if (!v) continue;
+    // The printer's own values, as before: bambu hands them on, where a backtick or a line break
+    // has no business.
+    if (v.includes("`") || /[\n\r\u2028\u2029]/.test(v)) {
+      throw new Error(
+        `the decrypted value of ${key} in ${file} holds a backtick or a line break. Refusing it: if it is not ` +
+          `yours, someone planted it; find the commit that changed ${key} (docs/issues/dotenvx-command-substitution.md).`,
+      );
+    }
     if (v.startsWith("encrypted:")) {
       throw new Error(
         `${key} in ${file} did not decrypt: the key in ${existsSync(keysFile) && !env.DOTENV_PRIVATE_KEY ? keysFile : "DOTENV_PRIVATE_KEY"} ` +
