@@ -12,7 +12,7 @@ import { Command } from "commander";
 import { connect as netConnect } from "node:net";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadConfig, mask } from "../config.js";
+import { loadConfig, mask, type PrinterConfig } from "../config.js";
 import { probeStudio } from "../backends/studio-cli.js";
 import { appInstalled } from "../backends/applescript.js";
 import { McpBackend } from "../backends/mcp.js";
@@ -74,9 +74,18 @@ function mcpJsonPresent(cwd = process.cwd()): { present: boolean; path?: string 
   return { present: false };
 }
 
-async function runDoctor(opts: { probeMcp?: boolean }): Promise<Check[]> {
-  const cfg = loadConfig();
+export async function runDoctor(opts: { probeMcp?: boolean }): Promise<Check[]> {
   const checks: Check[] = [];
+  // A config that cannot be read (a .env line refused, a key that does not open it) is the first
+  // failed check, with its cause, not a crash that hides every other check.
+  let cfg: PrinterConfig = { source: "none" };
+  let cfgError: string | undefined;
+  try {
+    cfg = loadConfig();
+  } catch (e) {
+    cfgError = (e as Error).message;
+  }
+  if (cfgError) checks.push({ name: "printer config read", status: "FAIL", detail: cfgError });
 
   // 1. Config
   const missing = (["host", "serial", "token"] as const).filter((k) => !cfg[k]);
@@ -198,14 +207,19 @@ function printChecks(checks: Check[]): number {
 }
 
 /** Render discovered printers as a block per device; cross-reference against configured host. */
-function printDiscovered(printers: DiscoveredPrinter[], timeoutMs: number): number {
+export function printDiscovered(printers: DiscoveredPrinter[], timeoutMs: number): number {
   if (printers.length === 0) {
     console.log(`  no printers heard in ${Math.round(timeoutMs / 1000)}s.`);
     console.log("  A Bambu printer broadcasts every ~30s, so try a longer --timeout, and check");
     console.log("  this machine is on the same LAN/subnet as the printer (not a guest VLAN).");
     return 1;
   }
-  const cfg = loadConfig();
+  let cfg: PrinterConfig = { source: "none" };
+  try {
+    cfg = loadConfig();
+  } catch (e) {
+    console.log(`  could not read the printer config, so nothing below is matched against it: ${(e as Error).message}`);
+  }
   for (const p of printers) {
     const label = p.name ? `${p.name} ` : "";
     console.log(`  ${label}${p.model ? `[${p.model}] ` : ""}${p.ip}`);

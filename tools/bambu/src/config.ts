@@ -89,15 +89,27 @@ const ASSIGN = String.raw`[ \t]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=
 const TAIL = String.raw`(?:[ \t]+#.*)?[ \t]*`;
 export const CIPHER_LINE = new RegExp(String.raw`^${ASSIGN}(["']?)(encrypted:[A-Za-z0-9+/=]*|)\2${TAIL}$`);
 // A public key: 02 or 03 and 64 lowercase hex, the only thing dotenvx writes there, under the one
-// name dotenvx writes for this file (pubkeyName).
+// name dotenvx writes for this file (pubkeyName). An `encrypted:` with nothing after it is refused
+// with its own message: dotenvx never writes one, and decrypting it would only blame the key.
 export const PUBKEY_LINE = new RegExp(String.raw`^${ASSIGN}(["']?)(0[23][0-9a-f]{64})\2${TAIL}$`);
 
-/** The public key's name dotenvx writes in `file`: DOTENV_PUBLIC_KEY in .env,
- *  DOTENV_PUBLIC_KEY_PRODUCTION in .env.production. */
+/** The public key's name dotenvx writes in a new `file`, as dotenvx 2.30.0 works it out
+ *  (src/lib/conventions/keynames.js, environment.js, helpers/canonicalEnvFilename.js): the file name
+ *  lowercased, a `.txt` after `.env…` dropped; `.env` gives DOTENV_PUBLIC_KEY; otherwise the parts
+ *  after `.env.` (the first two, joined by `_`; `.env1` reads as `development1`), uppercased.
+ *  Mirrored by pubkey_name in .claude/gates/check_env_encrypted.sh. */
 export function pubkeyName(file: string): string {
-  const suffix = basename(file).replace(/^\.env/, "").replace(/^\./, "").toUpperCase().replace(/[.-]/g, "_");
-  return suffix ? `DOTENV_PUBLIC_KEY_${suffix}` : "DOTENV_PUBLIC_KEY";
+  let name = basename(file).toLowerCase();
+  if (name.startsWith(".env") && name.endsWith(".txt")) name = name.slice(0, -4);
+  if (name === ".env") return "DOTENV_PUBLIC_KEY";
+  const rest = name.split(".").slice(2);
+  const env = rest.length === 0 ? name.replace(".env", "development") : rest.slice(0, 2).join("_");
+  return `DOTENV_PUBLIC_KEY_${env.toUpperCase()}`;
 }
+
+// JavaScript, and so dotenvx, reads each of these as a line break; split on \n alone they would hide a
+// second line inside the first. Refused anywhere in the file, as the commit check refuses them.
+const LINE_SEPARATOR = /\r(?!\n)|[\u2028\u2029]/;
 
 /** `src` with comments dropped and every value single-quoted. Throws, naming the line (never the
  *  value), on any line that is not `KEY=encrypted:<base64>`, an empty value or this file's public
@@ -105,6 +117,13 @@ export function pubkeyName(file: string): string {
 export function singleQuotedSource(src: string, file: string): string {
   const out: string[] = [];
   src.split(/\r?\n/).forEach((line, i) => {
+    if (LINE_SEPARATOR.test(line)) {
+      throw new Error(
+        `${file} line ${i + 1} holds a bare carriage return, U+2028 or U+2029, which dotenvx reads as a line ` +
+          `break. Not reading it. Fix: remove it, and look at who added line ${i + 1} ` +
+          `(docs/issues/dotenvx-command-substitution.md).`,
+      );
+    }
     const s = line.trim();
     if (!s || s.startsWith("#")) return;
     const pub = PUBKEY_LINE.exec(s);
@@ -120,6 +139,12 @@ export function singleQuotedSource(src: string, file: string): string {
           `who added line ${i + 1} (docs/issues/dotenvx-command-substitution.md).`,
       );
     }
+    if (enc[3] === "encrypted:") {
+      throw new Error(
+        `${file} line ${i + 1}: ${enc[1]} is \`encrypted:\` with no ciphertext after it, which dotenvx never ` +
+          `writes. Fix: set it again with dotenvx set, or make it an empty value (${enc[1]}=).`,
+      );
+    }
     out.push(`${enc[1]}='${enc[3]}'`);
   });
   return out.join("\n") + "\n";
@@ -128,7 +153,7 @@ export function singleQuotedSource(src: string, file: string): string {
 /** This repo's root: the folder holding `.git` above this file (a worktree's `.git` is a file),
  *  or, failing that, the known path three folders up from tools/bambu/src. Never the caller's cwd:
  *  bambu run from inside another repo must not read that repo's .env. */
-export function repoRoot(from: string = dirname(fileURLToPath(import.meta.url))): string {
+export function bambuRepoRoot(from: string = dirname(fileURLToPath(import.meta.url))): string {
   for (let dir = from, i = 0; i < 8; i++) {
     if (existsSync(join(dir, ".git"))) return dir;
     const parent = dirname(dir);
@@ -190,7 +215,7 @@ export function fromDotenv(root: string, env: NodeJS.ProcessEnv = process.env): 
   return out;
 }
 
-export function loadConfig(cwd = process.cwd(), root = repoRoot()): PrinterConfig {
+export function loadConfig(cwd = process.cwd(), root = bambuRepoRoot()): PrinterConfig {
   const env = fromEnv();
   if (Object.keys(env).length > 0) return { ...env, source: "env" };
   const mcp = fromMcpJson(cwd);

@@ -85,6 +85,31 @@ planted public-key line, the `-fk` note). Against the old `config.ts` all three 
 Tests: 11 of the shared cases fail on the previous commit check, and 11 of the 33 config tests
 fail on the previous `config.ts`.
 
+### After the second review (2026-12-07)
+
+- **Line separators.** A bare carriage return, U+2028 or U+2029 anywhere in a file is
+  refused by the commit check and by bambu's reader. dotenvx (JavaScript) reads each as a
+  line break, but `read` and a split on `\n` do not, so a comment line could hide a second
+  line: `# a note<U+2028>A=plain` passed the previous commit check as a comment.
+- **The public key's name** now follows dotenvx 2.30.0's own code (its `keynames`,
+  `environment` and `canonicalEnvFilename` functions, in tools/bambu's installed copy):
+  the file name lowercased, a `.txt` dropped, the first two parts after `.env.` joined by
+  `_` (`.env.ci.local` gives `DOTENV_PUBLIC_KEY_CI_LOCAL`), `.env1` read as
+  `development1`. Checked against dotenvx's function for every case in the test.
+- **An empty `encrypted:` body** is refused with its own message, in both readers, rather
+  than passing the commit check and then being blamed on the key.
+- **An unreadable config is reported, not a crash.** `bambu setup doctor` shows it as the
+  first failed check, with its cause; `setup discover` prints it and still lists the
+  printers it heard. Writing that test found a second crash: the slicer lookup read the
+  printer config too, so a bad `.env` stopped slicing. It now says so on stderr
+  (`ev=config_unreadable`) and looks for BambuStudio where it is installed.
+- **Names and tests.** config.ts's root finder is now `bambuRepoRoot`, so it no longer
+  shares a name with `paths.ts`'s `repoRoot`. Its test checks the default root exactly, and
+  the loadConfig test clears the printer keys from the environment first. The shared cases
+  file ends without a newline, and both readers still read its last line.
+
+Tests: 6 of the 44 config and doctor tests fail on c48cd6a.
+
 ## The rule
 
 Never point dotenvx (`run`, `get`, `decrypt`, or the library) at the committed

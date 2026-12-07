@@ -38,17 +38,31 @@ EXEMPT='(^|/)\.env\.example$'
 # decrypting (docs/issues/dotenvx-command-substitution.md).
 ASSIGN_RE='^[[:space:]]*(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*'
 TAIL_RE='([[:space:]]+#.*)?[[:space:]]*$'
-CIPHER_RE="${ASSIGN_RE}(\"encrypted:[A-Za-z0-9+/=]*\"|'encrypted:[A-Za-z0-9+/=]*'|encrypted:[A-Za-z0-9+/=]*|\"\"|'')?${TAIL_RE}"
+CIPHER_RE="${ASSIGN_RE}(\"encrypted:[A-Za-z0-9+/=]+\"|'encrypted:[A-Za-z0-9+/=]+'|encrypted:[A-Za-z0-9+/=]+|\"\"|'')?${TAIL_RE}"
 # A public key: the exact name dotenvx writes for this file, and 02 or 03 plus 64
 # lowercase hex, which is the only thing dotenvx ever puts there.
 PUB_RE="${ASSIGN_RE}(\"0[23][0-9a-f]{64}\"|'0[23][0-9a-f]{64}'|0[23][0-9a-f]{64})${TAIL_RE}"
 
-# pubkey_name <file> — the public key's name dotenvx writes in <file>: DOTENV_PUBLIC_KEY
-# in .env, DOTENV_PUBLIC_KEY_PRODUCTION in .env.production, and so on.
+# pubkey_name <file> — the public key's name dotenvx writes in a new <file>, as dotenvx
+# 2.30.0 works it out (src/lib/conventions/keynames.js, environment.js,
+# helpers/canonicalEnvFilename.js): the name lowercased, a `.txt` after `.env…` dropped;
+# `.env` gives DOTENV_PUBLIC_KEY; otherwise the parts after `.env.` (the first two, joined
+# by `_`; `.env1` reads as `development1`), uppercased. Mirrored by pubkeyName in
+# tools/bambu/src/config.ts.
 pubkey_name() {
-  suffix=$(basename "$1" | sed 's/^\.env//; s/^\.//' | tr 'a-z.-' 'A-Z__')
-  if [ -z "$suffix" ]; then echo DOTENV_PUBLIC_KEY; else echo "DOTENV_PUBLIC_KEY_$suffix"; fi
+  fname=$(basename "$1" | tr 'A-Z' 'a-z')
+  case "$fname" in .env*.txt) fname=${fname%.txt} ;; esac
+  if [ "$fname" = .env ]; then echo DOTENV_PUBLIC_KEY; return; fi
+  penv=$(printf '%s\n' "$fname" | awk -F. '{ if (NF <= 2) { sub(/\.env/, "development"); print } else if (NF == 3) print $3; else print $3 "_" $4 }')
+  echo "DOTENV_PUBLIC_KEY_$(printf '%s' "$penv" | tr 'a-z' 'A-Z')"
 }
+
+# A bare carriage return, U+2028 or U+2029 is a line break to dotenvx (JavaScript) but not
+# to `read`, so a line that looks whole here would hide a second, unchecked line. Refused
+# anywhere in a file, as tools/bambu/src/config.ts refuses them.
+CR=$(printf '\r')
+LS=$(printf '\342\200\250')
+PS=$(printf '\342\200\251')
 
 scan() {
   mode="$1"; files="$2"
@@ -79,6 +93,12 @@ scan() {
     else
       [ -f "$f" ] || continue
       cat "$f" >"$work"
+    fi
+
+    if LC_ALL=C grep -q "$CR." "$work" || LC_ALL=C grep -q "$LS" "$work" || LC_ALL=C grep -q "$PS" "$work"; then
+      violations=$((violations + 1))
+      echo "  BLOCK $f — holds a bare carriage return, U+2028 or U+2029, which dotenvx reads as a line break. Remove it, and look at who added it." >&2
+      continue
     fi
 
     line_no=0
@@ -134,6 +154,7 @@ scan() {
       value=$(printf '%s' "$line" | sed 's/^[^=]*=[[:space:]]*//; s/^["'\'']//')
       violations=$((violations + 1))
       case "$value" in
+        'encrypted:'|'encrypted:"'*|"encrypted:'"*|'encrypted:'[[:space:]]*) echo "  BLOCK $f:$line_no — \`$key\` is \`encrypted:\` with no ciphertext after it, which dotenvx never writes. Set it again with dotenvx set, or make it empty ($key=)." >&2 ;;
         encrypted:*) echo "  BLOCK $f:$line_no — \`$key\` is not plain dotenvx ciphertext: something other than base64 or a \` # comment\` follows \`encrypted:\`. Re-encrypt it, and look at who added line $line_no." >&2 ;;
         *) echo "  BLOCK $f:$line_no — \`$key\` is PLAINTEXT. Run: dotenvx encrypt -f $f" >&2 ;;
       esac
@@ -184,7 +205,8 @@ EMPTY=
   [ -f "$cases" ] || { echo "  FAIL  $cases is missing" >&2; failures=$((failures + 1)); }
   tab=$(printf '\t')
   n=0
-  while IFS="$tab" read -r cname cverdict cline; do
+  # `|| [ -n … ]`: the last line is read even without a newline after it.
+  while IFS="$tab" read -r cname cverdict cline || [ -n "$cname" ]; do
     case "$cname" in ''|'#'*) continue ;; esac
     n=$((n + 1))
     case "$cverdict" in accept) want=0 ;; reject) want=1 ;; *) echo "  FAIL  bad verdict '$cverdict'" >&2; failures=$((failures + 1)); continue ;; esac

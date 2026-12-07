@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import dotenvx from "@dotenvx/dotenvx";
 import { fileURLToPath } from "node:url";
-import { fromDotenv, loadConfig, repoRoot, singleQuotedSource } from "./config.js";
+import { bambuRepoRoot, fromDotenv, loadConfig, pubkeyName, singleQuotedSource } from "./config.js";
 
 // The printer config sat encrypted in the repo .env while every printer command said "Not
 // configured", because bambu read only the environment and .mcp.json (2026-09-26).
@@ -24,10 +24,25 @@ describe("fromDotenv", () => {
     expect(fromDotenv(dir, {})).toEqual({ host: "10.0.0.9", serial: "SERIAL123", token: "tok-5678" });
   });
 
-  it("reads this repo's own .env, found from this file, never one above the caller's cwd", async () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("finds this repo's root from its own file by default, and the known path without a .git", () => {
     const here = fileURLToPath(new URL(".", import.meta.url));
-    expect(existsSync(join(repoRoot(), "tools", "bambu", "src", "config.ts"))).toBe(true);
-    expect(here.startsWith(repoRoot())).toBe(true);
+    // The default: three folders up from tools/bambu/src, where .git is.
+    expect(bambuRepoRoot()).toBe(join(here, "..", "..", ".."));
+    expect(existsSync(join(bambuRepoRoot(), ".git"))).toBe(true);
+    // No .git above: the known path, three folders up from where it started.
+    const bare = mkdtempSync(join(tmpdir(), "bambu-no-git-"));
+    const src = join(bare, "tools", "bambu", "src");
+    mkdirSync(src, { recursive: true });
+    expect(bambuRepoRoot(src)).toBe(join(src, "..", "..", ".."));
+  });
+
+  it("reads this repo's own .env, never one above the caller's cwd", async () => {
+    // A clean environment: an exported printer key would answer before any .env is read.
+    for (const k of ["PRINTER_HOST", "BAMBU_SERIAL", "BAMBU_TOKEN", "BAMBU_MODEL", "SLICER_PATH", "DOTENV_PRIVATE_KEY"]) {
+      vi.stubEnv(k, "");
+    }
     // Another repo's .env, with a line our reader refuses, must not reach loadConfig.
     const other = mkdtempSync(join(tmpdir(), "bambu-other-repo-"));
     writeFileSync(join(other, ".env"), 'PRINTER_HOST="$(touch pwned)"\n');
@@ -85,6 +100,32 @@ describe("fromDotenv", () => {
     expect(() => fromDotenv(dir, {})).toThrow(/line break/);
   });
 
+  it("refuses a bare carriage return, U+2028 or U+2029 anywhere in the file", () => {
+    for (const sep of ["\r", "\u2028", "\u2029"]) {
+      expect(() => singleQuotedSource(`A="encrypted:QUJD"${sep}B=$(touch pwned)\n`, ".env")).toThrow(/line 1 holds/);
+    }
+    expect(() => singleQuotedSource('A="encrypted:QUJD"\r\nB=\r\n', ".env")).not.toThrow();
+  });
+
+  it("refuses an empty encrypted: body by name, not as a key problem", () => {
+    expect(() => singleQuotedSource('BAMBU_TOKEN="encrypted:"\n', ".env")).toThrow(/BAMBU_TOKEN is `encrypted:` with no ciphertext/);
+  });
+
+  it("names the public key the way dotenvx 2.30.0 does", () => {
+    const cases: [string, string][] = [
+      [".env", "DOTENV_PUBLIC_KEY"],
+      ["/a/b/.env", "DOTENV_PUBLIC_KEY"],
+      [".env.production", "DOTENV_PUBLIC_KEY_PRODUCTION"],
+      [".env.Production", "DOTENV_PUBLIC_KEY_PRODUCTION"],
+      [".env.ci.local", "DOTENV_PUBLIC_KEY_CI_LOCAL"],
+      [".env.a.b.c", "DOTENV_PUBLIC_KEY_A_B"],
+      [".env1", "DOTENV_PUBLIC_KEY_DEVELOPMENT1"],
+      [".env.txt", "DOTENV_PUBLIC_KEY"],
+      [".env.staging.txt", "DOTENV_PUBLIC_KEY_STAGING"],
+    ];
+    for (const [file, name] of cases) expect([file, pubkeyName(file)]).toEqual([file, name]);
+  });
+
   it("keeps dotenvx's own -fk note on the public-key line", () => {
     const k = "02" + "ab".repeat(32);
     expect(singleQuotedSource(`DOTENV_PUBLIC_KEY="${k}" # -fk ../.env.keys\nA="encrypted:QUJD"\n`, ".env")).toBe(
@@ -103,7 +144,7 @@ describe("fromDotenv", () => {
     it(`shared case: ${verdict} ${name} ${line}`, () => {
       const read = () => singleQuotedSource(line + "\n", join("/repo", name));
       if (verdict === "accept") expect(read).not.toThrow();
-      else expect(read).toThrow(/is not KEY=encrypted/);
+      else expect(read).toThrow(/is not KEY=encrypted|with no ciphertext|holds a bare carriage/);
     });
   }
 });

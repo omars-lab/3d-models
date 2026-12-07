@@ -9,7 +9,6 @@
 .env	accept	export BAMBU_TOKEN="encrypted:BBxQ"
 .env	accept	BAMBU_TOKEN = "encrypted:BBxQ"
 .env	accept	BAMBU_TOKEN="encrypted:BBxQ" # set 2026-09-16
-.env	accept	BAMBU_TOKEN="encrypted:"
 .env	accept	EMPTY=
 .env	accept	EMPTY=""
 .env	accept	DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababababab"
@@ -27,3 +26,9 @@
 .env	reject	DOTENV_PUBLIC_KEY="04abababababababababababababababababababababababababababababababab"
 .env	reject	DOTENV_PUBLIC_KEY="02ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
 .env.production	reject	DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababababab"
+.env	reject	BAMBU_TOKEN="encrypted:"
+.env	reject	BAMBU_TOKEN="encrypted:QUJD"EVIL=$(touch pwned)
+.env	reject	BAMBU_TOKEN="encrypted:QUJD" EVIL=$(touch pwned)
+.env	reject	BAMBU_TOKEN="encrypted:QUJD" EVIL=$(touch pwned)
+.env.ci.local	accept	DOTENV_PUBLIC_KEY_CI_LOCAL="02abababababababababababababababababababababababababababababababab"
+.env.ci.local	reject	DOTENV_PUBLIC_KEY_CI="02abababababababababababababababababababababababababababababababab"
