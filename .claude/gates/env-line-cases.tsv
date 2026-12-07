@@ -1,0 +1,29 @@
+# One rule for a line of a committed dotenvx file, read by two readers that must agree:
+# .claude/gates/check_env_encrypted.sh (the commit check, --self-test) and tools/bambu/src/config.ts
+# (singleQuotedSource, config.test.ts). Columns, tab-separated: the file's name, accept or reject,
+# the line. The public keys are made up: 02 or 03 and 64 lowercase hex, as dotenvx writes them.
+# docs/issues/dotenvx-command-substitution.md says why each shape is in or out.
+.env	accept	BAMBU_TOKEN="encrypted:BBxQ+/="
+.env	accept	BAMBU_TOKEN='encrypted:BBxQ'
+.env	accept	BAMBU_TOKEN=encrypted:BBxQ
+.env	accept	export BAMBU_TOKEN="encrypted:BBxQ"
+.env	accept	BAMBU_TOKEN = "encrypted:BBxQ"
+.env	accept	BAMBU_TOKEN="encrypted:BBxQ" # set 2026-09-16
+.env	accept	BAMBU_TOKEN="encrypted:"
+.env	accept	EMPTY=
+.env	accept	EMPTY=""
+.env	accept	DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababababab"
+.env	accept	DOTENV_PUBLIC_KEY=03cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd
+.env	accept	DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababababab" # -fk ../.env.keys
+.env.production	accept	DOTENV_PUBLIC_KEY_PRODUCTION="02abababababababababababababababababababababababababababababababab"
+.env	reject	BAMBU_TOKEN=abc123
+.env	reject	BAMBU_TOKEN="encrypted:QUJD$(touch pwned)"
+.env	reject	BAMBU_TOKEN="encrypted:QUJD`id`"
+.env	reject	BAMBU_TOKEN="encrypted:QUJD" ; touch pwned
+.env	reject	BAMBU_TOKEN="encrypted:QUJD
+.env	reject	DOTENV_PUBLIC_KEY="$(touch pwned)"
+.env	reject	DOTENV_PUBLIC_KEY_X="02abababababababababababababababababababababababababababababababab"
+.env	reject	DOTENV_PUBLIC_KEY="02abc"
+.env	reject	DOTENV_PUBLIC_KEY="04abababababababababababababababababababababababababababababababab"
+.env	reject	DOTENV_PUBLIC_KEY="02ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+.env.production	reject	DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababababab"

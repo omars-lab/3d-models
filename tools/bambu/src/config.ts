@@ -9,7 +9,8 @@
 //   configured", because nothing read it (2026-09-26).
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 // A CommonJS package: node's ESM loader cannot see its named exports (`bin/bambu` failed on
 // `{ parse }` while vitest passed), so take the default export.
 import dotenvx from "@dotenvx/dotenvx";
@@ -79,29 +80,43 @@ function fromMcpJson(startDir: string): Partial<PrinterConfig> {
 // is in it, so anyone who can push could hide a command in an `encrypted:` value. dotenvx never
 // substitutes inside single quotes, so parse() only ever sees a copy in which every line has a
 // known shape and every value is single-quoted (docs/issues/dotenvx-command-substitution.md).
-const CIPHER_LINE = /^(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)=(["']?)(encrypted:[A-Za-z0-9+/=]+|)\2[ \t]*$/;
-// dotenvx itself may end a public-key line with `# -fk <path>`; a comment after a closing quote is
-// never evaluated.
-const PUBKEY_LINE =
-  /^(?:export[ \t]+)?(DOTENV_PUBLIC_KEY[A-Za-z0-9_]*)=(?:(["'])([0-9a-fA-F]+)\2(?:[ \t]+#.*)?|([0-9a-fA-F]+))[ \t]*$/;
+//
+// One rule for a line, mirrored in .claude/gates/check_env_encrypted.sh (the commit check) and
+// held to the same cases by .claude/gates/env-line-cases.tsv, which both test suites read: a value
+// is ciphertext (base64 only after `encrypted:`, which may be empty) or empty, in matching quotes
+// or none, spaces allowed around `=`, and only a ` # comment` may follow.
+const ASSIGN = String.raw`[ \t]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*`;
+const TAIL = String.raw`(?:[ \t]+#.*)?[ \t]*`;
+export const CIPHER_LINE = new RegExp(String.raw`^${ASSIGN}(["']?)(encrypted:[A-Za-z0-9+/=]*|)\2${TAIL}$`);
+// A public key: 02 or 03 and 64 lowercase hex, the only thing dotenvx writes there, under the one
+// name dotenvx writes for this file (pubkeyName).
+export const PUBKEY_LINE = new RegExp(String.raw`^${ASSIGN}(["']?)(0[23][0-9a-f]{64})\2${TAIL}$`);
+
+/** The public key's name dotenvx writes in `file`: DOTENV_PUBLIC_KEY in .env,
+ *  DOTENV_PUBLIC_KEY_PRODUCTION in .env.production. */
+export function pubkeyName(file: string): string {
+  const suffix = basename(file).replace(/^\.env/, "").replace(/^\./, "").toUpperCase().replace(/[.-]/g, "_");
+  return suffix ? `DOTENV_PUBLIC_KEY_${suffix}` : "DOTENV_PUBLIC_KEY";
+}
 
 /** `src` with comments dropped and every value single-quoted. Throws, naming the line (never the
- *  value), on any line that is not `KEY=encrypted:<base64>`, an empty value or a public key. */
+ *  value), on any line that is not `KEY=encrypted:<base64>`, an empty value or this file's public
+ *  key. */
 export function singleQuotedSource(src: string, file: string): string {
   const out: string[] = [];
   src.split(/\r?\n/).forEach((line, i) => {
     const s = line.trim();
     if (!s || s.startsWith("#")) return;
     const pub = PUBKEY_LINE.exec(s);
-    if (pub) {
-      out.push(`${pub[1]}='${pub[3] ?? pub[4]}'`);
+    if (pub && pub[1] === pubkeyName(file)) {
+      out.push(`${pub[1]}='${pub[3]}'`);
       return;
     }
-    const enc = CIPHER_LINE.exec(s);
-    if (!enc) {
+    const enc = pub ? null : CIPHER_LINE.exec(s);
+    if (!enc || enc[1]!.startsWith("DOTENV_PUBLIC_KEY")) {
       throw new Error(
-        `${file} line ${i + 1} is not KEY=encrypted:<ciphertext>, an empty value or a DOTENV_PUBLIC_KEY line, ` +
-          `so dotenvx could run a command in it. Not reading it. Fix: re-encrypt with dotenvx set, and look at ` +
+        `${file} line ${i + 1} is not KEY=encrypted:<ciphertext>, an empty value or this file's ${pubkeyName(file)} ` +
+          `line, so dotenvx could run a command in it. Not reading it. Fix: re-encrypt with dotenvx set, and look at ` +
           `who added line ${i + 1} (docs/issues/dotenvx-command-substitution.md).`,
       );
     }
@@ -110,52 +125,77 @@ export function singleQuotedSource(src: string, file: string): string {
   return out.join("\n") + "\n";
 }
 
-/** The printer keys from the nearest `.env` (cwd upward), decrypted with the `DOTENV_PRIVATE_KEY`
- *  in the `.env.keys` beside it or in the environment. A value that stays encrypted (no key, or the
- *  wrong one) is left out rather than passed on as a host or token. */
-export function fromDotenv(startDir: string, env: NodeJS.ProcessEnv = process.env): Partial<PrinterConfig> {
-  let dir = startDir;
-  for (let i = 0; i < 6; i++) {
-    const file = join(dir, ".env");
-    if (existsSync(file)) {
-      let privateKey = env.DOTENV_PRIVATE_KEY;
-      const keysFile = join(dir, ".env.keys");
-      if (!privateKey && existsSync(keysFile)) {
-        privateKey = parseDotenv(readFileSync(keysFile, "utf8"), { processEnv: {} }).DOTENV_PRIVATE_KEY;
-      }
-      const safe = singleQuotedSource(readFileSync(file, "utf8"), file);
-      let parsed: Record<string, string>;
-      try {
-        parsed = parseDotenv(safe, { processEnv: {}, privateKey });
-      } catch {
-        return {};
-      }
-      const out: Partial<PrinterConfig> = {};
-      for (const [field, key] of Object.entries(ENV_KEYS) as [keyof typeof ENV_KEYS, string][]) {
-        const v = parsed[key];
-        if (v && (v.includes("$(") || v.includes("`"))) {
-          throw new Error(
-            `the decrypted value of ${key} in ${file} holds $( or a backtick. Refusing it: if it is not yours, ` +
-              `someone planted it; find the commit that changed ${key} (docs/issues/dotenvx-command-substitution.md).`,
-          );
-        }
-        if (v && !v.startsWith("encrypted:")) (out as Record<string, string>)[field] = v;
-      }
-      return out;
-    }
-    const parent = join(dir, "..");
+/** This repo's root: the folder holding `.git` above this file (a worktree's `.git` is a file),
+ *  or, failing that, the known path three folders up from tools/bambu/src. Never the caller's cwd:
+ *  bambu run from inside another repo must not read that repo's .env. */
+export function repoRoot(from: string = dirname(fileURLToPath(import.meta.url))): string {
+  for (let dir = from, i = 0; i < 8; i++) {
+    if (existsSync(join(dir, ".git"))) return dir;
+    const parent = dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
-  return {};
+  return join(from, "..", "..", "..");
 }
 
-export function loadConfig(cwd = process.cwd()): PrinterConfig {
+let warnedNoKey = false;
+
+/** The printer keys from `<root>/.env` (this repo's own, committed encrypted), decrypted with the
+ *  `DOTENV_PRIVATE_KEY` in the `.env.keys` beside it or in the environment. With no key at all it
+ *  says so on stderr and gives nothing; a key that does not open the file, or a dotenvx error, is
+ *  thrown with its cause, never passed off as an empty config ("Not configured"). */
+export function fromDotenv(root: string, env: NodeJS.ProcessEnv = process.env): Partial<PrinterConfig> {
+  const file = join(root, ".env");
+  if (!existsSync(file)) return {};
+  const safe = singleQuotedSource(readFileSync(file, "utf8"), file);
+  let privateKey = env.DOTENV_PRIVATE_KEY;
+  const keysFile = join(root, ".env.keys");
+  if (!privateKey && existsSync(keysFile)) {
+    privateKey = parseDotenv(readFileSync(keysFile, "utf8"), { processEnv: {} }).DOTENV_PRIVATE_KEY;
+  }
+  if (!privateKey) {
+    if (!warnedNoKey) {
+      warnedNoKey = true;
+      process.stderr.write(
+        `ev=dotenv_no_key file=${file} msg="no .env.keys beside it and no DOTENV_PRIVATE_KEY, so its printer ` +
+          `config is not read. Fix: lpass show --notes dotenvx/3d-models > ${keysFile}"\n`,
+      );
+    }
+    return {};
+  }
+  let parsed: Record<string, string>;
+  try {
+    parsed = parseDotenv(safe, { processEnv: {}, privateKey });
+  } catch (e) {
+    throw new Error(`dotenvx could not decrypt ${file}: ${(e as Error).message}`, { cause: e });
+  }
+  const out: Partial<PrinterConfig> = {};
+  for (const [field, key] of Object.entries(ENV_KEYS) as [keyof typeof ENV_KEYS, string][]) {
+    const v = parsed[key];
+    if (!v) continue;
+    if (v.startsWith("encrypted:")) {
+      throw new Error(
+        `${key} in ${file} did not decrypt: the key in ${existsSync(keysFile) && !env.DOTENV_PRIVATE_KEY ? keysFile : "DOTENV_PRIVATE_KEY"} ` +
+          `is not the one it was encrypted with. Fix: lpass show --notes dotenvx/3d-models > ${keysFile}`,
+      );
+    }
+    if (v.includes("$(") || v.includes("`") || v.includes("\n") || v.includes("\r")) {
+      throw new Error(
+        `the decrypted value of ${key} in ${file} holds $(, a backtick or a line break. Refusing it: if it is not ` +
+          `yours, someone planted it; find the commit that changed ${key} (docs/issues/dotenvx-command-substitution.md).`,
+      );
+    }
+    (out as Record<string, string>)[field] = v;
+  }
+  return out;
+}
+
+export function loadConfig(cwd = process.cwd(), root = repoRoot()): PrinterConfig {
   const env = fromEnv();
   if (Object.keys(env).length > 0) return { ...env, source: "env" };
   const mcp = fromMcpJson(cwd);
   if (Object.keys(mcp).length > 0) return { ...mcp, source: ".mcp.json" };
-  const dot = fromDotenv(cwd);
+  const dot = fromDotenv(root);
   if (Object.keys(dot).length > 0) return { ...dot, source: ".env" };
   return { source: "none" };
 }

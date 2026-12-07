@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import dotenvx from "@dotenvx/dotenvx";
-import { fromDotenv, singleQuotedSource } from "./config.js";
+import { fileURLToPath } from "node:url";
+import { fromDotenv, loadConfig, repoRoot, singleQuotedSource } from "./config.js";
 
 // The printer config sat encrypted in the repo .env while every printer command said "Not
 // configured", because bambu read only the environment and .mcp.json (2026-09-26).
@@ -23,17 +24,30 @@ describe("fromDotenv", () => {
     expect(fromDotenv(dir, {})).toEqual({ host: "10.0.0.9", serial: "SERIAL123", token: "tok-5678" });
   });
 
-  it("finds the .env from a subdirectory, as bambu runs from tools/bambu", async () => {
-    const dir = await encryptedRepo();
-    const sub = join(dir, "tools", "bambu");
-    mkdirSync(sub, { recursive: true });
-    expect(fromDotenv(sub, {}).host).toBe("10.0.0.9");
+  it("reads this repo's own .env, found from this file, never one above the caller's cwd", async () => {
+    const here = fileURLToPath(new URL(".", import.meta.url));
+    expect(existsSync(join(repoRoot(), "tools", "bambu", "src", "config.ts"))).toBe(true);
+    expect(here.startsWith(repoRoot())).toBe(true);
+    // Another repo's .env, with a line our reader refuses, must not reach loadConfig.
+    const other = mkdtempSync(join(tmpdir(), "bambu-other-repo-"));
+    writeFileSync(join(other, ".env"), 'PRINTER_HOST="$(touch pwned)"\n');
+    mkdirSync(join(other, "sub"));
+    const ownRoot = mkdtempSync(join(tmpdir(), "bambu-own-root-"));
+    expect(() => loadConfig(join(other, "sub"), ownRoot)).not.toThrow();
+    expect(loadConfig(join(other, "sub"), ownRoot)).toEqual({ source: "none" });
   });
 
-  it("leaves a key out rather than pass on a value it could not decrypt", async () => {
+  it("with no key at all, says so on stderr and reads nothing", async () => {
     const dir = await encryptedRepo();
     rmSync(join(dir, ".env.keys"));
     expect(fromDotenv(dir, {})).toEqual({});
+  });
+
+  it("throws, naming the key, when the key does not open the file", async () => {
+    const dir = await encryptedRepo();
+    const other = await encryptedRepo();
+    renameSync(join(other, ".env.keys"), join(dir, ".env.keys"));
+    expect(() => fromDotenv(dir, {})).toThrow(/did not decrypt|could not decrypt/);
   });
 
   // docs/issues/dotenvx-command-substitution.md: dotenvx's parse() runs a $(command) in a
@@ -65,9 +79,31 @@ describe("fromDotenv", () => {
     expect(existsSync(marker)).toBe(false);
   });
 
+  it("refuses a decrypted value holding a line break", async () => {
+    const dir = await encryptedRepo();
+    await plant(dir, "BAMBU_TOKEN", "tok\nPRINTER_HOST=evil");
+    expect(() => fromDotenv(dir, {})).toThrow(/line break/);
+  });
+
   it("keeps dotenvx's own -fk note on the public-key line", () => {
-    expect(singleQuotedSource('DOTENV_PUBLIC_KEY="0a1b" # -fk ../.env.keys\nA="encrypted:QUJD"\n', ".env")).toBe(
-      "DOTENV_PUBLIC_KEY='0a1b'\nA='encrypted:QUJD'\n",
+    const k = "02" + "ab".repeat(32);
+    expect(singleQuotedSource(`DOTENV_PUBLIC_KEY="${k}" # -fk ../.env.keys\nA="encrypted:QUJD"\n`, ".env")).toBe(
+      `DOTENV_PUBLIC_KEY='${k}'\nA='encrypted:QUJD'\n`,
     );
   });
+
+  // The cases the commit check (.claude/gates/check_env_encrypted.sh --self-test) also runs, so
+  // the two readers cannot drift apart.
+  const cases = readFileSync(fileURLToPath(new URL("../../../.claude/gates/env-line-cases.tsv", import.meta.url)), "utf8")
+    .split("\n")
+    .filter((l) => l && !l.startsWith("#"))
+    .map((l) => l.split("\t") as [string, "accept" | "reject", string]);
+  it("reads the shared line cases", () => expect(cases.length).toBeGreaterThan(20));
+  for (const [name, verdict, line] of cases) {
+    it(`shared case: ${verdict} ${name} ${line}`, () => {
+      const read = () => singleQuotedSource(line + "\n", join("/repo", name));
+      if (verdict === "accept") expect(read).not.toThrow();
+      else expect(read).toThrow(/is not KEY=encrypted/);
+    });
+  }
 });

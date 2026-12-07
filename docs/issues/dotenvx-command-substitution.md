@@ -60,6 +60,31 @@ loud on purpose: the old loader returned nothing on a parse error, which reads a
 Tests: three new cases in `tools/bambu/src/config.test.ts` (a planted value, a
 planted public-key line, the `-fk` note). Against the old `config.ts` all three fail.
 
+### After the first review (2026-12-06)
+
+- **One line rule, two readers.** The commit check (`.claude/gates/check_env_encrypted.sh`) and
+  bambu's reader (`tools/bambu/src/config.ts`) now accept the same lines: ciphertext with only
+  base64 after `encrypted:` (an empty body too), an empty value, spaces around `=`, and a
+  ` # comment` after the value. Both run the cases in `.claude/gates/env-line-cases.tsv`. Before
+  this, the commit check passed `encrypted:QUJD$(cmd)`, because it looked only at the prefix.
+- **The public key.** Only the name dotenvx writes for that file (`DOTENV_PUBLIC_KEY` in `.env`,
+  `DOTENV_PUBLIC_KEY_PRODUCTION` in `.env.production`) is skipped, and only with a value of `02` or
+  `03` and 64 lowercase hex. Any other `DOTENV_PUBLIC_KEY*` line is refused by both readers.
+- **Only this repo's `.env`.** bambu reads the `.env` at the root of the repo it lives in, found
+  from its own file, not by walking up from the folder it is run in. Run from inside another
+  repo, it no longer reads (or fails on) that repo's `.env`.
+- **Failures are loud.** A key that does not open the file, or a dotenvx error, is thrown with its
+  cause instead of showing as "Not configured". With no key at all, bambu says so once on stderr
+  (`ev=dotenv_no_key`) and reads nothing.
+- **Line breaks.** A decrypted printer value holding a line break is refused.
+- **`${NAME}`.** The copy bambu hands dotenvx is single-quoted, so a `${...}` in a value stays as
+  written. No printer key refers to another.
+- **Notes.** The memory notes and the comment in `tools/bambu/src/backends/mcp.ts` that taught
+  `dotenvx get` or `dotenvx run` on a committed file now point to the checked readers.
+
+Tests: 11 of the shared cases fail on the previous commit check, and 11 of the 33 config tests
+fail on the previous `config.ts`.
+
 ## The rule
 
 Never point dotenvx (`run`, `get`, `decrypt`, or the library) at the committed

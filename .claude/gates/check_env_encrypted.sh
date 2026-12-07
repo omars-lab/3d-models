@@ -30,6 +30,26 @@ MODE="${1:-tracked}"
 ENV_PATTERN='(^|/)\.env($|\.)'
 EXEMPT='(^|/)\.env\.example$'
 
+# The one rule for a value line, mirrored in tools/bambu/src/config.ts (CIPHER_LINE,
+# PUBKEY_LINE) and held to the same cases by .claude/gates/env-line-cases.tsv, which both
+# test suites read. A value is dotenvx ciphertext (base64 only after `encrypted:`, which
+# may be empty) or empty, in matching quotes or none, and only a ` # comment` may follow.
+# A $(command) or a backtick after `encrypted:` is refused: dotenvx would run it after
+# decrypting (docs/issues/dotenvx-command-substitution.md).
+ASSIGN_RE='^[[:space:]]*(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*'
+TAIL_RE='([[:space:]]+#.*)?[[:space:]]*$'
+CIPHER_RE="${ASSIGN_RE}(\"encrypted:[A-Za-z0-9+/=]*\"|'encrypted:[A-Za-z0-9+/=]*'|encrypted:[A-Za-z0-9+/=]*|\"\"|'')?${TAIL_RE}"
+# A public key: the exact name dotenvx writes for this file, and 02 or 03 plus 64
+# lowercase hex, which is the only thing dotenvx ever puts there.
+PUB_RE="${ASSIGN_RE}(\"0[23][0-9a-f]{64}\"|'0[23][0-9a-f]{64}'|0[23][0-9a-f]{64})${TAIL_RE}"
+
+# pubkey_name <file> — the public key's name dotenvx writes in <file>: DOTENV_PUBLIC_KEY
+# in .env, DOTENV_PUBLIC_KEY_PRODUCTION in .env.production, and so on.
+pubkey_name() {
+  suffix=$(basename "$1" | sed 's/^\.env//; s/^\.//' | tr 'a-z.-' 'A-Z__')
+  if [ -z "$suffix" ]; then echo DOTENV_PUBLIC_KEY; else echo "DOTENV_PUBLIC_KEY_$suffix"; fi
+}
+
 scan() {
   mode="$1"; files="$2"
   candidates=$(printf '%s\n' "$files" | grep -E "$ENV_PATTERN" | grep -vE "$EXEMPT" || true)
@@ -86,7 +106,7 @@ scan() {
           ;;
       esac
 
-      key=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)=.*$/\2/p')
+      key=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p')
 
       # A line this reader cannot classify is an error, not a skip. A checker
       # that silently ignores what it does not understand waves through the
@@ -98,15 +118,24 @@ scan() {
       fi
 
       case "$key" in
-        DOTENV_PUBLIC_KEY*) continue ;;   # the public half; publishing it is the point
+        DOTENV_PUBLIC_KEY*)
+          # The public half; publishing it is the point. But only the exact line dotenvx
+          # writes: any other value under this name is read by dotenvx too.
+          if [ "$key" = "$(pubkey_name "$f")" ] && printf '%s\n' "$line" | grep -Eq "$PUB_RE"; then
+            continue
+          fi
+          violations=$((violations + 1))
+          echo "  BLOCK $f:$line_no — \`$key\` is not the public key dotenvx writes here ($(pubkey_name "$f"), 02 or 03 and 64 lowercase hex)." >&2
+          continue
+          ;;
       esac
 
-      value=$(printf '%s' "$line" | sed 's/^[^=]*=//; s/^["'\'']//; s/["'\'']$//')
+      printf '%s\n' "$line" | grep -Eq "$CIPHER_RE" && continue   # ciphertext, or empty
+      value=$(printf '%s' "$line" | sed 's/^[^=]*=[[:space:]]*//; s/^["'\'']//')
+      violations=$((violations + 1))
       case "$value" in
-        encrypted:*) ;;                   # good
-        '') ;;                            # an empty value discloses nothing
-        *) violations=$((violations + 1))
-           echo "  BLOCK $f:$line_no — \`$key\` is PLAINTEXT. Run: dotenvx encrypt -f $f" >&2 ;;
+        encrypted:*) echo "  BLOCK $f:$line_no — \`$key\` is not plain dotenvx ciphertext: something other than base64 or a \` # comment\` follows \`encrypted:\`. Re-encrypt it, and look at who added line $line_no." >&2 ;;
+        *) echo "  BLOCK $f:$line_no — \`$key\` is PLAINTEXT. Run: dotenvx encrypt -f $f" >&2 ;;
       esac
     done <"$work"
   done
@@ -140,7 +169,7 @@ self_test() {
   run_case "a plaintext value in .env.production"     .env.production 'A=1
 '  1
   run_case "an encrypted .env with the public key"    .env      '#/---[DOTENV_PUBLIC_KEY]---/
-DOTENV_PUBLIC_KEY="02abc"
+DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababababab"
 # .env
 BAMBU_TOKEN="encrypted:BBx"
 EMPTY=
@@ -150,6 +179,18 @@ EMPTY=
 '  0
   run_case ".env.example placeholders are exempt"     .env.example 'BAMBU_TOKEN=your-token-here
 '  0
+  # The shared cases (.claude/gates/env-line-cases.tsv), also read by tools/bambu's tests.
+  cases="$(dirname "$0")/env-line-cases.tsv"
+  [ -f "$cases" ] || { echo "  FAIL  $cases is missing" >&2; failures=$((failures + 1)); }
+  tab=$(printf '\t')
+  n=0
+  while IFS="$tab" read -r cname cverdict cline; do
+    case "$cname" in ''|'#'*) continue ;; esac
+    n=$((n + 1))
+    case "$cverdict" in accept) want=0 ;; reject) want=1 ;; *) echo "  FAIL  bad verdict '$cverdict'" >&2; failures=$((failures + 1)); continue ;; esac
+    run_case "shared case $n ($cverdict)" "$cname" "$cline
+" "$want"
+  done < "$cases"
   rm -rf "$tmp"
   if [ "$failures" -gt 0 ]; then
     echo "check_env_encrypted --self-test: $failures case(s) behaved wrongly" >&2
