@@ -140,6 +140,45 @@ describe("fromDotenv", () => {
     expect(() => fromDotenv(dir, {})).toThrow(/BAMBU_TOKEN .*backtick/);
   });
 
+  it("refuses a .mcp.json env value that is not a string, by key and never by value", () => {
+    const root = tempDir("bambu-mcpjson-");
+    try {
+      writeFileSync(join(root, ".mcp.json"), JSON.stringify({ mcpServers: { bambu: { env: { PRINTER_HOST: 12345, BAMBU_TOKEN: null } } } }));
+      expect(() => loadConfig({ root, env: {} })).toThrow(/sets PRINTER_HOST to number, not a string/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("words a stray line-break character as the commit check does, BLOCK and hint", () => {
+    // The whole message, not only the hint: the reader says "Not reading it." where the commit
+    // check refuses a commit, and the rest must be the same words.
+    const gate = fileURLToPath(new URL("../../../.claude/gates/check_env_encrypted.sh", import.meta.url));
+    const root = tempDir("bambu-stray-");
+    try {
+      const file = join(root, ".env");
+      writeFileSync(file, "A=\nB=x\u2028y\n");
+      let gateOut = "";
+      try {
+        execFileSync("sh", [gate, "--file", file], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+      } catch (e) {
+        gateOut = String((e as { stderr?: string }).stderr ?? "");
+      }
+      const block = gateOut.split("\n").find((l) => l.includes("BLOCK")) ?? "";
+      const gateText = block.replace(/^ *BLOCK [^ ]+ — /, "");
+      let readerText = "";
+      try {
+        loadConfig({ root, env: {} });
+      } catch (e) {
+        readerText = String((e as Error).message).replace(`${file} line 2 `, "").replace("Not reading it. ", "");
+      }
+      expect(gateText).not.toBe("");
+      expect(readerText).toBe(gateText);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("words each fix hint as the commit check does (fix_hint, fix_hint_char)", () => {
     const gate = fileURLToPath(new URL("../../../.claude/gates/check_env_encrypted.sh", import.meta.url));
     // Only the three hint functions, defined from the gate's own text: the gate itself is not run.

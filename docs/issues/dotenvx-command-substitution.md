@@ -256,6 +256,28 @@ Tests: on 195f70c, the doctor and stray-character config tests fail, the new dup
 
 Tests: on 8d7f3d1, the `.mcp.json` token test and the staged stray-character check fail.
 
+### Follow-ups after #1070 merged (2026-12-08)
+
+- **[security] A file renamed to `.env` is checked.** The commit hook and the gate listed
+  staged files with `--diff-filter=ACM`. A `git mv` of a plaintext file to `.env` is staged as
+  a rename (R), so nothing read it, and the commit went through. Both now use `ACMR`. A
+  self-test runs the hook itself in a scratch repo on exactly that rename. On master the hook
+  exited 0 there.
+- **`.mcp.json` env values must be strings.** A number or a `null` is refused, naming the
+  server and the key, never the value.
+- **Each BLOCK carries its own fix.** The closing text no longer says "delete that line" for
+  everything: a private key file says to unstage it, a staged copy that cannot be read says
+  to stage it again, and a line that is not KEY=value gets the usual line hint.
+- **A plaintext value that reads `EMPTY_CIPHERTEXT` is called plaintext.** The gate used
+  that word as a marker inside the value itself; it now uses a separate flag.
+- **`bambu setup check-env` passes on a fresh machine with no `.env` yet**, and says so.
+- **A config refusal is said once per run** when bambu looks for the slicer, not once per
+  look.
+- **The stray-character message is the same in both places**, apart from the reader's
+  "Not reading it." The earlier test compared only the fix hints, which already matched. The
+  words before them did not: the gate said "Look at who added it", bambu "Look at who added
+  line N". A new test compares the whole message.
+
 ## The rule
 
 Never point dotenvx (`run`, `get`, `decrypt`, or the library) at the committed

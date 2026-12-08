@@ -103,6 +103,16 @@ export function readMcpJson(root: string = bambuRepoRoot()): McpJson | undefined
             `not an object. Fix: correct it or delete it, comparing with .mcp.json.example.`,
         );
       }
+      // Each setting a string, as an environment variable is: a number or a null here would
+      // reach the printer config as something that is not text. Named by key, never by value.
+      for (const [key, v] of Object.entries((env ?? {}) as Record<string, unknown>)) {
+        if (typeof v !== "string") {
+          throw new Error(
+            `${file}: the server "${name}" sets ${key} to ${kind(v)}, not a string. Fix: put the value in ` +
+              `double quotes, comparing with .mcp.json.example.`,
+          );
+        }
+      }
     }
   }
   return json as McpJson;

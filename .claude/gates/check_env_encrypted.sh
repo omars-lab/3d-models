@@ -114,7 +114,7 @@ scan() {
     case "$f" in
       *.keys|*.keys.*)
         violations=$((violations + 1))
-        echo "  BLOCK $f — this is the dotenvx PRIVATE KEY. It must never be committed." >&2
+        echo "  BLOCK $f — this is the dotenvx PRIVATE KEY. It must never be committed. Fix: unstage it (git rm --cached $f); it stays on disk and ignored." >&2
         continue
         ;;
     esac
@@ -124,7 +124,7 @@ scan() {
     if [ "$mode" = "--staged" ]; then
       git show ":$f" >"$work" 2>/dev/null || {
         violations=$((violations + 1))
-        echo "  BLOCK $f — cannot read the staged blob." >&2
+        echo "  BLOCK $f — cannot read the staged blob, so it cannot be checked. Fix: stage it again (git add $f) and commit again." >&2
         continue
       }
     else
@@ -140,7 +140,7 @@ scan() {
       # The first line holding one (a CR that ends a file with no newline: the last line).
       cline_no=$(LC_ALL=C grep -n -e "$CR." -e "$LS" -e "$PS" "$work" | head -n 1 | cut -d: -f1)
       [ -n "$cline_no" ] || cline_no=$(( $(wc -l < "$work") + 1 ))
-      echo "  BLOCK $f:$cline_no — holds a bare carriage return, U+2028 or U+2029, which dotenvx reads as a line break. Look at who added it. $(fix_hint_char "$f" "$cline_no")" >&2
+      echo "  BLOCK $f:$cline_no — holds a bare carriage return, U+2028 or U+2029, which dotenvx reads as a line break. Look at who added line $cline_no. $(fix_hint_char "$f" "$cline_no")" >&2
       continue
     fi
 
@@ -197,7 +197,7 @@ scan() {
       # one file it existed to stop.
       if [ -z "$key" ]; then
         violations=$((violations + 1))
-        echo "  BLOCK $f:$line_no — not a comment and not KEY=value; cannot verify it is encrypted." >&2
+        echo "  BLOCK $f:$line_no — not a comment and not KEY=value; cannot verify it is encrypted. $(fix_hint "$f" "$line_no")" >&2
         continue
       fi
 
@@ -227,9 +227,14 @@ scan() {
       printf '%s\n' "$line" | grep -Eq "$CIPHER_RE" && continue   # ciphertext, or empty
       value=$(printf '%s' "$line" | sed 's/^[^=]*=[[:space:]]*//; s/^["'\'']//')
       violations=$((violations + 1))
-      if printf '%s\n' "$line" | grep -Eq "$EMPTY_CIPHER_RE"; then value=EMPTY_CIPHERTEXT; fi
+      # A flag, not a sentinel value: a plaintext value could itself be any word.
+      empty_cipher=0
+      printf '%s\n' "$line" | grep -Eq "$EMPTY_CIPHER_RE" && empty_cipher=1
+      if [ "$empty_cipher" = 1 ]; then
+        echo "  BLOCK $f:$line_no — \`$key\` is \`encrypted:\` with no ciphertext after it, which dotenvx never writes. $(fix_hint "$f" "$line_no")" >&2
+        continue
+      fi
       case "$value" in
-        EMPTY_CIPHERTEXT) echo "  BLOCK $f:$line_no — \`$key\` is \`encrypted:\` with no ciphertext after it, which dotenvx never writes. $(fix_hint "$f" "$line_no")" >&2 ;;
         encrypted:*) echo "  BLOCK $f:$line_no — \`$key\` is not plain dotenvx ciphertext: something other than base64 or a \` # comment\` follows \`encrypted:\`. Look at who added line $line_no. $(fix_hint "$f" "$line_no")" >&2 ;;
         *) echo "  BLOCK $f:$line_no — \`$key\` is PLAINTEXT. $(fix_hint "$f" "$line_no")" >&2 ;;
       esac
@@ -343,6 +348,31 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   else
     echo "  FAIL  the --staged stray-character hint has no \"when you staged it\" note"; failures=$((failures + 1))
   fi
+  # A plaintext file renamed to .env with `git mv` is staged as a rename (R), not an add: the
+  # hook and the gate must both still see it. Run as the commit runs them: the hook, from a
+  # scratch repo holding this gate.
+  gate_src="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  hook_src="$(cd "$(dirname "$0")/../.." && pwd)/.githooks/pre-commit.d/11-env-encrypted"
+  ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE ENV_ENCRYPTED_OK
+    cd "$tmp" && git init -q mv && cd mv && mkdir -p .claude/gates && cp "$gate_src" .claude/gates/ \
+      && printf 'TOKEN=made-up-secret-2\n' > notes.txt && git add notes.txt \
+      && git -c user.name=t -c user.email=t@example.com commit -q -m notes \
+      && git mv notes.txt .env && git diff --cached --name-status | grep -q '^R' \
+      && ! sh "$hook_src" >/dev/null 2>"$tmp/mv.out" ) \
+    && grep -q 'is PLAINTEXT' "$tmp/mv.out"
+  if [ $? -eq 0 ]; then
+    echo "  ok    a plaintext file renamed to .env (git mv) is refused at commit"
+  else
+    echo "  FAIL  a plaintext file renamed to .env (git mv) got through"; failures=$((failures + 1))
+  fi
+  msg_case "a plaintext value that reads EMPTY_CIPHERTEXT is called plaintext" 'A=EMPTY_CIPHERTEXT' \
+    'is PLAINTEXT' 'with no ciphertext'
+  mkdir -p "$tmp/k" && printf 'DOTENV_PRIVATE_KEY=x\n' > "$tmp/k/.env.keys"
+  if ! scan --file "$tmp/k/.env.keys" 2>"$tmp/k.out" && grep -q 'git rm --cached' "$tmp/k.out" && ! grep -q 'delete line' "$tmp/k.out"; then
+    echo "  ok    a private key file says how to unstage it, not which line to delete"
+  else
+    echo "  FAIL  the private key BLOCK: $(head -1 "$tmp/k.out")"; failures=$((failures + 1))
+  fi
   msg_case "a stray U+2028 is named by its line" "$(printf 'A=\nB=x\342\200\250y')" \
     'remove the stray character from line 2'
   # Shapes a line-per-case file cannot hold; tools/bambu/src/config.test.ts has the same.
@@ -371,7 +401,8 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
 
 case "$MODE" in
   --self-test) self_test; exit $? ;;
-  --staged) files=$(git diff --cached --name-only --diff-filter=ACM) ;;
+  # R too: a file renamed to .env (git mv) is staged as a rename, and its content is new here.
+  --staged) files=$(git diff --cached --name-only --diff-filter=ACMR) ;;
   tracked)  files=$(git ls-files) ;;
   --file)   files="${2:-}"; [ -n "$files" ] || { echo "usage: $0 --file <path>" >&2; exit 2; } ;;
   *) echo "usage: $0 [--staged | --file <path> | --self-test]" >&2; exit 2 ;;
@@ -386,7 +417,6 @@ echo "check_env_encrypted: refusing." >&2
 echo "  This repo's .env is committed ENCRYPTED (dotenvx; .env.keys stays ignored)." >&2
 echo "  A plaintext value here is published to GitHub the moment it is pushed, and" >&2
 echo "  a pushed credential is compromised whether or not the commit is removed." >&2
-echo "  Fix each line as its BLOCK says: open the file in an editor, delete that line, check" >&2
-echo "  the rest with \`tools/bambu/bin/bambu setup check-env <file>\`, and only when it passes" >&2
-echo "  set the value again. Never run dotenvx on the file before that check passes." >&2
+echo "  Fix each one as its BLOCK above says. Never run dotenvx on a file before" >&2
+echo "  \`tools/bambu/bin/bambu setup check-env <file>\` passes on it." >&2
 exit 1

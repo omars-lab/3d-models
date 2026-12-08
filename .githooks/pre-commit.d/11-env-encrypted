@@ -11,7 +11,8 @@
 # The wholesale form checks every tracked .env* file and runs the self-test.
 # wholesale: make validate-env
 [ -n "$ENV_ENCRYPTED_OK" ] && exit 0
-git diff --cached --name-only --diff-filter=ACM | grep -qE '(^|/)\.env($|\.)' || exit 0
+# R: a file renamed to .env* (git mv) is new content here too.
+git diff --cached --name-only --diff-filter=ACMR | grep -qE '(^|/)\.env($|\.)' || exit 0
 # Same worktree caveat as 30-docs-gate: `gh-pages` carries `.githooks` and not
 # `.claude`. But an env file staged there is exactly the leak this exists for,
 # so unlike the docs gate this fails closed instead of skipping.

@@ -86,6 +86,12 @@ function loadConfigOrReport(): PrinterConfig | undefined {
 /** `bambu setup check-env [file]`: the read-first step before any `dotenvx set` on a .env. */
 export function runCheckEnv(file: string | undefined): number {
   const target = resolve(file ?? join(bambuRepoRoot(), ".env"));
+  // A fresh machine has no .env yet: there is nothing for dotenvx set to re-read, so nothing to
+  // check, and the first `dotenvx set` makes the file.
+  if (!existsSync(target)) {
+    console.log(`${target}: not there yet, so there is nothing to check. dotenvx set will create it.`);
+    return 0;
+  }
   try {
     const n = checkEnvFile(target);
     console.log(`${target}: ${n} value(s) decrypted safely; none holds $(. Safe to run dotenvx set on it.`);
