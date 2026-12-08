@@ -21,7 +21,7 @@
 import { Command } from "commander";
 import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, isAbsolute, join, resolve } from "node:path";
 import { runWithTimeout, ev } from "../log.js";
 import { locateStudio, probeStudio } from "../backends/studio-cli.js";
 import { locateBikarCli, bikarDir, bikarHead } from "../backends/bikar.js";
@@ -420,7 +420,8 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
   // one `git add` from being committed (a scratch color plate, 2026-09-26).
   const outDir = opts.outputdir ? resolve(opts.outputdir) : platesDir();
   const outFile = opts.out ?? `${basename(absManifest).replace(/\.ya?ml$/i, "")}.plate.3mf`;
-  const outPath = join(outDir, outFile);
+  // An absolute -o is taken as given: joined, `-o /tmp/x.3mf` landed in build/plates/tmp/x.3mf.
+  const outPath = isAbsolute(outFile) ? outFile : join(outDir, outFile);
   const probe = await probeStudio();
   const studioVersion = probe.version?.match(/(\d+\.\d+\.\d+\.\d+)/)?.[1] ?? "02.08.02.61";
   const appVersion = `BambuStudio-${studioVersion}`;

@@ -1,0 +1,16 @@
+{
+  "name": "@3d-models/ldraw",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turn an LDraw library part into a printable STL with three.js's LDraw loader, and write its credit line (docs/research/ldraw-figure-base-consolidated.md §3.1, §5).",
+  "type": "module",
+  "bin": {
+    "ldraw-to-stl": "ldraw-to-stl.mjs"
+  },
+  "dependencies": {
+    "three": "0.185.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

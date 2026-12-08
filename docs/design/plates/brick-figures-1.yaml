@@ -10,6 +10,10 @@
 #           at 1, 2, 3 and 4 times its size on a true-size figure's shirt, the size engraved under
 #           each. The smallest size whose lines come out clean picks the figures' print scale.
 #           Two parts of one object: the plate in the default filament, the emblem in black.
+#   CAP     one real hat at true size, for a real figure (Omar on the hub's plate page, 2026-12-08:
+#           "add the cap"): the LDraw library's cap 4485b, its stud socket opened to 4.95 mm, the
+#           hole the seat strip is expected to pick, and laid on its rim and peak. 12 x 18 x 7 mm.
+#           Source: src/BrickFigures/BrickCap.scad. If the strip picks another hole, it is reprinted.
 #
 # Sources and how to rebuild the STLs: src/BrickFigures/HatSeatTest.scad and ShirtTest.scad.
 # Design: docs/design/pieces/brick-figure-design.md.
@@ -46,3 +50,9 @@ items:
         region:  emblem
         palette: Black
         hex:     "#000000"
+  - label: CAP
+    no_id: "the only hat-shaped piece on the bed"
+    parts:
+      - stl:     src/BrickFigures/brick-cap.stl
+        sha256:  5753b87f82c934ea95125e4f543d349850700e5457a528c6555a1170049e85f6
+        region:  cap
