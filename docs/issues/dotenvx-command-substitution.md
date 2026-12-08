@@ -184,6 +184,36 @@ line-break hint, `checkEnvFile`, the order in `loadConfig`, `setup mcp`,
 `setup printer-pin` and the new `setup check-env`. 3 of the commit check's new cases
 fail there too: `#/TOKEN=`, an indented `#/`, and `#KEY= # note`.
 
+### After the review of 326f40b (2026-12-08)
+
+- **The fix no longer has you type the secret on the command line.** Both refusals (bambu's
+  and the commit check's) and the setup skill now say:
+  `read -rs v && dotenvx set KEY "$v" -f .env; unset v`. The value is typed at a hidden
+  prompt, so it stays out of shell history. dotenvx set takes no value on stdin (checked
+  on 2.22.0), so the value is still in dotenvx's arguments while it runs.
+- **"No ciphertext" means only an empty body.** Only `encrypted:`, `"encrypted:"` or
+  `'encrypted:'`, then at most a ` # comment`, is called empty. A planted
+  `"encrypted:"$(…)` is now called "not plain dotenvx ciphertext" by both readers.
+- **bambu reads `.env.production` with `DOTENV_PRIVATE_KEY_PRODUCTION`**, the name dotenvx
+  uses, from `.env.keys` or the environment (`privkeyName`).
+- **The missing-key message says which case it is.** No `.env.keys` at all gets the
+  `lpass show … > .env.keys` line. A `.env.keys` without this file's key gets "add the
+  line" (or `>>`). A key that does not open the file gets "replace the line". Neither of
+  the last two suggests `>` onto a file that exists, because that would wipe other keys.
+- **A commented-out `DOTENV_PUBLIC_KEY*` line is checked, not skipped.** Its value must be a
+  public key, so a plaintext secret cannot sit under that name.
+- **Only a setting's name counts as a commented-out setting.** That means capitals, digits
+  and `_`. Prose such as `# word = text` was wrongly refused and now passes.
+  `# OLD=encrypted:BBy # was the token` passes, as it would uncommented. A different
+  character straight after the `#` is not chased: only someone hiding a value on purpose
+  writes one.
+- `config.test.ts` removes every temp folder after each test. The doc comment for
+  `fromDotenv` is back above `fromDotenv`.
+
+Tests: on 326f40b, 5 config tests fail. So do 4 of the commit check's new cases: prose
+with spaces round `=`, plaintext under a commented public-key name, the planted
+`"encrypted:"$(…)` message, and the hidden-prompt wording.
+
 ## The rule
 
 Never point dotenvx (`run`, `get`, `decrypt`, or the library) at the committed

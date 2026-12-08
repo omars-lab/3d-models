@@ -139,8 +139,10 @@ export function fixHintChar(file: string, line: number): string {
 function checkThenSet(file: string): string {
   return (
     `Then check the rest of the file with \`tools/bambu/bin/bambu setup check-env ${file}\`, which decrypts ` +
-    `every value safely and refuses one holding $(. Only when it passes, set the value again: ` +
-    `\`dotenvx set KEY <value> -f ${file}\` (docs/issues/dotenvx-command-substitution.md).`
+    `every value safely and refuses one holding $(. Only when it passes, set the value again, typed at a ` +
+    `hidden prompt rather than on the command line: \`read -rs v && dotenvx set KEY "$v" -f ${file}; unset v\`. ` +
+    `That keeps it out of your shell history; dotenvx set takes no value on stdin, so it is in dotenvx's ` +
+    `arguments while it runs (docs/issues/dotenvx-command-substitution.md).`
   );
 }
 
@@ -165,6 +167,15 @@ export function singleQuotedSource(src: string, file: string): string {
       return;
     }
     const enc = pub ? null : CIPHER_LINE.exec(s);
+    const value = /=[ \t]*["']?(.*)$/.exec(s)?.[1] ?? "";
+    if (!enc && !/^(?:export[ \t]+)?DOTENV_PUBLIC_KEY/.test(s) && value.startsWith("encrypted:")) {
+      // Something after `encrypted:` that is not base64 (a planted `"encrypted:"$(…)` included),
+      // with the commit check's wording: only a well-formed empty body is called empty, below.
+      throw new Error(
+        `${file} line ${i + 1}: the value is not plain dotenvx ciphertext: something other than base64 or a ` +
+          `\` # comment\` follows \`encrypted:\`. Look at who added line ${i + 1}. ` + fixHint(file, i + 1),
+      );
+    }
     if (!enc || enc[1]!.startsWith("DOTENV_PUBLIC_KEY")) {
       throw new Error(
         `${file} line ${i + 1} is not KEY=encrypted:<ciphertext>, an empty value or this file's ${pubkeyName(file)} ` +
@@ -196,10 +207,27 @@ export function bambuRepoRoot(from: string = dirname(fileURLToPath(import.meta.u
 
 const warnedNoKey = new Set<string>();
 
-/** The printer keys from `<root>/.env` (this repo's own, committed encrypted), decrypted with the
- *  `DOTENV_PRIVATE_KEY` in the `.env.keys` beside it or in the environment. With no key at all it
- *  says so on stderr and gives nothing; a key that does not open the file, or a dotenvx error, is
- *  thrown with its cause, never passed off as an empty config ("Not configured"). */
+/** The private key's name dotenvx reads for `file`: pubkeyName's, PUBLIC swapped for PRIVATE
+ *  (`.env` gives DOTENV_PRIVATE_KEY, `.env.production` DOTENV_PRIVATE_KEY_PRODUCTION). */
+export function privkeyName(file: string): string {
+  return pubkeyName(file).replace(/^DOTENV_PUBLIC_KEY/, "DOTENV_PRIVATE_KEY");
+}
+
+/** Where to get the missing private key. Never `>` onto a .env.keys that already exists: it may
+ *  hold other files' keys. */
+export function noKeyHint(file: string, env: NodeJS.ProcessEnv = process.env): string {
+  const keysFile = join(dirname(file), ".env.keys");
+  const name = privkeyName(file);
+  if (!existsSync(keysFile)) {
+    return `no ${keysFile} and no ${name} in the environment. Fix: lpass show --notes dotenvx/3d-models > ${keysFile}`;
+  }
+  return (
+    `${keysFile} has no ${name} line, and ${name} is not in the environment${env[name] === "" ? " (it is set, but empty)" : ""}. ` +
+    `Fix: add the ${name}=… line from \`lpass show --notes dotenvx/3d-models\` to ${keysFile} in an editor ` +
+    `(or append it with >>, never >, which would wipe the keys already there).`
+  );
+}
+
 /** Every value of `file`, decrypted from its single-quoted copy (so dotenvx runs nothing), with a
  *  `$(` in any value refused: the one thing dotenvx runs (2.30.0 runs `$(…)` and leaves a backtick
  *  as it is), so a later `dotenvx set` or `run` on the file would run it. undefined when there is
@@ -210,10 +238,11 @@ function decryptChecked(
 ): { parsed: Record<string, string>; keyFrom: string } | undefined {
   const safe = singleQuotedSource(readFileSync(file, "utf8"), file);
   const keysFile = join(dirname(file), ".env.keys");
-  let privateKey = env.DOTENV_PRIVATE_KEY;
-  let keyFrom = "DOTENV_PRIVATE_KEY";
+  const name = privkeyName(file);
+  let privateKey = env[name];
+  let keyFrom = name;
   if (!privateKey && existsSync(keysFile)) {
-    privateKey = parseDotenv(readFileSync(keysFile, "utf8"), { processEnv: {} }).DOTENV_PRIVATE_KEY;
+    privateKey = parseDotenv(readFileSync(keysFile, "utf8"), { processEnv: {} })[name];
     keyFrom = keysFile;
   }
   if (!privateKey) return undefined;
@@ -241,10 +270,7 @@ export function checkEnvFile(file: string, env: NodeJS.ProcessEnv = process.env)
   if (!existsSync(file)) throw new Error(`${file} not found`);
   const r = decryptChecked(file, env);
   if (!r) {
-    throw new Error(
-      `no private key for ${file} (no .env.keys beside it, no DOTENV_PRIVATE_KEY), so its values cannot be ` +
-        `checked. Fix: lpass show --notes dotenvx/3d-models > ${join(dirname(file), ".env.keys")}`,
-    );
+    throw new Error(`no private key for ${file}, so its values cannot be checked: ` + noKeyHint(file, env));
   }
   const stuck = Object.entries(r.parsed).filter(([k, v]) => !k.startsWith("DOTENV_PUBLIC_KEY") && v.startsWith("encrypted:"));
   if (stuck.length > 0) {
@@ -257,6 +283,10 @@ export function checkEnvFile(file: string, env: NodeJS.ProcessEnv = process.env)
   return Object.keys(r.parsed).filter((k) => !k.startsWith("DOTENV_PUBLIC_KEY")).length;
 }
 
+/** The printer keys from `<root>/.env` (this repo's own, committed encrypted), decrypted with the
+ *  `DOTENV_PRIVATE_KEY` in the `.env.keys` beside it or in the environment. With no key at all it
+ *  says so on stderr and gives nothing; a key that does not open the file, or a dotenvx error, is
+ *  thrown with its cause, never passed off as an empty config ("Not configured"). */
 export function fromDotenv(root: string, env: NodeJS.ProcessEnv = process.env): Partial<PrinterConfig> {
   const file = join(root, ".env");
   if (!existsSync(file)) return {};
@@ -265,10 +295,7 @@ export function fromDotenv(root: string, env: NodeJS.ProcessEnv = process.env): 
   if (!r) {
     if (!warnedNoKey.has(file)) {
       warnedNoKey.add(file);
-      process.stderr.write(
-        `ev=dotenv_no_key file=${file} msg="no .env.keys beside it and no DOTENV_PRIVATE_KEY, so its printer ` +
-          `config is not read. Fix: lpass show --notes dotenvx/3d-models > ${keysFile}"\n`,
-      );
+      process.stderr.write(`ev=dotenv_no_key file=${file} msg="its printer config is not read: ${noKeyHint(file, env)}"\n`);
     }
     return {};
   }
@@ -287,8 +314,9 @@ export function fromDotenv(root: string, env: NodeJS.ProcessEnv = process.env): 
     }
     if (v.startsWith("encrypted:")) {
       throw new Error(
-        `${key} in ${file} did not decrypt: the key in ${existsSync(keysFile) && !env.DOTENV_PRIVATE_KEY ? keysFile : "DOTENV_PRIVATE_KEY"} ` +
-          `is not the one it was encrypted with. Fix: lpass show --notes dotenvx/3d-models > ${keysFile}`,
+        `${key} in ${file} did not decrypt: the key in ${r.keyFrom} is not the one it was encrypted with. Fix: ` +
+          `replace the ${privkeyName(file)} line in ${r.keyFrom === keysFile ? keysFile : "the environment"} with the one in ` +
+          `\`lpass show --notes dotenvx/3d-models\`, in an editor (never > onto ${keysFile}, which may hold other keys).`,
       );
     }
     (out as Record<string, string>)[field] = v;

@@ -81,7 +81,9 @@ install Bambu Connect: it's the GUI/AppleScript fallback for actions with no hea
    decrypts every value through a single-quoted copy and refuses one holding `$(`. If bambu or the
    commit check refuses a line of `.env`: open `.env` in an editor and delete that line (it names
    the line number). Then check the rest of the file with `tools/bambu/bin/bambu setup check-env .env`.
-   Only when it passes, set the value again with `dotenvx set KEY <value> -f .env`
+   Only when it passes, set the value again, typed at a hidden prompt rather than on the command
+   line: `read -rs v && dotenvx set KEY "$v" -f .env; unset v`. That keeps it out of your shell
+   history; dotenvx set takes no value on stdin, so it is in dotenvx's arguments while it runs
    (docs/issues/dotenvx-command-substitution.md). The CLI reads that `.env` itself,
    decrypting it with the key in `.env.keys`, so a bare `bin/bambu …` works; no `dotenvx run`
    wrapper is needed (config precedence is env → `.mcp.json` → `.env`). Add the non-secret

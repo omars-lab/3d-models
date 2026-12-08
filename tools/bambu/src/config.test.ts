@@ -1,15 +1,26 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import dotenvx from "@dotenvx/dotenvx";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { bambuRepoRoot, checkEnvFile, fromDotenv, loadConfig, pubkeyName, singleQuotedSource } from "./config.js";
+import { bambuRepoRoot, checkEnvFile, fromDotenv, loadConfig, privkeyName, pubkeyName, singleQuotedSource } from "./config.js";
+
+// Every temp folder a test makes, removed after each test.
+const made: string[] = [];
+function tempDir(prefix: string): string {
+  const d = mkdtempSync(join(tmpdir(), prefix));
+  made.push(d);
+  return d;
+}
+afterEach(() => {
+  for (const d of made.splice(0)) rmSync(d, { recursive: true, force: true });
+});
 
 // The printer config sat encrypted in the repo .env while every printer command said "Not
 // configured", because bambu read only the environment and .mcp.json (2026-09-26).
 async function encryptedRepo(): Promise<string> {
-  const dir = mkdtempSync(join(tmpdir(), "bambu-config-test-"));
+  const dir = tempDir("bambu-config-test-");
   const opts = { path: join(dir, ".env"), envKeysFile: join(dir, ".env.keys"), noNative: true, noArmor: true, no1Password: true, noBitwarden: true };
   await dotenvx.set("PRINTER_HOST", "10.0.0.9", opts);
   await dotenvx.set("BAMBU_SERIAL", "SERIAL123", opts);
@@ -28,12 +39,12 @@ describe("fromDotenv", () => {
     const here = fileURLToPath(new URL(".", import.meta.url));
     expect(bambuRepoRoot()).toBe(join(here, "..", "..", ".."));
     // A copy without .git (a git archive, a CI cache) gets the same answer, never an ancestor's repo.
-    const bare = mkdtempSync(join(tmpdir(), "bambu-no-git-"));
+    const bare = tempDir("bambu-no-git-");
     const src = join(bare, "tools", "bambu", "src");
     mkdirSync(src, { recursive: true });
     expect(bambuRepoRoot(src)).toBe(join(src, "..", "..", ".."));
     // Moved out of tools/bambu/src: refused, not guessed.
-    expect(() => bambuRepoRoot(mkdtempSync(join(tmpdir(), "bambu-moved-")))).toThrow(/was moved/);
+    expect(() => bambuRepoRoot(tempDir("bambu-moved-"))).toThrow(/was moved/);
   });
 
   // The default root, run for real: a copy of config.ts placed in a made-up repo, so its own
@@ -45,7 +56,7 @@ describe("fromDotenv", () => {
     mkdirSync(fakeSrc, { recursive: true });
     copyFileSync(fileURLToPath(new URL("./config.ts", import.meta.url)), join(fakeSrc, "config.ts"));
     symlinkSync(fileURLToPath(new URL("../node_modules", import.meta.url)), join(fake, "tools", "bambu", "node_modules"));
-    const other = mkdtempSync(join(tmpdir(), "bambu-other-repo-"));
+    const other = tempDir("bambu-other-repo-");
     writeFileSync(join(other, ".env"), 'PRINTER_HOST="$(touch pwned)"\n');
     writeFileSync(join(other, ".mcp.json"), JSON.stringify({ mcpServers: { bambu: { env: { PRINTER_HOST: "10.6.6.6" } } } }));
     mkdirSync(join(other, "sub"));
@@ -129,7 +140,7 @@ describe("fromDotenv", () => {
   });
 
   it("names a malformed .mcp.json instead of a bare SyntaxError", () => {
-    const root = mkdtempSync(join(tmpdir(), "bambu-mcpjson-"));
+    const root = tempDir("bambu-mcpjson-");
     try {
       writeFileSync(join(root, ".mcp.json"), "{ not json");
       expect(() => loadConfig({ root, env: {} })).toThrow(new RegExp(`${join(root, ".mcp.json")} is not valid JSON`));
@@ -174,7 +185,7 @@ describe("fromDotenv", () => {
   });
 
   it("loadConfig answers from the environment before looking for the repo", async () => {
-    const moved = mkdtempSync(join(tmpdir(), "bambu-moved-config-"));
+    const moved = tempDir("bambu-moved-config-");
     copyFileSync(fileURLToPath(new URL("./config.ts", import.meta.url)), join(moved, "config.ts"));
     symlinkSync(fileURLToPath(new URL("../node_modules", import.meta.url)), join(moved, "node_modules"));
     const copy = (await import(pathToFileURL(join(moved, "config.ts")).href)) as typeof import("./config.js");
@@ -184,6 +195,53 @@ describe("fromDotenv", () => {
 
   it("refuses an empty encrypted: body by name, not as a key problem", () => {
     expect(() => singleQuotedSource('BAMBU_TOKEN="encrypted:"\n', ".env")).toThrow(/BAMBU_TOKEN is `encrypted:` with no ciphertext/);
+  });
+
+  it("calls a value planted after encrypted:\" not plain ciphertext, as the commit check does, never empty", () => {
+    const read = () => singleQuotedSource('BAMBU_TOKEN="encrypted:"$(touch pwned)\n', ".env");
+    expect(read).toThrow(/not plain dotenvx ciphertext/);
+    expect(read).not.toThrow(/with no ciphertext/);
+  });
+
+  it("reads .env.production with DOTENV_PRIVATE_KEY_PRODUCTION, from .env.keys or the environment", async () => {
+    const dir = tempDir("bambu-production-");
+    const file = join(dir, ".env.production");
+    const opts = { path: file, envKeysFile: join(dir, ".env.keys"), noNative: true, noArmor: true, no1Password: true, noBitwarden: true };
+    await dotenvx.set("BAMBU_TOKEN", "tok-prod", opts);
+    expect(privkeyName(file)).toBe("DOTENV_PRIVATE_KEY_PRODUCTION");
+    expect(readFileSync(join(dir, ".env.keys"), "utf8")).toMatch(/^DOTENV_PRIVATE_KEY_PRODUCTION=/m);
+    expect(checkEnvFile(file, {})).toBe(1);
+    const key = dotenvx.parse(readFileSync(join(dir, ".env.keys"), "utf8"), { processEnv: {} }).DOTENV_PRIVATE_KEY_PRODUCTION!;
+    rmSync(join(dir, ".env.keys"));
+    expect(checkEnvFile(file, { DOTENV_PRIVATE_KEY_PRODUCTION: key })).toBe(1);
+    // The .env's own name is not the one: dotenvx would not use it for this file either.
+    expect(() => checkEnvFile(file, { DOTENV_PRIVATE_KEY: key })).toThrow(/no private key/);
+  });
+
+  it("tells no .env.keys apart from a .env.keys without this file's key, and never says > onto one that exists", async () => {
+    const dir = await encryptedRepo();
+    const keys = join(dir, ".env.keys");
+    rmSync(keys);
+    let msg = "";
+    try { checkEnvFile(join(dir, ".env"), {}); } catch (e) { msg = (e as Error).message; }
+    expect(msg).toContain(`no ${keys} and no DOTENV_PRIVATE_KEY in the environment`);
+    expect(msg).toContain(`lpass show --notes dotenvx/3d-models > ${keys}`);
+
+    writeFileSync(keys, "DOTENV_PRIVATE_KEY_STAGING=made-up\n");
+    msg = "";
+    try { checkEnvFile(join(dir, ".env"), {}); } catch (e) { msg = (e as Error).message; }
+    expect(msg).toContain(`${keys} has no DOTENV_PRIVATE_KEY line`);
+    expect(msg).toContain(">>");
+    expect(msg).not.toContain(`> ${keys}`);
+
+    // A key that does not open the file: replace the line, never > onto the file.
+    const other = await encryptedRepo();
+    const mine = await encryptedRepo();
+    copyFileSync(join(other, ".env.keys"), join(mine, ".env.keys"));
+    msg = "";
+    try { fromDotenv(mine, {}); } catch (e) { msg = (e as Error).message; }
+    expect(msg).toMatch(/[A-Z_]+ in .* did not decrypt.*replace the DOTENV_PRIVATE_KEY line/);
+    expect(msg).not.toContain(`> ${join(mine, ".env.keys")}`);
   });
 
   it("names the public key the way dotenvx 2.30.0 does", () => {
@@ -204,7 +262,7 @@ describe("fromDotenv", () => {
   it("reads a whitespace-only line and an indented comment as the commit check does, and refuses a form feed", () => {
     expect(() => singleQuotedSource('A="encrypted:QUJD"\r\n\r\n   \n\t# a note\r\nB=', ".env")).not.toThrow();
     expect(() => singleQuotedSource('A="encrypted:QUJD"\r', ".env")).toThrow(/holds a bare carriage return/);
-    expect(() => singleQuotedSource('A="encrypted:QUJD"\f# x\n', ".env")).toThrow(/is not KEY=encrypted/);
+    expect(() => singleQuotedSource('A="encrypted:QUJD"\f# x\n', ".env")).toThrow(/not plain dotenvx ciphertext/);
   });
 
   it("never tells the user to run dotenvx on the file it refused", () => {
@@ -221,6 +279,9 @@ describe("fromDotenv", () => {
       expect(msg.indexOf("setup check-env")).toBeLessThan(msg.indexOf("dotenvx set"));
       expect(msg).toMatch(/Only when it passes, set the value again/);
       expect(msg).not.toMatch(/re-encrypt with dotenvx|dotenvx (run|get|encrypt)|doctor/);
+      // The new value is typed at a hidden prompt, never on the command line (shell history).
+      expect(msg).toContain('read -rs v && dotenvx set KEY "$v" -f .env; unset v');
+      expect(msg).not.toMatch(/dotenvx set KEY <value>/);
     }
   });
 
@@ -242,7 +303,7 @@ describe("fromDotenv", () => {
     it(`shared case: ${verdict} ${name} ${line}`, () => {
       const read = () => singleQuotedSource(line + "\n", join("/repo", name));
       if (verdict === "accept") expect(read).not.toThrow();
-      else expect(read).toThrow(/is not KEY=encrypted|with no ciphertext|holds a bare carriage/);
+      else expect(read).toThrow(/is not KEY=encrypted|with no ciphertext|not plain dotenvx ciphertext|holds a bare carriage/);
     });
   }
 });
