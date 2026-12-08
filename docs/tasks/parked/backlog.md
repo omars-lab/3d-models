@@ -149,6 +149,34 @@ with `-VerifyLDrawDir=0` is the candidate, but its macOS off-screen path is clai
 strength of `MacOSX/LDView/main.m` alone, rests on deprecated CGL pbuffers, and is untested.
 The survey covers twelve named tools, not all LDraw software.
 
+## Brick figures and hats (D-133)
+
+Omar, 2026-12-07: each of his roles as a printed brick figure with the role's emblem on the shirt,
+a hat per role, and a printed trophy case like the one on his roles page (personalbook's
+[d-trophy-case.html](https://github.com/omars-lab/hats/blob/trophy-case/docs/role-icons/hat-shelf/design/d-trophy-case.html)). Hats print on their own, separate from
+the figure parts. Design: [brick-figure-design.md](../../design/pieces/brick-figure-design.md).
+Two test prints come first (coaster-pipeline backlog, item 6); the rest waits on their answers.
+In order:
+
+1. **A converter script, then the 4x test.** Turn the checker's run into a script in a skill's
+   `scripts/` folder: three.js LDraw loader and STL exporter under Node 22, parts from the live
+   library at 16 segments, scaled 0.4 mm a unit times the figure scale, open edges counted and a
+   loud failure when a part that should be closed is not, and the credit line written beside each
+   mesh. Then find a repair step that runs on a Mac for the parts with seams (torso, hips, arms,
+   hand, six hats). Then the 4x test that picks library meshes or our own CAD at display size: a
+   4x head, plain and smoothed, and one repaired open part. The research is
+   [ldraw-figure-base-consolidated.md](../../research/ldraw-figure-base-consolidated.md) §3 and §8.
+2. **Hats first, on their own plates:** the brick hats drawn on the roles page
+   (the brick-*.svg files in personalbook's [hats folder](https://github.com/omars-lab/hats/tree/trophy-case/docs/role-icons/directions/hats)), each matched to a library hat
+   where one exists, with the seat size the hat seat test picks.
+3. **The figure at the scale the shirt test picks,** in separate parts, the torso taking the
+   role's emblem as a second-color inlay from the same emblem file the page uses. The 12 roles
+   with emblems first.
+4. **The case:** stepped ledges, a black four-stud stand and a name plate per figure, in sections
+   that fit the bed and join side by side.
+5. **A "Brick figures" entry where the pages live by then** (bikar's Studio, D-130), listing each
+   role's figure, hat and print status.
+
 ## Open decisions and engine gaps
 
 | Item | What it needs | Source |

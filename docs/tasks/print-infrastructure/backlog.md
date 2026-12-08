@@ -12,7 +12,16 @@ look at, and a failure that names its cause.
 Order within the list: a check that passes wrongly first, then a step done by hand on every
 plate, then anything you can't see before sending, then config ergonomics.
 
-1. **A plate-packing skill: try layouts, measure the empty bed, keep the best.** Lay a plate's
+1. **Let `slice coaster` take ready-made color parts, not only bikar models.** A two-color
+   inlay drawn outside bikar (the brick-figure shirt test, `src/BrickFigures/ShirtTest.scad`,
+   D-133) comes as two meshes already in place: the plate and the inlay. `slice compose` lays
+   them out apart, and `slice coaster` refuses an `stl:` item ("has no color regions to split").
+   Accept an item with `parts: [{stl, sha256, filament}, ...]` and assemble it as one object with
+   a body per part, the way `assembleCoasters` already does for bikar regions. Until then it is
+   loaded by hand in Bambu Studio as one object with two parts
+   ([brick-figures-1](../../design/plates/brick-figures-1.md)). Found by the brick-figures plan,
+   2026-12-07.
+2. **A plate-packing skill: try layouts, measure the empty bed, keep the best.** Lay a plate's
    pieces out several ways, measure each with `python3 tools/plate_grade.py --fill`, and keep
    the fullest that still slices clean. Worth less since D-098 (2026-10-04): the fill bar is 0,
    so packing no longer decides whether a plate is production; it now saves time and filament

@@ -90,6 +90,19 @@ could share the bed if both wait at once.
      Studio while the request topic is read. Until then, plates go out from Bambu Studio.
      Found by the minis-01 run, 2026-09-25.
 5. **Standard-size plate (P5.2)** — only after item 2 settles the CAL-CST numbers (board #6).
+6. **Two small brick-figure test prints (D-133), riding on Plate 2.** Both are cheap and go on the
+   bed with the waiting Lego clutch ladder (Plate 2 below), so one print answers all of them.
+   - **Shirt test:** one flat plate with the CTO emblem inlaid in a second color at 1, 2, 3 and 4
+     times true shirt size (true size is about 13 mm tall), flush fill 1.2 mm deep (D-126). Decides
+     the scale of our printed figures: the smallest size where the emblem still reads.
+   - **Hat seat test:** a strip of hat-seat holes from 4.8 to 5.1 mm across in 0.05 steps, each
+     pressed onto a real figure's head stud. Decides the hole size for hats printed to fit real
+     figures. Hats are their own prints, separate from figure parts.
+   Plate: [brick-figures-1](../../design/plates/brick-figures-1.md) (the hat seat strip, sliced
+   clean; the shirt test goes out from Bambu Studio as one object with two parts until
+   `slice coaster` takes ready-made color parts). Sources: `src/BrickFigures/`. Design:
+   [brick-figure-design.md](../../design/pieces/brick-figure-design.md). Found by the
+   personalbook trophy-case plan, 2026-12-07.
 
 ## Owner-gated
 

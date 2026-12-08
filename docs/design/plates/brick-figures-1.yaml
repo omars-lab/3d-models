@@ -1,0 +1,33 @@
+# brick-figures-1 — the hat seat test for brick-figure hats (D-133)
+#
+# Omar, 2026-12-07: print his roles' hats "separate from the lego pieces", and figures to build
+# on. Before any hat is printed to fit a real, bought figure, this strip finds the hole size that
+# grips the figure's head stud: seven short crowns with holes from 4.80 to 5.10 mm across, 0.05
+# apart, the size engraved under each. Printed hole side up.
+#
+#   SEATS   the strip, about 91 x 16 mm, 4 mm tall at the crowns
+#
+# Source and how to rebuild the STL: src/BrickFigures/HatSeatTest.scad. Design:
+# docs/design/pieces/brick-figure-design.md.
+#
+# The shirt test (src/BrickFigures/ShirtTest.scad, a plate with the CTO emblem inlaid in a second
+# color at 1x to 4x) is not on this recipe: `slice compose` places each mesh on its own, so the
+# emblem would not sit in its pockets, and `slice coaster` takes only bikar models. Until the
+# coaster command takes ready-made color parts (print-infrastructure backlog), it goes out from
+# Bambu Studio as one object with two parts (see the plate page).
+#
+# Validate (no hardware; slicing is local):
+#   bambu slice compose docs/design/plates/brick-figures-1.yaml --dry-run
+
+bed: x2d
+profile:
+  settings: "Bambu Lab X2D 0.4 nozzle;0.20mm Standard @BBL X2D"
+  filament: "Bambu PLA Basic @BBL X2D 0.4 nozzle"
+
+id_code: BFG
+
+items:
+  - stl:      src/BrickFigures/hat-seat-test.stl
+    sha256:   4d23f394db305a3378a978b9559d5db61012d5cc8cc88be50349ef00340da523
+    label:    SEATS
+    no_id:    "each crown's size is engraved under it, which is what tells the pieces apart; it is the only piece on the bed"
