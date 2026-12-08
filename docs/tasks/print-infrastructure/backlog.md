@@ -12,14 +12,12 @@ look at, and a failure that names its cause.
 Order within the list: a check that passes wrongly first, then a step done by hand on every
 plate, then anything you can't see before sending, then config ergonomics.
 
-1. **A `slice coaster` plate made only of ready-made parts gets no bed picture, and no minutes
-   or grams.** The command prints "no plate picture" and carries on. The scripted full slice
-   crashes on color plates, and `print_review.py bed` draws the file unarranged, with the
-   pieces on top of each other, because Studio does the arranging when it opens the file. So
-   the picture, minutes and grams only come from arranging, slicing and saving in the Studio
-   window by hand. The plates gate (P4) does stop such a plate at "waiting", but only after the
-   page has been written without them. Make the command arrange the pieces itself (or record
-   the arranged layout), so `print_review.py bed` can draw it. Found on
+1. **A `slice coaster` plate gets no minutes or grams.** The scripted full slice crashes on
+   color plates, so minutes and grams only come from slicing in the Studio window by hand. (The
+   bed picture is solved: since 2026-12-08 the command lays its pieces out apart and writes a
+   bed map, so `print_review.py bed` and `footprints` draw it.) Find a headless route, for
+   example slicing the tag-stripped copy the geometry check already slices and reading its
+   `result.json`, and say on the page that the purge for the second color is not in it. Found on
    [brick-figures-1](../../design/plates/brick-figures-1.md), 2026-12-08, after Omar asked on the
    plate page why it had no picture.
 2. **Studio says every `slice coaster` plate "has invalid config, load geometry data only".**

@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseManifest, resolveManifestItems } from "./compose.js";
-import { assembleCoasters, stagePartsItem } from "./coaster.js";
+import { assembleCoasters, layOutCoasters, stagePartsItem } from "./coaster.js";
 import { buildAmsSlotMap } from "../ams.js";
 import { stlBounds, stlToIndexedMesh } from "../mesh.js";
 
@@ -101,5 +101,55 @@ describe("resolveManifestItems + stagePartsItem — the parts keep one frame", (
       ["base", 1],
       ["emblem", 2],
     ]);
+  });
+});
+
+describe("layOutCoasters", () => {
+  const box = (x0: number, y0: number, x1: number, y1: number, z0 = 0) => ({
+    vertices: [x0, y0, z0, x1, y0, z0, x1, y1, z0 + 1, x0, y1, z0 + 1],
+    triangles: [0, 1, 2, 0, 2, 3],
+  });
+  const bed = { name: "x2d", x: 256, y: 256, label: "test bed" };
+
+  it("pulls apart objects that share a frame, and keeps an inlay in its base", () => {
+    // brick-figures-1: the hat strip and the shirt base both start at 0,0.
+    const coasters = [
+      { name: "seats", bodies: [{ region: "seats", name: "s", extruder: 1, mesh: box(0, 0, 91.4, 20.4) }] },
+      {
+        name: "shirt",
+        bodies: [
+          { region: "plate", name: "p", extruder: 1, mesh: box(0, 0, 113, 43.8) },
+          { region: "emblem", name: "e", extruder: 2, mesh: box(4.3, 12.2, 107.8, 38.6, 1.2) },
+        ],
+      },
+    ];
+    const at = layOutCoasters(coasters, bed);
+    const xs = (m: { vertices: number[] }) => m.vertices.filter((_, i) => i % 3 === 0);
+    const ys = (m: { vertices: number[] }) => m.vertices.filter((_, i) => i % 3 === 1);
+    const seats = coasters[0]!.bodies[0]!.mesh;
+    const base = coasters[1]!.bodies[0]!.mesh;
+    const inlay = coasters[1]!.bodies[1]!.mesh;
+    // Side by side would be 214 mm wide: fits, so one row, 10 mm apart, no overlap.
+    expect(Math.min(...xs(base))).toBeCloseTo(Math.max(...xs(seats)) + 10, 5);
+    // The inlay moved with its base: still 4.3 mm in from the base's left edge.
+    expect(Math.min(...xs(inlay)) - Math.min(...xs(base))).toBeCloseTo(4.3, 5);
+    expect(Math.min(...ys(inlay)) - Math.min(...ys(base))).toBeCloseTo(12.2, 5);
+    // Every piece is on the bed and the group is centred across it.
+    for (const m of [seats, base, inlay]) {
+      expect(Math.min(...xs(m))).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...xs(m))).toBeLessThanOrEqual(256);
+    }
+    expect(Math.min(...xs(seats))).toBeCloseTo(256 - Math.max(...xs(base)), 5);
+    expect(at).toHaveLength(2);
+  });
+
+  it("starts a new row when the next piece would run off the bed, and refuses what cannot fit", () => {
+    const wide = () => ({ name: "w", bodies: [{ region: "r", name: "r", extruder: 1, mesh: box(0, 0, 150, 40) }] });
+    const two = [wide(), wide()];
+    const at = layOutCoasters(two, bed);
+    const [first, second] = [at[0]!, at[1]!];
+    expect(second.y - first.y).toBeCloseTo(50, 5);
+    expect(second.x).toBeCloseTo(first.x, 5);
+    expect(() => layOutCoasters([wide(), wide(), wide(), wide(), wide(), wide()], bed)).toThrow(/the bed is 256 × 256/);
   });
 });

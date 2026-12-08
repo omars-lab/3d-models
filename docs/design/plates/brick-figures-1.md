@@ -14,7 +14,8 @@ minutes: 60
 grams: 15
 bed_plates: 1
 risk: ok
-pictures: []
+pictures:
+  - brick-figures-1-media/bed.png
 ---
 
 # brick-figures-1 — both brick-figure tests on one bed
@@ -34,6 +35,12 @@ It is a two-color plate: slot 1 is any light filament, slot 2 black. It goes thr
 `bambu slice coaster`, which keeps the emblem inside its pockets; `slice compose` would lay the two
 meshes out apart. Checked 2026-12-08: it slices clean headless, and in Bambu Studio the black
 emblem sits in its pockets at all four sizes.
+
+![brick-figures-1 on the bed: the hat seat strip with its seven crowns on the left, the shirt test plate on the right, 10 mm apart](brick-figures-1-media/bed.png)
+
+The bed as `slice coaster` lays it out (drawn with `python3 tools/print_review.py bed`). The
+emblem is flush with the shirt plate's top, so it does not show from above; Studio shows it in
+black.
 
 ## The hat seat strip
 
@@ -70,3 +77,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 |---|---|---|
 | 2026-12-07 | proposed: on Omar's ask to print the roles' hats separate from the figure parts; the hat seat strip, with the shirt test beside it to go out from Bambu Studio | this page |
 | 2026-12-08 | changed: both tests on one recipe (iteration 2), on Omar's "can we not test multiple things on same plate": `slice coaster` now takes ready-made color parts | this page |
+| 2026-12-08 | changed: bed picture and bed outlines added, on Omar's comment on the hub's plate page that it had no picture; `slice coaster` now lays its pieces out apart instead of leaving them at their own 0,0 | this page |

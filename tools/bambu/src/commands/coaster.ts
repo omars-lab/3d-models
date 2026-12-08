@@ -19,7 +19,7 @@
 // the bed-fit pre-check, and the record scaffolder. It NEVER dispatches — that is `print send`, owner-gated.
 
 import { Command } from "commander";
-import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { runWithTimeout, ev } from "../log.js";
@@ -31,6 +31,7 @@ import {
   bedFitPrecheck,
   resolveManifestItems,
   itemRenderFlags,
+  bedMapPathFor,
   type Bed,
   type PartFootprint,
   type PlateManifest,
@@ -183,6 +184,75 @@ export function assembleCoasters(inputs: CoasterAssemblyInput[], map: AmsSlotMap
   return coasters;
 }
 
+/** Where one plate object landed: its centre on the bed, in mm from the front-left corner. */
+export interface CoasterPlacement {
+  x: number;
+  y: number;
+}
+
+/** Lay the plate's objects out on the bed so none overlaps: left to right in recipe order, a new row
+ *  when the next would run off the bed, `gap` mm apart, the whole group centred. It moves each
+ *  object's meshes (all bodies of one object move together, so an inlay stays in its pocket) and
+ *  puts each object's lowest point on the bed. Without it every object kept its STL's own frame,
+ *  and ready-made parts that all start at 0,0 sat on top of each other in the file: Studio spread
+ *  them on open, but a picture drawn from the file showed one heap (brick-figures-1, 2026-12-08).
+ *  Throws when the objects cannot fit. Mutates `coasters`' meshes; returns each object's centre. */
+export function layOutCoasters(coasters: AssemblyCoaster[], bed: Bed, gap = 10): CoasterPlacement[] {
+  const boxes = coasters.map((c) => {
+    const b = { x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity };
+    for (const body of c.bodies) {
+      const v = body.mesh.vertices;
+      for (let i = 0; i + 2 < v.length; i += 3) {
+        const [vx, vy, vz] = [v[i]!, v[i + 1]!, v[i + 2]!];
+        b.x0 = Math.min(b.x0, vx);
+        b.x1 = Math.max(b.x1, vx);
+        b.y0 = Math.min(b.y0, vy);
+        b.y1 = Math.max(b.y1, vy);
+        b.z0 = Math.min(b.z0, vz);
+      }
+    }
+    return b;
+  });
+  // Rows, in recipe order: each slot is the min corner of an object's box.
+  const corners: Array<{ x: number; y: number }> = [];
+  let x = 0;
+  let y = 0;
+  let rowDepth = 0;
+  let width = 0;
+  for (const b of boxes) {
+    const w = b.x1 - b.x0;
+    const d = b.y1 - b.y0;
+    if (x > 0 && x + w > bed.x) {
+      y += rowDepth + gap;
+      x = 0;
+      rowDepth = 0;
+    }
+    corners.push({ x, y });
+    width = Math.max(width, x + w);
+    x += w + gap;
+    rowDepth = Math.max(rowDepth, d);
+  }
+  const depth = y + rowDepth;
+  if (width > bed.x || depth > bed.y) {
+    throw new Error(
+      `the pieces need ${width.toFixed(1)} × ${depth.toFixed(1)} mm laid out ${gap} mm apart; the bed is ${bed.x} × ${bed.y}`,
+    );
+  }
+  const ox = (bed.x - width) / 2;
+  const oy = (bed.y - depth) / 2;
+  return coasters.map((c, i) => {
+    const b = boxes[i]!;
+    const corner = corners[i]!;
+    const dx = ox + corner.x - b.x0;
+    const dy = oy + corner.y - b.y0;
+    const dz = -b.z0;
+    for (const body of c.bodies) {
+      body.mesh.vertices = body.mesh.vertices.map((value, k) => value + (k % 3 === 0 ? dx : k % 3 === 1 ? dy : dz));
+    }
+    return { x: (b.x0 + b.x1) / 2 + dx, y: (b.y0 + b.y1) / 2 + dy };
+  });
+}
+
 async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void> {
   const absManifest = resolve(manifestPath);
   if (!existsSync(absManifest)) {
@@ -314,6 +384,37 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
     map,
   );
 
+  // 7b. Lay the objects out on the bed, apart, so the file itself is the layout (and a picture drawn
+  //     from it, or the hub's bed outlines, match what prints). The bed map names each object.
+  let placements: CoasterPlacement[];
+  try {
+    placements = layOutCoasters(coasters, bed);
+  } catch (err) {
+    console.error(`bed layout: ${(err as Error).message}`);
+    process.exitCode = 1;
+    return;
+  }
+  const bodyCount = coasters.reduce((n, c) => n + c.bodies.length, 0);
+  const objectEntry: ResolvedItem[] = resolved.flatMap((r) => Array.from({ length: r.count }, () => r));
+  const bedRows = placements.map((p, i) => {
+    const r = objectEntry[i];
+    if (!r) throw new Error(`bed map: object ${i + 1} has no recipe item (${objectEntry.length} items for ${placements.length} objects)`);
+    const round = (v: number) => Math.round(v * 10) / 10;
+    return {
+      object: String(bodyCount + i + 1), // threemf-assemble numbers objects after the last mesh id
+      entry: r.entry,
+      label: r.label || r.entry,
+      ...(r.group ? { group: r.group } : {}),
+      piece: r.piece,
+      params: r.params,
+      iteration: r.iteration,
+      filament: 1,
+      x: round(p.x),
+      y: round(p.y),
+      turn_deg: 0,
+    };
+  });
+
   // 8. The output paths + the Application version tag (the shipped artifact keeps the versioned tag).
   // build/plates, like `slice compose`: the current dir put a stray 3MF in the repo root, untracked and
   // one `git add` from being committed (a scratch color plate, 2026-09-26).
@@ -331,7 +432,7 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
     console.log(`color plate: ${resolved.length} coaster variant(s), ${coasters.length} object(s), bed ${bed.label}`);
     console.log("AMS logical slots (palette name → slot; physical spool bound at print time by color):");
     for (const line of slotTable) console.log(line);
-    console.log(`bed-fit pre-check: ${check.ok ? "PASS (necessary only — --arrange decides tiling)" : "FAIL"}`);
+    console.log(`bed-fit pre-check: ${check.ok ? "PASS (the pieces are then laid out in rows, 10 mm apart)" : "FAIL"}`);
     for (const f of check.failures) console.log(`  ✗ ${f}`);
     console.log(`would assemble → ${outPath} (Application=${appVersion}; ${coasters.length} objects)`);
     console.log(opts.verifyGeometry ? "would then verify geometry headless on a tag-stripped copy." : "geometry verify: skipped (--no-verify-geometry).");
@@ -363,6 +464,10 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
     process.exitCode = 1;
     return;
   }
+  const bedMapPath = bedMapPathFor(outPath);
+  // The same shape `slice compose` writes, so print_review.py's `bed` and `footprints` read either.
+  writeFileSync(bedMapPath, JSON.stringify({ plate: basename(outPath), bed: bed.name, objects: bedRows }, null, 2) + "\n");
+  console.log(`bed map → ${bedMapPath} (each object laid out apart; draw it with \`python3 tools/print_review.py bed\`)`);
   const kb = Math.round(statSync(outPath).size / 1024);
   console.log(`assembled → ${outPath} (${kb} KB, ${coasters.length} coaster object(s), ${map.slots.length} AMS slot(s))`);
   console.log("AMS logical slots (load the physical AMS to match — logical ≠ physical, K1):");

@@ -448,7 +448,11 @@ baked into the *input* 3MF (BambuStudio#9666). So a **separate** verb (sibling t
 not folded into it: a color plate cannot hand loose STLs to `--arrange`, K10 below) renders each
 item with `bikar render --format parts`, maps palettes to slots (part 4b-i), and assembles one 3MF
 per plate — each coaster one **object** with its region bodies as **parts** in a shared coordinate
-frame (so `--arrange` packs whole coasters, not loose bodies), each part carrying
+frame (so `--arrange` packs whole coasters, not loose bodies; since 2026-12-08 the verb also lays
+the objects out itself, in rows 10 mm apart and centred, and writes a `.bedmap.json` beside the
+plate in `slice compose`'s shape, so `print_review.py bed` and `footprints` draw the bed from the
+file — before that every object kept its own frame and ready-made parts that all start at 0,0
+sat on top of each other in the file), each part carrying
 `<metadata key="extruder" value="K"/>` for its slot, root Application metadata `BambuStudio-<ver>`.
 It reuses `compose`'s manifest parse + item resolution (the D-072 iteration key, so a coaster reprinted
 from either verb derives the same `it-<sha12>`), the bed-fit pre-check, and the record scaffolder. It
