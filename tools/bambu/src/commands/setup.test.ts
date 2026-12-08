@@ -26,7 +26,10 @@ describe("a printer config that cannot be read", () => {
   it("is the first failed doctor check, with its cause", async () => {
     const checks = await runDoctor({ probeMcp: false });
     expect(checks[0]).toEqual({ name: "printer config read", status: "FAIL", detail: expect.stringContaining("line 3") });
-    expect(checks.find((c) => c.name === "printer config")?.status).toBe("FAIL");
+    // Its values are not judged behind the refusal: skipped, saying so, not "missing host".
+    for (const name of ["printer config", "model"]) {
+      expect(checks.find((c) => c.name === name)).toEqual({ name, status: "WARN", detail: expect.stringMatching(/^skipped: the printer config could not be read/) });
+    }
   });
 
   it("is printed by discover, which still lists the printers it heard", () => {

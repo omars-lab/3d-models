@@ -71,15 +71,17 @@ pubkey_name() {
 # tools/bambu/src/config.ts. With --staged the line number is the staged copy's.
 fix_hint() {
   if [ "$mode" = "--staged" ]; then
-    echo "Fix: open $1 in an editor and delete the line that is line $2 of the staged copy (\`git show :$1 | sed -n '$2p'\`; the file on disk may differ). $(check_then_set "$1")"
+    # The line number only, never a command that prints the line: it may be a secret.
+    echo "Fix: open $1 in an editor and delete the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
   else
     echo "Fix: open $1 in an editor and delete line $2. $(check_then_set "$1")"
   fi
 }
 
-# fix_hint_char <file> — the same, for a stray line-break character rather than a whole line.
+# fix_hint_char <file> <line> — the same, for a stray line-break character rather than a whole
+# line. One wording, mirrored by fixHintChar in tools/bambu/src/config.ts.
 fix_hint_char() {
-  echo "Fix: open $1 in an editor that shows invisible characters and remove it. $(check_then_set "$1")"
+  echo "Fix: open $1 in an editor that shows invisible characters and remove the stray character from line $2. $(check_then_set "$1")"
 }
 
 check_then_set() {
@@ -129,11 +131,15 @@ scan() {
     if LC_ALL=C grep -q "$CR." "$work" || LC_ALL=C grep -q "$LS" "$work" || LC_ALL=C grep -q "$PS" "$work" \
        || [ "$(tail -c 1 "$work")" = "$CR" ]; then
       violations=$((violations + 1))
-      echo "  BLOCK $f — holds a bare carriage return, U+2028 or U+2029, which dotenvx reads as a line break. Look at who added it. $(fix_hint_char "$f")" >&2
+      # The first line holding one (a CR that ends a file with no newline: the last line).
+      cline_no=$(LC_ALL=C grep -n -e "$CR." -e "$LS" -e "$PS" "$work" | head -n 1 | cut -d: -f1)
+      [ -n "$cline_no" ] || cline_no=$(( $(wc -l < "$work") + 1 ))
+      echo "  BLOCK $f:$cline_no — holds a bare carriage return, U+2028 or U+2029, which dotenvx reads as a line break. Look at who added it. $(fix_hint_char "$f" "$cline_no")" >&2
       continue
     fi
 
     line_no=0
+    seen_keys=" "
     # Redirected, not piped: a `while` on the right of a pipe runs in a subshell
     # and its count of what it found dies with it.
     while IFS= read -r line || [ -n "$line" ]; do
@@ -148,13 +154,13 @@ scan() {
           # A commented-out KEY=value is where a plaintext secret hides in plain
           # sight: dotenvx leaves comments untouched when it encrypts. Any comment,
           # indented or starting `#/` like dotenvx's banner, that un-comments to
-          # KEY=<plaintext> is blocked, where KEY is a setting's name: capitals, digits
-          # and `_`, as every key in these files is. Prose (`# word = text`, and the
-          # banner: it has no KEY=) passes. Spaces around `=` allowed (`# KEY = value`).
+          # KEY=<plaintext> is blocked, any KEY a setting could have (lowercase too, as an
+          # uncommented line is read), so `# word = text` is blocked as well: write prose
+          # without ` = `. The banner has no KEY= and passes. Spaces around `=` allowed.
           # A different character straight after the `#` is not chased: only someone
           # hiding a value on purpose writes one (CLAUDE.md, "A check catches honest
           # mistakes").
-          ckey=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Z_][A-Z0-9_]*\)[[:space:]]*=.*$/\2/p')
+          ckey=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p')
           [ -z "$ckey" ] && continue
           cline=$(printf '%s' "$line" | sed 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*//')
           # An old public key is commented out, not deleted, when a file's key changes:
@@ -189,6 +195,16 @@ scan() {
         continue
       fi
 
+      # A key set twice: dotenvx keeps the last, so a second line can quietly replace a
+      # reviewed one. Refused, as bambu's reader refuses it.
+      case "$seen_keys" in
+        *" $key "*)
+          violations=$((violations + 1))
+          echo "  BLOCK $f:$line_no — sets \`$key\` again (a line above set it first); dotenvx would keep the later one. Look at who added line $line_no. $(fix_hint "$f" "$line_no")" >&2
+          continue
+          ;;
+      esac
+      seen_keys="$seen_keys$key "
       case "$key" in
         DOTENV_PUBLIC_KEY*)
           # The public half; publishing it is the point. But only the exact line dotenvx
@@ -270,8 +286,16 @@ EMPTY=
 '  0
   run_case ".env.example placeholders are exempt"     .env.example 'BAMBU_TOKEN=your-token-here
 '  0
-  run_case "prose with spaces round = (not a KEY)"    .env      '# word = text
+  run_case "a commented lowercase key, as uncommented" .env      '# token = abc123
+'  1
+  run_case "prose without a KEY= passes"              .env      '# the token: see LastPass
 '  0
+  run_case "a key set twice"                          .env      'A="encrypted:QUJD"
+A="encrypted:RUZH"
+'  1
+  run_case "the public key set twice"                 .env      'DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababababab"
+DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababababab"
+'  1
   run_case "commented ciphertext with a trailing note" .env     '# OLD=encrypted:BBy # was the token
 '  0
   run_case "a commented-out old public key"           .env      '# DOTENV_PUBLIC_KEY_OLD="02abababababababababababababababababababababababababababababababab" # retired
@@ -295,6 +319,17 @@ EMPTY=
   msg_case "an empty encrypted: body is called empty" 'A="encrypted:"' 'with no ciphertext after it'
   msg_case "the fix has the value typed at a hidden prompt" 'A=abc123' \
     'read -rs v && dotenvx set KEY "$v"' 'dotenvx set KEY <value>'
+  # --staged names the line number only: a hint that prints the line could print a secret.
+  ( cd "$tmp" && git init -q st && cd st && printf 'TOKEN=made-up-secret-1\n' > .env && git add .env \
+      && scan --staged .env >/dev/null 2>"$tmp/staged.out" )
+  if grep -q 'line 1 when you staged it' "$tmp/staged.out" && ! grep -q 'made-up-secret-1' "$tmp/staged.out" \
+     && ! grep -q 'git show' "$tmp/staged.out"; then
+    echo "  ok    the --staged hint names the line number, never the line"
+  else
+    echo "  FAIL  the --staged hint printed the line or a command that prints it"; failures=$((failures + 1))
+  fi
+  msg_case "a stray U+2028 is named by its line" "$(printf 'A=\nB=x\342\200\250y')" \
+    'remove the stray character from line 2'
   # Shapes a line-per-case file cannot hold; tools/bambu/src/config.test.ts has the same.
   run_case "a CR ending a file with no newline"       .env      "$(printf 'A="encrypted:QUJD"\r')"  1
   run_case "blank, CRLF, whitespace-only, indented #" .env      "$(printf 'A="encrypted:QUJD"\r\n\r\n   \n\t# a note\r\nB=')"  0

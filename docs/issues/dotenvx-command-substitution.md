@@ -214,6 +214,29 @@ Tests: on 326f40b, 5 config tests fail. So do 4 of the commit check's new cases:
 with spaces round `=`, plaintext under a commented public-key name, the planted
 `"encrypted:"$(…)` message, and the hidden-prompt wording.
 
+### After the review of 195f70c (2026-12-08)
+
+- **A commented-out lowercase key is checked again.** The last round passed `# word = text`
+  as prose by checking only capital-letter names, but that also let `# token = abc123`
+  through. Any name a setting could have counts again, as an uncommented line is read.
+  Prose without ` = ` passes.
+- **A commented `DOTENV_PUBLIC_KEY*` line is checked, not skipped** (since 195f70c, tested).
+  A different character straight after the `#` (`#x KEY=`) is not chased: only someone
+  hiding a value on purpose writes one.
+- **The --staged hint names the line number only.** It used to give
+  `git show :<file> | sed -n '<n>p'`, a command that prints the refused line, which may be
+  a secret.
+- **A key set twice is refused** by both readers: dotenvx keeps the later line, so a second
+  line could quietly replace a reviewed one.
+- **A null or non-object server in `.mcp.json` is named**, not a TypeError.
+- **`bambu setup doctor` skips the printer-config and model checks**, saying so, when the
+  config could not be read, instead of reporting the values as missing.
+- The two stray-character hints match, line number included. Doc comments for
+  `mcpJsonPath`, `fromMcpJson` and `runDoctor` sit above their own functions.
+
+Tests: on 195f70c, the doctor and stray-character config tests fail, the new duplicate and
+`.mcp.json` tests fail (4 in all), and so do 5 of the commit check's new cases.
+
 ## The rule
 
 Never point dotenvx (`run`, `get`, `decrypt`, or the library) at the committed

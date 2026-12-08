@@ -71,7 +71,6 @@ function mcpJsonCheck(root?: string): Check {
   };
 }
 
-/** `root` is for tests: the repo whose .mcp.json is checked (default: bambu's own). */
 /** loadConfig for a command that needs the config: a refusal (a .env line, a key that does not open
  *  it, a malformed .mcp.json) is printed as one line, with no stack trace, and the command exits 1. */
 function loadConfigOrReport(): PrinterConfig | undefined {
@@ -97,6 +96,8 @@ export function runCheckEnv(file: string | undefined): number {
   }
 }
 
+/** Every preflight check. `root` is for tests: the repo whose .mcp.json is checked (default:
+ *  bambu's own). */
 export async function runDoctor(opts: { probeMcp?: boolean; root?: string }): Promise<Check[]> {
   const checks: Check[] = [];
   // A config that cannot be read (a .env line refused, a key that does not open it) is the first
@@ -110,9 +111,14 @@ export async function runDoctor(opts: { probeMcp?: boolean; root?: string }): Pr
   }
   if (cfgError) checks.push({ name: "printer config read", status: "FAIL", detail: cfgError });
 
-  // 1. Config
+  // 1. Config. When it could not be read, its values are not judged: "missing host" would send
+  // the reader to fix values that may be fine, behind the refusal above.
   const missing = (["host", "serial", "token"] as const).filter((k) => !cfg[k]);
-  checks.push({
+  if (cfgError) {
+    const skipped = "skipped: the printer config could not be read (the failed check above says why)";
+    checks.push({ name: "printer config", status: "WARN", detail: skipped });
+    checks.push({ name: "model", status: "WARN", detail: skipped });
+  } else checks.push({
     name: "printer config",
     status: missing.length === 0 ? "PASS" : "FAIL",
     detail:
@@ -122,7 +128,7 @@ export async function runDoctor(opts: { probeMcp?: boolean; root?: string }): Pr
   });
 
   // 2. Model = x2d
-  checks.push({
+  if (!cfgError) checks.push({
     name: "model",
     status: cfg.model ? (cfg.model.toLowerCase() === "x2d" ? "PASS" : "WARN") : "WARN",
     detail: cfg.model

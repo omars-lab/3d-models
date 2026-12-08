@@ -160,7 +160,7 @@ describe("fromDotenv", () => {
       expect(() => singleQuotedSource(`A="encrypted:QUJD"${sep}B=$(touch pwned)\n`, ".env")).toThrow(/line 1 holds/);
     }
     expect(() => singleQuotedSource('A="encrypted:QUJD"\r\nB=\r\n', ".env")).not.toThrow();
-    expect(() => singleQuotedSource('A="encrypted:QUJD"\rB=\n', ".env")).toThrow(/remove it from line 1\. Then check the rest of the file with `tools\/bambu\/bin\/bambu setup check-env/);
+    expect(() => singleQuotedSource('A="encrypted:QUJD"\rB=\n', ".env")).toThrow(/remove the stray character from line 1\. Then check the rest of the file with `tools\/bambu\/bin\/bambu setup check-env/);
   });
 
   it("checkEnvFile: reads every value safely, and refuses a $(, a missing key and a value it cannot open", async () => {
@@ -191,6 +191,26 @@ describe("fromDotenv", () => {
     const copy = (await import(pathToFileURL(join(moved, "config.ts")).href)) as typeof import("./config.js");
     expect(() => copy.loadConfig({ env: {} })).toThrow(/was moved/);
     expect(copy.loadConfig({ env: { PRINTER_HOST: "10.0.0.7" } })).toEqual({ host: "10.0.0.7", source: "env" });
+  });
+
+  it("refuses a key set twice, naming both lines, as the commit check does", () => {
+    expect(() => singleQuotedSource('A="encrypted:QUJD"\nB=\nA="encrypted:RUZH"\n', ".env")).toThrow(/line 3 sets A again \(line 1 set it first\)/);
+    const k = "02" + "ab".repeat(32);
+    expect(() => singleQuotedSource(`DOTENV_PUBLIC_KEY="${k}"\nDOTENV_PUBLIC_KEY="${k}"\n`, ".env")).toThrow(/sets DOTENV_PUBLIC_KEY again/);
+  });
+
+  it("names a null or non-object server entry in .mcp.json instead of crashing", () => {
+    for (const [body, want] of [
+      ['{"mcpServers": {"bambu": null}}', /the server "bambu" is null, not an object/],
+      ['{"mcpServers": {"other": "x"}}', /the server "other" is string, not an object/],
+      ['{"mcpServers": {"bambu": {"env": null}}}', /the server "bambu" has an env that is null/],
+      ['{"mcpServers": null}', /mcpServers is null/],
+      ["null", /holds null, not an object/],
+    ] as [string, RegExp][]) {
+      const root = tempDir("bambu-mcp-null-");
+      writeFileSync(join(root, ".mcp.json"), body);
+      expect(() => loadConfig({ root, env: {} })).toThrow(want);
+    }
   });
 
   it("refuses an empty encrypted: body by name, not as a key problem", () => {

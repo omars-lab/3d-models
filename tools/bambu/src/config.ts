@@ -43,9 +43,8 @@ function fromEnv(env: NodeJS.ProcessEnv): Partial<PrinterConfig> {
   return out;
 }
 
-/** The griches server's env block in this repo's own `.mcp.json` (at `root`), if present. Never one
- *  found above the caller's folder: run from inside another repo, its .mcp.json must not answer
- *  before this repo's .env does. */
+/** The path of this repo's own `.mcp.json` (at `root`). Never one found above the caller's folder:
+ *  run from inside another repo, its .mcp.json must not answer before this repo's .env does. */
 export function mcpJsonPath(root: string = bambuRepoRoot()): string {
   return join(root, ".mcp.json");
 }
@@ -61,18 +60,43 @@ export function readMcpJson(root: string = bambuRepoRoot()): McpJson | undefined
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return undefined; // no .mcp.json in this repo
     throw new Error(`could not read ${file}: ${(e as Error).message}`, { cause: e });
   }
+  let json: unknown;
   try {
-    return JSON.parse(raw) as McpJson;
+    json = JSON.parse(raw);
   } catch (e) {
     throw new Error(
       `${file} is not valid JSON (${(e as Error).message}). Fix: correct it, or compare it with .mcp.json.example.`,
       { cause: e },
     );
   }
+  // The shape fromMcpJson walks: an object, its mcpServers an object of objects. A null or a
+  // string there is named, not a TypeError from deep inside the lookup.
+  const kind = (v: unknown) => (v === null ? "null" : Array.isArray(v) ? "an array" : typeof v);
+  if (kind(json) !== "object") {
+    throw new Error(`${file} holds ${kind(json)}, not an object. Fix: correct it, or compare it with .mcp.json.example.`);
+  }
+  const servers = (json as { mcpServers?: unknown }).mcpServers;
+  if (servers !== undefined) {
+    if (kind(servers) !== "object") {
+      throw new Error(`${file}: mcpServers is ${kind(servers)}, not an object of servers. Fix: correct it, or compare it with .mcp.json.example.`);
+    }
+    for (const [name, s] of Object.entries(servers as Record<string, unknown>)) {
+      const env = kind(s) === "object" ? (s as { env?: unknown }).env : undefined;
+      if (kind(s) !== "object" || (env !== undefined && kind(env) !== "object")) {
+        throw new Error(
+          `${file}: the server "${name}" ${kind(s) !== "object" ? `is ${kind(s)}` : `has an env that is ${kind(env)}`}, ` +
+            `not an object. Fix: correct it or delete it, comparing with .mcp.json.example.`,
+        );
+      }
+    }
+  }
+  return json as McpJson;
 }
 
 type McpJson = { mcpServers?: Record<string, { env?: Record<string, string> }> };
 
+/** The bambu server's env block in this repo's own `.mcp.json` (at `root`), if present: the server
+ *  named "bambu", else the first one carrying PRINTER_HOST. */
 function fromMcpJson(root: string): Partial<PrinterConfig> {
   const json = readMcpJson(root);
   if (!json) return {};
@@ -131,9 +155,10 @@ export function fixHint(file: string, line: number): string {
   return `Fix: open ${file} in an editor and delete line ${line}. ` + checkThenSet(file);
 }
 
-/** The same, for a stray line-break character rather than a whole line. */
+/** The same, for a stray line-break character rather than a whole line. One wording, mirrored by
+ *  fix_hint_char in .claude/gates/check_env_encrypted.sh. */
 export function fixHintChar(file: string, line: number): string {
-  return `Fix: open ${file} in an editor that shows invisible characters and remove it from line ${line}. ` + checkThenSet(file);
+  return `Fix: open ${file} in an editor that shows invisible characters and remove the stray character from line ${line}. ` + checkThenSet(file);
 }
 
 function checkThenSet(file: string): string {
@@ -151,6 +176,18 @@ function checkThenSet(file: string): string {
  *  key. */
 export function singleQuotedSource(src: string, file: string): string {
   const out: string[] = [];
+  const seen = new Map<string, number>();
+  // A key set twice: dotenvx keeps the last, so a second line can quietly replace a reviewed one.
+  const once = (key: string, line: number) => {
+    const first = seen.get(key);
+    if (first !== undefined) {
+      throw new Error(
+        `${file} line ${line} sets ${key} again (line ${first} set it first); dotenvx would keep the later one. ` +
+          `Not reading it. Look at who added line ${line}. ` + fixHint(file, line),
+      );
+    }
+    seen.set(key, line);
+  };
   src.split(/\r?\n/).forEach((line, i) => {
     if (LINE_SEPARATOR.test(line)) {
       throw new Error(
@@ -163,6 +200,7 @@ export function singleQuotedSource(src: string, file: string): string {
     if (!s || s.startsWith("#")) return;
     const pub = PUBKEY_LINE.exec(s);
     if (pub && pub[1] === pubkeyName(file)) {
+      once(pub[1], i + 1);
       out.push(`${pub[1]}='${pub[3]}'`);
       return;
     }
@@ -189,6 +227,7 @@ export function singleQuotedSource(src: string, file: string): string {
           `writes. ` + fixHint(file, i + 1),
       );
     }
+    once(enc[1]!, i + 1);
     out.push(`${enc[1]}='${enc[3]}'`);
   });
   return out.join("\n") + "\n";
