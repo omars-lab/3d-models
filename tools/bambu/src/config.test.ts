@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import dotenvx from "@dotenvx/dotenvx";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { bambuRepoRoot, checkEnvFile, fromDotenv, loadConfig, privkeyName, pubkeyName, singleQuotedSource } from "./config.js";
+import { bambuRepoRoot, checkEnvFile, fixHint, fixHintChar, fromDotenv, loadConfig, privkeyName, pubkeyName, singleQuotedSource } from "./config.js";
+import { execFileSync } from "node:child_process";
 
 // Every temp folder a test makes, removed after each test.
 const made: string[] = [];
@@ -137,6 +138,37 @@ describe("fromDotenv", () => {
     const dir = await encryptedRepo();
     await plant(dir, "BAMBU_TOKEN", "tok`x`");
     expect(() => fromDotenv(dir, {})).toThrow(/BAMBU_TOKEN .*backtick/);
+  });
+
+  it("words each fix hint as the commit check does (fix_hint, fix_hint_char)", () => {
+    const gate = fileURLToPath(new URL("../../../.claude/gates/check_env_encrypted.sh", import.meta.url));
+    // Only the three hint functions, defined from the gate's own text: the gate itself is not run.
+    const script = `eval "$(sed -n '/^fix_hint()/,/^}/p;/^fix_hint_char()/,/^}/p;/^check_then_set()/,/^}/p' "$1")"; ` +
+      `mode=--file; fix_hint "$2" "$3"; fix_hint_char "$2" "$3"`;
+    const out = execFileSync("sh", ["-c", script, "sh", gate, ".env.x", "7"], { encoding: "utf8" }).split("\n");
+    expect(out[0]).toBe(fixHint(".env.x", 7));
+    expect(out[1]).toBe(fixHintChar(".env.x", 7));
+  });
+
+  it("names where a malformed .mcp.json breaks, never the text around it (it may be a token)", () => {
+    const root = tempDir("bambu-mcpjson-");
+    const token = "made-up-token-7f3a";
+    try {
+      for (const body of [`{"env": {"BAMBU_TOKEN": "${token}" "x": 1}}`, `{"env": {"BAMBU_TOKEN": ${token}}}`, `{"t": "${token}"`]) {
+        writeFileSync(join(root, ".mcp.json"), body);
+        let msg = "";
+        try {
+          loadConfig({ root, env: {} });
+        } catch (e) {
+          msg = String((e as Error).message) + String((e as Error).cause ?? "") + String((e as Error).stack);
+        }
+        expect(msg).toMatch(/is not valid JSON \((line \d+, column \d+|it ends too early|the position was not given)\)/);
+        expect(msg).not.toContain(token);
+        expect(msg).not.toContain("made-up");
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("names a malformed .mcp.json instead of a bare SyntaxError", () => {

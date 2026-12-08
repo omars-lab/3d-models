@@ -79,9 +79,15 @@ fix_hint() {
 }
 
 # fix_hint_char <file> <line> — the same, for a stray line-break character rather than a whole
-# line. One wording, mirrored by fixHintChar in tools/bambu/src/config.ts.
+# line. One wording, mirrored by fixHintChar in tools/bambu/src/config.ts. With --staged it
+# carries fix_hint's "when you staged it" note (bambu never reads a staged copy, so it has none).
+# config.test.ts renders both functions and holds them to bambu's words.
 fix_hint_char() {
-  echo "Fix: open $1 in an editor that shows invisible characters and remove the stray character from line $2. $(check_then_set "$1")"
+  if [ "$mode" = "--staged" ]; then
+    echo "Fix: open $1 in an editor that shows invisible characters and remove the stray character from the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
+  else
+    echo "Fix: open $1 in an editor that shows invisible characters and remove the stray character from line $2. $(check_then_set "$1")"
+  fi
 }
 
 check_then_set() {
@@ -158,8 +164,8 @@ scan() {
           # uncommented line is read), so `# word = text` is blocked as well: write prose
           # without ` = `. The banner has no KEY= and passes. Spaces around `=` allowed.
           # A different character straight after the `#` is not chased: only someone
-          # hiding a value on purpose writes one (CLAUDE.md, "A check catches honest
-          # mistakes").
+          # hiding a value on purpose writes one (the global rule "A check catches honest
+          # mistakes, not someone set on getting past it", in ~/.claude/CLAUDE.md).
           ckey=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p')
           [ -z "$ckey" ] && continue
           cline=$(printf '%s' "$line" | sed 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*//')
@@ -320,13 +326,22 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   msg_case "the fix has the value typed at a hidden prompt" 'A=abc123' \
     'read -rs v && dotenvx set KEY "$v"' 'dotenvx set KEY <value>'
   # --staged names the line number only: a hint that prints the line could print a secret.
-  ( cd "$tmp" && git init -q st && cd st && printf 'TOKEN=made-up-secret-1\n' > .env && git add .env \
-      && scan --staged .env >/dev/null 2>"$tmp/staged.out" )
+  # Run from the hook, git's own GIT_DIR, GIT_INDEX_FILE and GIT_WORK_TREE point at the real
+  # repo: unset, so the scratch repo's index is the one read. -f: a global ignore may hold .env.
+  ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+    cd "$tmp" && git init -q st && cd st && printf 'TOKEN=made-up-secret-1\n' > .env && git add -f .env \
+      && scan --staged .env >/dev/null 2>"$tmp/staged.out"
+    printf 'A=\nB=x\342\200\250y\n' > .env && git add -f .env && scan --staged .env >/dev/null 2>"$tmp/staged-char.out" )
   if grep -q 'line 1 when you staged it' "$tmp/staged.out" && ! grep -q 'made-up-secret-1' "$tmp/staged.out" \
      && ! grep -q 'git show' "$tmp/staged.out"; then
     echo "  ok    the --staged hint names the line number, never the line"
   else
     echo "  FAIL  the --staged hint printed the line or a command that prints it"; failures=$((failures + 1))
+  fi
+  if grep -q 'stray character from the line that was line 2 when you staged it' "$tmp/staged-char.out"; then
+    echo "  ok    the --staged stray-character hint carries the same note"
+  else
+    echo "  FAIL  the --staged stray-character hint has no \"when you staged it\" note"; failures=$((failures + 1))
   fi
   msg_case "a stray U+2028 is named by its line" "$(printf 'A=\nB=x\342\200\250y')" \
     'remove the stray character from line 2'

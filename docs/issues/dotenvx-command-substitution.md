@@ -237,6 +237,25 @@ with spaces round `=`, plaintext under a commented public-key name, the planted
 Tests: on 195f70c, the doctor and stray-character config tests fail, the new duplicate and
 `.mcp.json` tests fail (4 in all), and so do 5 of the commit check's new cases.
 
+### After the review of 8d7f3d1 (2026-12-08)
+
+- **A broken `.mcp.json` is named by file and position only.** The error used to carry
+  JSON.parse's own message, and that message quotes the text around the error, which can be
+  a token. It now says only the line and column, and it no longer keeps the parse error as
+  its `cause`. A test puts a made-up token next to three kinds of syntax error and checks the
+  token never shows. Other places pass a parse error's message through: preset files
+  (`preset-chain.ts`) and the plate checks list (`plate-checks.ts`). Both are committed files
+  with no secrets, so they were left as they are.
+- **The `--staged` self-test runs in its own scratch repo even under a hook.** It unsets
+  `GIT_DIR`, `GIT_INDEX_FILE` and `GIT_WORK_TREE`, and stages with `git add -f`.
+- **With `--staged`, the stray-character hint has the "when you staged it" note too.** A
+  self-test checks it.
+- **A test keeps the two hint wordings matched.** It renders the commit check's `fix_hint` and
+  `fix_hint_char`, and checks they are word for word the same as bambu's `fixHint` and
+  `fixHintChar`. They already matched; the test keeps them that way.
+
+Tests: on 8d7f3d1, the `.mcp.json` token test and the staged stray-character check fail.
+
 ## The rule
 
 Never point dotenvx (`run`, `get`, `decrypt`, or the library) at the committed

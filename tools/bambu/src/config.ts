@@ -49,6 +49,20 @@ export function mcpJsonPath(root: string = bambuRepoRoot()): string {
   return join(root, ".mcp.json");
 }
 
+/** Where a JSON.parse error is, as numbers only ("line 3, column 7", or "at the end"), so a
+ *  message about a file that holds secrets never carries the file's text. */
+export function jsonErrorWhere(e: unknown, raw: string): string {
+  const msg = String((e as Error)?.message ?? "");
+  const lc = /line (\d+) column (\d+)/.exec(msg);
+  if (lc) return `line ${lc[1]}, column ${lc[2]}`;
+  const pos = /position (\d+)/.exec(msg);
+  if (pos) {
+    const before = raw.slice(0, Number(pos[1])).split("\n");
+    return `line ${before.length}, column ${(before.at(-1) ?? "").length + 1}`;
+  }
+  return /end of (JSON|data) input/i.test(msg) ? "it ends too early" : "the position was not given";
+}
+
 /** This repo's .mcp.json, parsed; undefined when there is none. A file that is there but is not
  *  JSON throws, naming the file: read as absent, the printer config would quietly come from .env. */
 export function readMcpJson(root: string = bambuRepoRoot()): McpJson | undefined {
@@ -64,9 +78,10 @@ export function readMcpJson(root: string = bambuRepoRoot()): McpJson | undefined
   try {
     json = JSON.parse(raw);
   } catch (e) {
+    // Only the file and where the error is, never JSON.parse's own words: they quote the text
+    // around the error, and that text can be a token. No `cause` either, for the same reason.
     throw new Error(
-      `${file} is not valid JSON (${(e as Error).message}). Fix: correct it, or compare it with .mcp.json.example.`,
-      { cause: e },
+      `${file} is not valid JSON (${jsonErrorWhere(e, raw)}). Fix: correct it, or compare it with .mcp.json.example.`,
     );
   }
   // The shape fromMcpJson walks: an object, its mcpServers an object of objects. A null or a
