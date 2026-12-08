@@ -12,17 +12,27 @@ look at, and a failure that names its cause.
 Order within the list: a check that passes wrongly first, then a step done by hand on every
 plate, then anything you can't see before sending, then config ergonomics.
 
-1. **Studio says every `slice coaster` plate "has invalid config, load geometry data only".**
+1. **A `slice coaster` plate made only of ready-made parts gets no bed picture, and no minutes
+   or grams.** The command prints "no plate picture" and carries on. The scripted full slice
+   crashes on color plates, and `print_review.py bed` draws the file unarranged, with the
+   pieces on top of each other, because Studio does the arranging when it opens the file. So
+   the picture, minutes and grams only come from arranging, slicing and saving in the Studio
+   window by hand. The plates gate (P4) does stop such a plate at "waiting", but only after the
+   page has been written without them. Make the command arrange the pieces itself (or record
+   the arranged layout), so `print_review.py bed` can draw it. Found on
+   [brick-figures-1](../../design/plates/brick-figures-1.md), 2026-12-08, after Omar asked on the
+   plate page why it had no picture.
+2. **Studio says every `slice coaster` plate "has invalid config, load geometry data only".**
    Seen 2026-12-08 opening both [brick-figures-1](../../design/plates/brick-figures-1.md) and
    minis-01 with `bambu slice open` (Bambu Studio 2.8). The parts still load in their slot colors,
    so nothing prints wrong, but the plate's own settings are thrown away on open and Studio's
    are used instead. Find which member of the assembled 3MF (`threemf-assemble.ts`,
    `project_settings.config`) Studio rejects, and fix it so the plate opens with its settings.
-2. **minis-04 no longer builds.** `bambu slice coaster docs/design/plates/minis-04.yaml` stops at
+3. **minis-04 no longer builds.** `bambu slice coaster docs/design/plates/minis-04.yaml` stops at
    bikar: "--format parts supports a flat slab with emboss relief only", because its frame coaster
    now carries a clause the color split refuses. Either drop the clause in the bikar source or
    move the plate to `slice compose` one color at a time. Found 2026-12-08.
-3. **A plate-packing skill: try layouts, measure the empty bed, keep the best.** Lay a plate's
+4. **A plate-packing skill: try layouts, measure the empty bed, keep the best.** Lay a plate's
    pieces out several ways, measure each with `python3 tools/plate_grade.py --fill`, and keep
    the fullest that still slices clean. Worth less since D-098 (2026-10-04): the fill bar is 0,
    so packing no longer decides whether a plate is production; it now saves time and filament
