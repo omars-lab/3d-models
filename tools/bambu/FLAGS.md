@@ -41,6 +41,14 @@ show the .mcp.json griches entry to add (real file is gitignored — carries the
 
 save this printer's certificate as its pin (once; again after a reset)
 
+### `bambu setup check-env`
+
+read a .env the safe way (refuses a value that decrypts to $(); run it before any dotenvx set
+
+| Argument | Required | Description |
+|---|---|---|
+| `file` | no |  |
+
 ### `bambu setup studio`
 
 detect installed Bambu Studio (stable/beta) and where to get it

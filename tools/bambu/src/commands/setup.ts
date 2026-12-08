@@ -10,9 +10,9 @@
 
 import { Command } from "commander";
 import { connect as netConnect } from "node:net";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { loadConfig, mask } from "../config.js";
+import { existsSync } from "node:fs";
+import { bambuRepoRoot, checkEnvFile, loadConfig, mask, mcpJsonPath, readMcpJson, type PrinterConfig } from "../config.js";
+import { join, resolve } from "node:path";
 import { probeStudio } from "../backends/studio-cli.js";
 import { appInstalled } from "../backends/applescript.js";
 import { McpBackend } from "../backends/mcp.js";
@@ -52,35 +52,73 @@ async function hasFfmpeg(): Promise<boolean> {
   return res.code === 0;
 }
 
-/** Does the repo have a real .mcp.json wiring the bambu server? (searches cwd up to repo root) */
-function mcpJsonPresent(cwd = process.cwd()): { present: boolean; path?: string } {
-  let dir = cwd;
-  for (let i = 0; i < 6; i++) {
-    const p = join(dir, ".mcp.json");
-    if (existsSync(p)) {
-      try {
-        const j = JSON.parse(readFileSync(p, "utf8")) as { mcpServers?: Record<string, unknown> };
-        if (j.mcpServers && ("bambu" in j.mcpServers || Object.keys(j.mcpServers).length > 0)) {
-          return { present: true, path: p };
-        }
-      } catch {
-        /* malformed — treat as absent */
-      }
-    }
-    const parent = join(dir, "..");
-    if (parent === dir) break;
-    dir = parent;
+/** The .mcp.json check, on the same file loadConfig reads (this repo's own, never one above the
+ *  caller's folder). A file that is there but is not JSON fails, naming it. */
+function mcpJsonCheck(root?: string): Check {
+  const name = ".mcp.json";
+  let json;
+  try {
+    json = readMcpJson(root);
+  } catch (e) {
+    return { name, status: "FAIL", detail: (e as Error).message };
   }
-  return { present: false };
+  const path = mcpJsonPath(root);
+  if (json?.mcpServers && Object.keys(json.mcpServers).length > 0) return { name, status: "PASS", detail: path };
+  return {
+    name,
+    status: "WARN",
+    detail: json ? `${path} wires no MCP server — run \`bambu setup mcp\`` : `no ${path} — run \`bambu setup mcp\` or copy .mcp.json.example`,
+  };
 }
 
-async function runDoctor(opts: { probeMcp?: boolean }): Promise<Check[]> {
-  const cfg = loadConfig();
-  const checks: Check[] = [];
+/** loadConfig for a command that needs the config: a refusal (a .env line, a key that does not open
+ *  it, a malformed .mcp.json) is printed as one line, with no stack trace, and the command exits 1. */
+function loadConfigOrReport(): PrinterConfig | undefined {
+  try {
+    return loadConfig();
+  } catch (e) {
+    console.error(`could not read the printer config: ${(e as Error).message}`);
+    process.exitCode = 1;
+    return undefined;
+  }
+}
 
-  // 1. Config
+/** `bambu setup check-env [file]`: the read-first step before any `dotenvx set` on a .env. */
+export function runCheckEnv(file: string | undefined): number {
+  const target = resolve(file ?? join(bambuRepoRoot(), ".env"));
+  try {
+    const n = checkEnvFile(target);
+    console.log(`${target}: ${n} value(s) decrypted safely; none holds $(. Safe to run dotenvx set on it.`);
+    return 0;
+  } catch (e) {
+    console.error(`${target}: ${(e as Error).message}`);
+    return 1;
+  }
+}
+
+/** Every preflight check. `root` is for tests: the repo whose .mcp.json is checked (default:
+ *  bambu's own). */
+export async function runDoctor(opts: { probeMcp?: boolean; root?: string }): Promise<Check[]> {
+  const checks: Check[] = [];
+  // A config that cannot be read (a .env line refused, a key that does not open it) is the first
+  // failed check, with its cause, not a crash that hides every other check.
+  let cfg: PrinterConfig = { source: "none" };
+  let cfgError: string | undefined;
+  try {
+    cfg = loadConfig();
+  } catch (e) {
+    cfgError = (e as Error).message;
+  }
+  if (cfgError) checks.push({ name: "printer config read", status: "FAIL", detail: cfgError });
+
+  // 1. Config. When it could not be read, its values are not judged: "missing host" would send
+  // the reader to fix values that may be fine, behind the refusal above.
   const missing = (["host", "serial", "token"] as const).filter((k) => !cfg[k]);
-  checks.push({
+  if (cfgError) {
+    const skipped = "skipped: the printer config could not be read (the failed check above says why)";
+    checks.push({ name: "printer config", status: "WARN", detail: skipped });
+    checks.push({ name: "model", status: "WARN", detail: skipped });
+  } else checks.push({
     name: "printer config",
     status: missing.length === 0 ? "PASS" : "FAIL",
     detail:
@@ -90,7 +128,7 @@ async function runDoctor(opts: { probeMcp?: boolean }): Promise<Check[]> {
   });
 
   // 2. Model = x2d
-  checks.push({
+  if (!cfgError) checks.push({
     name: "model",
     status: cfg.model ? (cfg.model.toLowerCase() === "x2d" ? "PASS" : "WARN") : "WARN",
     detail: cfg.model
@@ -101,12 +139,7 @@ async function runDoctor(opts: { probeMcp?: boolean }): Promise<Check[]> {
   });
 
   // 3. .mcp.json wiring
-  const mcpj = mcpJsonPresent();
-  checks.push({
-    name: ".mcp.json",
-    status: mcpj.present ? "PASS" : "WARN",
-    detail: mcpj.present ? mcpj.path! : "no .mcp.json — run `bambu setup mcp` or copy .mcp.json.example",
-  });
+  checks.push(mcpJsonCheck(opts.root));
 
   // 4. Bambu Studio (slicing)
   const studio = await probeStudio();
@@ -198,14 +231,19 @@ function printChecks(checks: Check[]): number {
 }
 
 /** Render discovered printers as a block per device; cross-reference against configured host. */
-function printDiscovered(printers: DiscoveredPrinter[], timeoutMs: number): number {
+export function printDiscovered(printers: DiscoveredPrinter[], timeoutMs: number): number {
   if (printers.length === 0) {
     console.log(`  no printers heard in ${Math.round(timeoutMs / 1000)}s.`);
     console.log("  A Bambu printer broadcasts every ~30s, so try a longer --timeout, and check");
     console.log("  this machine is on the same LAN/subnet as the printer (not a guest VLAN).");
     return 1;
   }
-  const cfg = loadConfig();
+  let cfg: PrinterConfig = { source: "none" };
+  try {
+    cfg = loadConfig();
+  } catch (e) {
+    console.log(`  could not read the printer config, so nothing below is matched against it: ${(e as Error).message}`);
+  }
   for (const p of printers) {
     const label = p.name ? `${p.name} ` : "";
     console.log(`  ${label}${p.model ? `[${p.model}] ` : ""}${p.ip}`);
@@ -272,7 +310,8 @@ export function registerSetup(program: Command): void {
     .command("mcp")
     .description("show the .mcp.json griches entry to add (real file is gitignored — carries the token)")
     .action(() => {
-      const cfg = loadConfig();
+      const cfg = loadConfigOrReport();
+      if (!cfg) return;
       const example = {
         mcpServers: {
           bambu: {
@@ -299,7 +338,8 @@ export function registerSetup(program: Command): void {
     .alias("camera-pin")
     .description("save this printer's certificate as its pin (once; again after a reset)")
     .action(async () => {
-      const cfg = loadConfig();
+      const cfg = loadConfigOrReport();
+      if (!cfg) return;
       if (!cfg.host || !cfg.serial) {
         console.error("Not configured: need PRINTER_HOST and BAMBU_SERIAL. Run `bambu setup doctor`.");
         process.exitCode = 1;
@@ -315,6 +355,13 @@ export function registerSetup(program: Command): void {
         console.error(`printer-pin failed: ${(err as Error).message}`);
         process.exitCode = 1;
       }
+    });
+
+  setup
+    .command("check-env [file]")
+    .description("read a .env the safe way (refuses a value that decrypts to $(); run it before any dotenvx set")
+    .action((file: string | undefined) => {
+      process.exitCode = runCheckEnv(file);
     });
 
   setup

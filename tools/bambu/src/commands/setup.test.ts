@@ -1,0 +1,118 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+// A config that cannot be read (a .env line refused, a key that does not open it) must come out
+// as a failed check or a printed note, never as a crash that hides everything else.
+vi.mock("../config.js", async (orig) => ({
+  ...(await orig<typeof import("../config.js")>()),
+  loadConfig: () => {
+    throw new Error("/repo/.env line 3 is not KEY=encrypted:<ciphertext> (test)");
+  },
+}));
+
+// No real BambuStudio, ffmpeg or Bambu Connect: their probes are slow and depend on the Mac.
+vi.mock("../backends/studio-cli.js", () => ({ probeStudio: async () => ({ found: false }) }));
+vi.mock("../log.js", async (orig) => ({
+  ...(await orig<typeof import("../log.js")>()),
+  runWithTimeout: async () => ({ code: 1, stdout: "", stderr: "", timedOut: false }),
+}));
+vi.mock("../backends/applescript.js", () => ({ appInstalled: () => false }));
+
+const { printDiscovered, runCheckEnv, runDoctor } = await import("./setup.js");
+
+describe("a printer config that cannot be read", () => {
+  it("is the first failed doctor check, with its cause", async () => {
+    const checks = await runDoctor({ probeMcp: false });
+    expect(checks[0]).toEqual({ name: "printer config read", status: "FAIL", detail: expect.stringContaining("line 3") });
+    // Its values are not judged behind the refusal: skipped, saying so, not "missing host".
+    for (const name of ["printer config", "model"]) {
+      expect(checks.find((c) => c.name === name)).toEqual({ name, status: "WARN", detail: expect.stringMatching(/^skipped: the printer config could not be read/) });
+    }
+  });
+
+  it("is printed by discover, which still lists the printers it heard", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      expect(() => printDiscovered([{ ip: "10.0.0.9", serial: "S1" } as never], 1000)).not.toThrow();
+      const out = log.mock.calls.map((c) => String(c[0])).join("\n");
+      expect(out).toContain("could not read the printer config");
+      expect(out).toContain("10.0.0.9");
+    } finally {
+      log.mockRestore();
+    }
+  });
+});
+
+describe("the doctor's .mcp.json check", () => {
+  const roots: string[] = [];
+  const root = (mcpJson?: string) => {
+    const r = mkdtempSync(join(tmpdir(), "bambu-doctor-"));
+    roots.push(r);
+    if (mcpJson !== undefined) writeFileSync(join(r, ".mcp.json"), mcpJson);
+    return r;
+  };
+  afterEach(() => {
+    for (const r of roots.splice(0)) rmSync(r, { recursive: true, force: true });
+  });
+  const mcpCheck = async (r: string) => (await runDoctor({ probeMcp: false, root: r })).find((c) => c.name === ".mcp.json");
+
+  it("fails on a malformed file, naming it", async () => {
+    const r = root("{ not json");
+    expect(await mcpCheck(r)).toEqual({ name: ".mcp.json", status: "FAIL", detail: expect.stringContaining(`${join(r, ".mcp.json")} is not valid JSON`) });
+  });
+
+  it("reads the file loadConfig reads, not one in the caller's folder", async () => {
+    const r = root(); // no .mcp.json in bambu's repo
+    const caller = root(JSON.stringify({ mcpServers: { bambu: { env: {} } } }));
+    const cwd = process.cwd();
+    process.chdir(caller);
+    try {
+      expect((await mcpCheck(r))?.status).toBe("WARN");
+    } finally {
+      process.chdir(cwd);
+    }
+    expect((await mcpCheck(caller))?.status).toBe("PASS");
+  });
+});
+
+describe("setup mcp and setup printer-pin with a config that cannot be read", () => {
+  for (const verb of ["mcp", "printer-pin"]) {
+    it(`${verb} reports the refusal in one line and exits 1, with no stack trace`, async () => {
+      const { Command } = await import("commander");
+      const { registerSetup } = await import("./setup.js");
+      const program = new Command().exitOverride();
+      registerSetup(program);
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      const before = process.exitCode;
+      try {
+        await expect(program.parseAsync(["node", "bambu", "setup", verb])).resolves.toBeDefined();
+        const out = err.mock.calls.map((c) => String(c[0])).join("\n");
+        expect(out).toBe("could not read the printer config: /repo/.env line 3 is not KEY=encrypted:<ciphertext> (test)");
+        expect(process.exitCode).toBe(1);
+      } finally {
+        err.mockRestore();
+        process.exitCode = before;
+      }
+    });
+  }
+});
+
+describe("setup check-env", () => {
+  it("refuses a file with a line of an unknown shape, naming it, and exits 1", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bambu-check-env-"));
+    try {
+      writeFileSync(join(dir, ".env"), 'A="$(touch pwned)"\n');
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        expect(runCheckEnv(join(dir, ".env"))).toBe(1);
+        expect(String(err.mock.calls[0]?.[0])).toMatch(/line 1 is not KEY=encrypted/);
+      } finally {
+        err.mockRestore();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

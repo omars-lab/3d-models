@@ -37,7 +37,8 @@ The one step no script performs is *admitting* the token: `cf-setup.sh` writes o
 org-member policy (`github-organization` include), so a minted token reaches nothing until a
 **Service Auth policy** is added on the *Bikar Studio* Access app **by hand** (Zero Trust →
 Access → Applications → Bikar Studio → Policies). Omar did that dashboard edit; verified live
-via a leak-free `dotenvx run` curl (headers into a mode-600 temp config, only the status code
+via a leak-free `dotenvx run` curl (since 2026-12-06 read bikar's secrets through its checked
+reader, `scripts/lib/dotenvx-safe.sh`, never `dotenvx run`, which runs a `$(command)` hidden in a value) (headers into a mode-600 temp config, only the status code
 prints): **200** on `/` and `/editor` **with** the token, **302** to
 `naqshcoffee.cloudflareaccess.com` **without** it (anonymous shows `service_token_status:
 false` in the login-redirect meta). The full mint → admit → push → verify → rotate runbook now
