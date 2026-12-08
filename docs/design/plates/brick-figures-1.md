@@ -1,57 +1,61 @@
 ---
 plate: brick-figures-1
 recipe: brick-figures-1.yaml
-iteration: 1
+iteration: 2
 stage: proposed
 times_printed: 0
 runs: []
-answers: "Which hole size lets a printed hat grip a real brick figure's head: snug enough to lift the figure upside down, loose enough to go on without splitting?"
+answers: "Which hole size lets a printed hat grip a real brick figure's head, and how small can a role emblem print on a figure's shirt and still read?"
 kind: new
 maturity: experiment
 bets: []
 unblocks: []
-minutes: 15
-grams: 4
+minutes: 60
+grams: 15
 bed_plates: 1
 risk: ok
 pictures: []
 ---
 
-# brick-figures-1 — the hat seat test for brick-figure hats
+# brick-figures-1 — both brick-figure tests on one bed
 
-**In short.** You asked for your roles' hats to print on their own, separate from the figure
-parts, so a hat can sit on a real, bought figure as well as on our own larger one. Before any hat
-is printed for a real figure, this strip finds the hole that grips the head. It is seven short
-crowns in a row, each with a hole for the stud on top of the figure's head, from 4.80 to 5.10 mm
-across in 0.05 mm steps, with the size engraved under each crown. The recipe is
-[`brick-figures-1.yaml`](brick-figures-1.yaml), the source is
-[`HatSeatTest.scad`](../../../src/BrickFigures/HatSeatTest.scad) and the design is
-[brick-figure-design.md](../pieces/brick-figure-design.md). Minutes and grams are estimates until
-the first real slice.
+**In short.** One print answers the two questions the brick figures wait on. You asked for your
+roles' hats to print on their own, separate from the figure parts, so a hat can sit on a real,
+bought figure as well as on our own larger one: the **hat seat strip** finds the hole that grips a
+figure's head. The **shirt test** finds how small a role's emblem can print on the shirt and still
+read, which picks the size the figures print at. You asked on 2026-12-08 to put both on one plate.
+The recipe is [`brick-figures-1.yaml`](brick-figures-1.yaml), the sources are
+[`HatSeatTest.scad`](../../../src/BrickFigures/HatSeatTest.scad) and
+[`ShirtTest.scad`](../../../src/BrickFigures/ShirtTest.scad), and the design is
+[brick-figure-design.md](../pieces/brick-figure-design.md). Minutes and grams are estimates (the
+second color adds filament changes and purge) until the first real slice.
 
-## The strip
+It is a two-color plate: slot 1 is any light filament, slot 2 black. It goes through
+`bambu slice coaster`, which keeps the emblem inside its pockets; `slice compose` would lay the two
+meshes out apart. Checked 2026-12-08: it slices clean headless, and in Bambu Studio the black
+emblem sits in its pockets at all four sizes.
+
+## The hat seat strip
 
 - **Seven crowns,** 9.4 mm across and 4 mm tall, 13 mm apart, joined by a 1.2 mm strip that
-  carries the engraved sizes.
+  carries the engraved sizes, holes from 4.80 to 5.10 mm in 0.05 mm steps.
 - **Holes 2.2 mm deep,** a little more than the 1.8 mm stud, so the crown's rim rests on the top
   of the head rather than on the stud.
 - **Printed hole side up,** so each hole is a clean round wall, not a bridged ceiling.
 
-## The shirt test, which goes out from Bambu Studio for now
+## The shirt test
 
-[`ShirtTest.scad`](../../../src/BrickFigures/ShirtTest.scad) makes a flat plate with the CTO
-emblem inlaid in a second color at 1, 2, 3 and 4 times its size on a true-size figure's shirt,
-as two meshes: `shirt-test-base.stl` (color 1) and `shirt-test-inlay.stl` (color 2), already in
-place relative to each other. `slice compose` would lay the two meshes out apart, and
-`slice coaster` takes only bikar models, so until the coaster command takes ready-made color
-parts (print-infrastructure backlog), load both files in Bambu Studio as **one object with two
-parts**, give the inlay the second filament, and it can share this bed.
+- **A 2.4 mm plate** with the CTO emblem inlaid flush, 1.2 mm deep (D-126), at 1, 2, 3 and 4
+  times its size on a true-size figure's shirt (a 7.2 mm box at 1x, so its lines are 0.6 mm
+  wide), the size engraved under each.
+- **Two parts of one object:** the plate in slot 1, the emblem in slot 2.
 
 ## After the print
 
 | Pieces | The question | What we expect, and why | What each answer changes |
 |---|---|---|---|
 | The seven crowns | **Do:** Take a real brick figure's head. Press each crown onto its stud, smallest hole first. For each one, note whether it goes on, whether it lifts the figure when held by the crown and turned upside down, and whether the crown splits or whitens. **Look for:** the smallest hole that goes on without splitting, and the largest that still lifts the figure. | Somewhere around 4.95 to 5.00 mm: the stud is about 4.9 mm across, and printed holes come out a little small on this printer (the coaster fits, `tools/fit_gap.py`). | The size between the two answers becomes the seat for every hat printed to fit a real figure. None goes on: print a strip from 5.10 to 5.40. All fall off: print one from 4.60 to 4.90. |
+| The four emblems | **Do:** Look at each emblem from arm's length and up close. **Look for:** the smallest size where the arrow and the box's lines come out as separate black lines, not merged into a blob, and with no light plastic smeared over the black. | 1x (0.6 mm lines, under two nozzle widths) will blur; 3x is the likely first clean size, the 3 to 4 times true size the plan assumed. | The smallest clean size sets the figures' print scale. 1x or 2x clean: figures can print near true size. Only 4x clean: the figures print at about 16 cm tall. None clean: thicken the emblem lines (the outline tool's `--stroke` width) and test again. |
 
 ## Approvals
 
@@ -65,3 +69,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | Date | What happened | Where it is written |
 |---|---|---|
 | 2026-12-07 | proposed: on Omar's ask to print the roles' hats separate from the figure parts; the hat seat strip, with the shirt test beside it to go out from Bambu Studio | this page |
+| 2026-12-08 | changed: both tests on one recipe (iteration 2), on Omar's "can we not test multiple things on same plate": `slice coaster` now takes ready-made color parts | this page |

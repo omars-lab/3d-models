@@ -1,23 +1,25 @@
-# brick-figures-1 — the hat seat test for brick-figure hats (D-133)
+# brick-figures-1 — both brick-figure tests on one bed (D-133)
 #
-# Omar, 2026-12-07: print his roles' hats "separate from the lego pieces", and figures to build
-# on. Before any hat is printed to fit a real, bought figure, this strip finds the hole size that
-# grips the figure's head stud: seven short crowns with holes from 4.80 to 5.10 mm across, 0.05
-# apart, the size engraved under each. Printed hole side up.
+# Omar, 2026-12-07: print his roles as brick figures, with hats printed "separate from the lego
+# pieces"; 2026-12-08: "can we not test multiple things on same plate". Two tests, one print:
 #
-#   SEATS   the strip, about 91 x 16 mm, 4 mm tall at the crowns
+#   SEATS   the hat seat strip: seven short crowns with holes from 4.80 to 5.10 mm across, 0.05
+#           apart, the size engraved under each, printed hole side up. The hole that grips a real
+#           figure's head stud is the hat seat size. About 91 x 16 mm, 4 mm tall at the crowns.
+#   SHIRT   the shirt test: a 2.4 mm plate with the CTO emblem inlaid flush, 1.2 mm deep (D-126),
+#           at 1, 2, 3 and 4 times its size on a true-size figure's shirt, the size engraved under
+#           each. The smallest size whose lines come out clean picks the figures' print scale.
+#           Two parts of one object: the plate in the default filament, the emblem in black.
 #
-# Source and how to rebuild the STL: src/BrickFigures/HatSeatTest.scad. Design:
-# docs/design/pieces/brick-figure-design.md.
+# Sources and how to rebuild the STLs: src/BrickFigures/HatSeatTest.scad and ShirtTest.scad.
+# Design: docs/design/pieces/brick-figure-design.md.
 #
-# The shirt test (src/BrickFigures/ShirtTest.scad, a plate with the CTO emblem inlaid in a second
-# color at 1x to 4x) is not on this recipe: `slice compose` places each mesh on its own, so the
-# emblem would not sit in its pockets, and `slice coaster` takes only bikar models. Until the
-# coaster command takes ready-made color parts (print-infrastructure backlog), it goes out from
-# Bambu Studio as one object with two parts (see the plate page).
+# Both are `parts:` items, so this plate goes through `slice coaster`, which keeps each object's
+# parts in one frame (the emblem stays in its pockets); `slice compose` places every mesh on its own
+# and refuses the kind.
 #
 # Validate (no hardware; slicing is local):
-#   bambu slice compose docs/design/plates/brick-figures-1.yaml --dry-run
+#   bambu slice coaster docs/design/plates/brick-figures-1.yaml --dry-run
 
 bed: x2d
 profile:
@@ -27,7 +29,20 @@ profile:
 id_code: BFG
 
 items:
-  - stl:      src/BrickFigures/hat-seat-test.stl
-    sha256:   4d23f394db305a3378a978b9559d5db61012d5cc8cc88be50349ef00340da523
-    label:    SEATS
-    no_id:    "each crown's size is engraved under it, which is what tells the pieces apart; it is the only piece on the bed"
+  - label: SEATS
+    no_id: "each crown's size is engraved under it, which is what tells the pieces apart"
+    parts:
+      - stl:     src/BrickFigures/hat-seat-test.stl
+        sha256:  4d23f394db305a3378a978b9559d5db61012d5cc8cc88be50349ef00340da523
+        region:  seats
+  - label: SHIRT
+    no_id: "each emblem's size is engraved under it, and it is the only two-color piece on the bed"
+    parts:
+      - stl:     src/BrickFigures/shirt-test-base.stl
+        sha256:  dda477d8dcd54892aaac4fd0a58132047b070789fbee2ee4e0087d4670f892f7
+        region:  plate
+      - stl:     src/BrickFigures/shirt-test-inlay.stl
+        sha256:  4cf485c5e01cd0ed02e25a759e16eb1c404e161a8882ae7ed9cbc43ca18ecf6d
+        region:  emblem
+        palette: Black
+        hex:     "#000000"

@@ -95,7 +95,7 @@ flowchart LR
 ## The user-facing surface
 
 - **Now:** the plate page [brick-figures-1](../plates/brick-figures-1.md) (the hat seat strip,
-  with the shirt test loaded beside it in Bambu Studio), judged like any plate.
+  and the shirt test on one two-color bed, sliced with `slice coaster`), judged like any plate.
 - **Later:** a "Brick figures" entry in bikar's Studio (D-130) listing each role's figure, hat
   and print status, linked from the trophy case page in personalbook.
 - No change to Lego Lab's page.
@@ -142,7 +142,10 @@ The figure drawing on the roles page is in millimetres of a true-size figure. It
 7.2 mm square, so the emblem's 24-unit grid is 0.3 mm a unit and its 2-unit line 0.6 mm wide.
 `svg_outline.py --stroke 2` thickens each line into a solid shape with round ends;
 `ShirtTest.scad` sets it into a plate at 1 to 4 times, as a flush inlay 1.2 mm deep, the depth
-the coasters use (D-126). It comes out as two meshes, the plate and the inlay, already in place.
+the coasters use (D-126). It comes out as two meshes, the plate and the inlay, already in place. A plate recipe names them
+as one `parts:` item, each part with its color, and `bambu slice coaster` assembles them as one
+object, so the inlay stays in its pockets. Every figure's torso with its emblem will go the same
+way.
 
 **Validator:** the shirt test picks a scale when one size prints with every line of the emblem
 separate and unbroken, and the next size down does not.

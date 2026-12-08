@@ -19,7 +19,7 @@
 // the bed-fit pre-check, and the record scaffolder. It NEVER dispatches — that is `print send`, owner-gated.
 
 import { Command } from "commander";
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { runWithTimeout, ev } from "../log.js";
@@ -128,6 +128,21 @@ async function renderParts(
   }
   const sidecar = JSON.parse(readFileSync(join(outDir, sidecarName), "utf8")) as CoasterPartsSidecar;
   return sidecar;
+}
+
+/** A `parts:` item needs no render: copy its checked meshes into the item's dir under their region
+ *  names and write the sidecar bikar would have, so the slot map and the assembly treat it as a coaster
+ *  whose regions are the parts. Coordinates are kept as modelled (the bodies share one frame). */
+export function stagePartsItem(r: ResolvedItem, scratch: string): CoasterPartsSidecar {
+  if (!r.partFiles) throw new Error(`${r.entry}: not a \`parts:\` item`);
+  const outDir = join(scratch, r.iteration);
+  mkdirSync(outDir, { recursive: true });
+  const parts = r.partFiles.map((p) => {
+    const stl = `${p.region}.stl`;
+    copyFileSync(p.file, join(outDir, stl));
+    return { region: p.region, stl, triangles: 0, paletteName: p.palette, hex: p.hex };
+  });
+  return { coaster: r.label || r.entry, pinch: "none", parts };
 }
 
 /** The single `*.parts.json` sidecar in a render dir (bikar writes exactly one per coaster source). */
@@ -242,7 +257,7 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
   try {
     for (const r of resolved) {
       if (rendered.has(r.iteration)) continue;
-      const sidecar = await renderParts(r, bikarCli, opts.pinch, scratch);
+      const sidecar = r.partFiles ? stagePartsItem(r, scratch) : await renderParts(r, bikarCli, opts.pinch, scratch);
       rendered.set(r.iteration, { item: r, sidecar, dir: join(scratch, r.iteration) });
     }
   } catch (err) {
@@ -419,6 +434,10 @@ async function writeColorPreview(
   for (const r of resolved) {
     if (seen.has(r.iteration)) continue;
     seen.add(r.iteration);
+    if (r.partFiles) {
+      missing.push(`item ${r.entry}: ready-made parts, so bikar has no drawing of it — look at its colors in Studio (\`bambu slice open\`)`);
+      continue;
+    }
     const svg = join(scratch, `${r.iteration}.svg`);
     const args = svgRenderArgs(bikarCli, resolve(bikarDir(), r.sourcePath), r.piece || undefined, r.params, svg);
     const res = await runWithTimeout("node", args, { timeoutMs: 180_000, label: "bikar_render_svg" });
@@ -429,6 +448,10 @@ async function writeColorPreview(
       missing.push(`item ${r.entry}: the drawing does not show region ${m}`);
     }
     svgs.push(svg);
+  }
+  if (svgs.length === 0) {
+    for (const m of missing) console.log(`  ⚠ ${m}`);
+    throw new Error("every item is ready-made parts, so there is no bikar drawing to compose");
   }
   const path = previewPathFor(outPath);
   await composeColorPreview(svgs, path);
