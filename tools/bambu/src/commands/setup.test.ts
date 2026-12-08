@@ -20,7 +20,7 @@ vi.mock("../log.js", async (orig) => ({
 }));
 vi.mock("../backends/applescript.js", () => ({ appInstalled: () => false }));
 
-const { printDiscovered, runDoctor } = await import("./setup.js");
+const { printDiscovered, runCheckEnv, runDoctor } = await import("./setup.js");
 
 describe("a printer config that cannot be read", () => {
   it("is the first failed doctor check, with its cause", async () => {
@@ -71,5 +71,45 @@ describe("the doctor's .mcp.json check", () => {
       process.chdir(cwd);
     }
     expect((await mcpCheck(caller))?.status).toBe("PASS");
+  });
+});
+
+describe("setup mcp and setup printer-pin with a config that cannot be read", () => {
+  for (const verb of ["mcp", "printer-pin"]) {
+    it(`${verb} reports the refusal in one line and exits 1, with no stack trace`, async () => {
+      const { Command } = await import("commander");
+      const { registerSetup } = await import("./setup.js");
+      const program = new Command().exitOverride();
+      registerSetup(program);
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      const before = process.exitCode;
+      try {
+        await expect(program.parseAsync(["node", "bambu", "setup", verb])).resolves.toBeDefined();
+        const out = err.mock.calls.map((c) => String(c[0])).join("\n");
+        expect(out).toBe("could not read the printer config: /repo/.env line 3 is not KEY=encrypted:<ciphertext> (test)");
+        expect(process.exitCode).toBe(1);
+      } finally {
+        err.mockRestore();
+        process.exitCode = before;
+      }
+    });
+  }
+});
+
+describe("setup check-env", () => {
+  it("refuses a file with a line of an unknown shape, naming it, and exits 1", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bambu-check-env-"));
+    try {
+      writeFileSync(join(dir, ".env"), 'A="$(touch pwned)"\n');
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        expect(runCheckEnv(join(dir, ".env"))).toBe(1);
+        expect(String(err.mock.calls[0]?.[0])).toMatch(/line 1 is not KEY=encrypted/);
+      } finally {
+        err.mockRestore();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

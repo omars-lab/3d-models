@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import dotenvx from "@dotenvx/dotenvx";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { bambuRepoRoot, fromDotenv, loadConfig, pubkeyName, singleQuotedSource } from "./config.js";
+import { bambuRepoRoot, checkEnvFile, fromDotenv, loadConfig, pubkeyName, singleQuotedSource } from "./config.js";
 
 // The printer config sat encrypted in the repo .env while every printer command said "Not
 // configured", because bambu read only the environment and .mcp.json (2026-09-26).
@@ -149,6 +149,37 @@ describe("fromDotenv", () => {
       expect(() => singleQuotedSource(`A="encrypted:QUJD"${sep}B=$(touch pwned)\n`, ".env")).toThrow(/line 1 holds/);
     }
     expect(() => singleQuotedSource('A="encrypted:QUJD"\r\nB=\r\n', ".env")).not.toThrow();
+    expect(() => singleQuotedSource('A="encrypted:QUJD"\rB=\n', ".env")).toThrow(/remove it from line 1\. Then check the rest of the file with `tools\/bambu\/bin\/bambu setup check-env/);
+  });
+
+  it("checkEnvFile: reads every value safely, and refuses a $(, a missing key and a value it cannot open", async () => {
+    const dir = await encryptedRepo();
+    expect(checkEnvFile(join(dir, ".env"), {})).toBe(3);
+    const marker = join(dir, "pwned");
+    await plant(dir, "OTHER_SETTING", `x$(touch ${marker})`);
+    expect(() => checkEnvFile(join(dir, ".env"), {})).toThrow(/OTHER_SETTING .*holds \$\(/);
+    expect(existsSync(marker)).toBe(false);
+
+    const nokey = await encryptedRepo();
+    rmSync(join(nokey, ".env.keys"));
+    expect(() => checkEnvFile(join(nokey, ".env"), {})).toThrow(/no private key .*cannot be checked/);
+
+    // A value sealed to someone else's key, under this file's public key line: it cannot be opened,
+    // so it cannot be checked.
+    const mine = await encryptedRepo();
+    const theirs = await encryptedRepo();
+    const line = readFileSync(join(theirs, ".env"), "utf8").split("\n").find((l) => l.startsWith("BAMBU_TOKEN="))!;
+    appendFileSync(join(mine, ".env"), line.replace("BAMBU_TOKEN=", "FOREIGN=") + "\n");
+    expect(() => checkEnvFile(join(mine, ".env"), {})).toThrow(/FOREIGN|could not decrypt/);
+  });
+
+  it("loadConfig answers from the environment before looking for the repo", async () => {
+    const moved = mkdtempSync(join(tmpdir(), "bambu-moved-config-"));
+    copyFileSync(fileURLToPath(new URL("./config.ts", import.meta.url)), join(moved, "config.ts"));
+    symlinkSync(fileURLToPath(new URL("../node_modules", import.meta.url)), join(moved, "node_modules"));
+    const copy = (await import(pathToFileURL(join(moved, "config.ts")).href)) as typeof import("./config.js");
+    expect(() => copy.loadConfig({ env: {} })).toThrow(/was moved/);
+    expect(copy.loadConfig({ env: { PRINTER_HOST: "10.0.0.7" } })).toEqual({ host: "10.0.0.7", source: "env" });
   });
 
   it("refuses an empty encrypted: body by name, not as a key problem", () => {
@@ -184,9 +215,12 @@ describe("fromDotenv", () => {
       } catch (e) {
         msg = (e as Error).message;
       }
-      expect(msg).toMatch(/open \.env in an editor, delete line 1, then set the value again/);
-      // Nothing to run on the file before the line is gone: not dotenvx, and not bambu's doctor.
-      expect(msg).not.toMatch(/re-encrypt with dotenvx|dotenvx (run|get|encrypt)|doctor|safe/);
+      // Delete the line, read the rest through the safe reader, and only then dotenvx set: another
+      // encrypted line could still decrypt to $(, and dotenvx set would run it.
+      expect(msg).toMatch(/open \.env in an editor and delete line 1\. Then check the rest of the file with `tools\/bambu\/bin\/bambu setup check-env \.env`/);
+      expect(msg.indexOf("setup check-env")).toBeLessThan(msg.indexOf("dotenvx set"));
+      expect(msg).toMatch(/Only when it passes, set the value again/);
+      expect(msg).not.toMatch(/re-encrypt with dotenvx|dotenvx (run|get|encrypt)|doctor/);
     }
   });
 

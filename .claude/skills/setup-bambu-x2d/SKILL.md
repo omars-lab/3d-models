@@ -77,9 +77,12 @@ install Bambu Connect: it's the GUI/AppleScript fallback for actions with no hea
    with **dotenvx**: `dotenvx set BAMBU_TOKEN "$(pbpaste)"` writes an encrypted `.env` (commit-safe;
    the private `.env.keys` is gitignored, never committed). `dotenvx set` decrypts every value in
    the file and runs a `$(command)` hidden in any of them, and anyone who can push can plant one.
-   If bambu or the commit check refuses a line of `.env`, open `.env` in an editor, delete that
-   line (it names the line number), then set the value again. Never run dotenvx on the file while
-   the refused line is still in it (docs/issues/dotenvx-command-substitution.md). The CLI reads that `.env` itself,
+   So before any `dotenvx set`, read the file the safe way: `tools/bambu/bin/bambu setup check-env .env`
+   decrypts every value through a single-quoted copy and refuses one holding `$(`. If bambu or the
+   commit check refuses a line of `.env`: open `.env` in an editor and delete that line (it names
+   the line number). Then check the rest of the file with `tools/bambu/bin/bambu setup check-env .env`.
+   Only when it passes, set the value again with `dotenvx set KEY <value> -f .env`
+   (docs/issues/dotenvx-command-substitution.md). The CLI reads that `.env` itself,
    decrypting it with the key in `.env.keys`, so a bare `bin/bambu …` works; no `dotenvx run`
    wrapper is needed (config precedence is env → `.mcp.json` → `.env`). Add the non-secret
    `PRINTER_HOST` / `BAMBU_SERIAL` / `BAMBU_MODEL=x2d` the same way.

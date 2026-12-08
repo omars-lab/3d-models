@@ -136,10 +136,10 @@ Tests: 3 of the config and doctor tests, and 3 of the commit check's cases, fail
 
 ### After the fourth review (2026-12-07)
 
-- **The advice is only: open the file, delete the line, set the value again.** The doctor
-  is no longer called a safe check anywhere: not in the commit check's messages
-  (`fix_hint` and its closing lines), not in bambu's (`fixHint`), not in the setup skill.
-  A grep for the doctor described as safe, or as a step before dotenvx, finds nothing else.
+- **The doctor is no longer called a safe check.** It reads the `.env` only when neither the
+  environment nor `.mcp.json` holds the printer config, so it does not always read it. This
+  round's advice was "open the file, delete the line, set the value again". The fifth review
+  put a read-first step back between the last two, with its own command (below).
 - **`$(` is refused in any key; a backtick or a line break only in the printer's keys.**
   dotenvx 2.30.0 runs `$(…)` and leaves a backtick as it is, quoted or not (checked with
   made-up values). So the any-key check covers exactly what dotenvx would run if the file
@@ -157,6 +157,33 @@ backtick and line break, the malformed `.mcp.json` in bambu and in the doctor, a
 doctor reading the caller's `.mcp.json`), and 2 of the commit check's cases do
 (`# KEY = value`, plain and exported).
 
+### After the fifth review (2026-12-07)
+
+- **Read first, then `dotenvx set`.** Deleting the refused line is not enough: another
+  encrypted line could still decrypt to `$(…)`, and `dotenvx set` would run it.
+  - The advice is now: open the file and delete line N. Then check the rest with
+    `tools/bambu/bin/bambu setup check-env <file>`. Only when it passes, set the value again.
+  - The same wording is used in the commit check (`fix_hint`), in bambu (`fixHint`) and in
+    the setup skill.
+  - `setup check-env` (`checkEnvFile`) always reads the file. It decrypts every value
+    through the single-quoted copy, and refuses a value holding `$(`, a value it cannot
+    open, and a file with no private key.
+- **Every refusal names a fix.** The wrong-public-key and line-break refusals now carry the
+  same hint. Under `--staged`, the hint names the line in the staged copy (`git show :<file>`).
+- **Comments are checked alike.** A comment starting `#/`, indented or not, is checked like
+  any other commented setting, so `#/TOKEN=plaintext` is blocked; dotenvx's banner has no
+  `KEY=` and passes. A commented line is judged by the same rule as an uncommented one,
+  so `#KEY= # note` passes, as `KEY= # note` does.
+- **No stack traces.** `setup mcp` and `setup printer-pin` print a config refusal as one
+  line and exit 1.
+- **`loadConfig` looks at the environment first.** It no longer works out the repo root
+  before that, so settings from the environment work from a moved copy too.
+
+Tests: on c58eac5, 7 of the config and setup tests fail: the advice and its order, the
+line-break hint, `checkEnvFile`, the order in `loadConfig`, `setup mcp`,
+`setup printer-pin` and the new `setup check-env`. 3 of the commit check's new cases
+fail there too: `#/TOKEN=`, an indented `#/`, and `#KEY= # note`.
+
 ## The rule
 
 Never point dotenvx (`run`, `get`, `decrypt`, or the library) at the committed
@@ -171,8 +198,8 @@ this; don't follow them.
   matters less than in a repo that exports every key. Key names are plaintext in the
   committed file, so a review of the diff sees it; nothing here refuses it.
 - `dotenvx set` re-reads every value in the file, so it runs a planted command too
-  (tested on 2.22.0 and 2.38.2). Run the bambu config read before a `dotenvx set` on
-  this `.env`, and stop if it refuses.
+  (tested on 2.22.0 and 2.38.2). Run `tools/bambu/bin/bambu setup check-env .env` before
+  any `dotenvx set` on this `.env`, and stop if it refuses.
 
 The single-quote rule is dotenvx behavior, not a promise. Re-run the tests above
 before moving the 2.30.0 pin.

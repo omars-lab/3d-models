@@ -11,7 +11,8 @@
 import { Command } from "commander";
 import { connect as netConnect } from "node:net";
 import { existsSync } from "node:fs";
-import { loadConfig, mask, mcpJsonPath, readMcpJson, type PrinterConfig } from "../config.js";
+import { bambuRepoRoot, checkEnvFile, loadConfig, mask, mcpJsonPath, readMcpJson, type PrinterConfig } from "../config.js";
+import { join, resolve } from "node:path";
 import { probeStudio } from "../backends/studio-cli.js";
 import { appInstalled } from "../backends/applescript.js";
 import { McpBackend } from "../backends/mcp.js";
@@ -71,6 +72,31 @@ function mcpJsonCheck(root?: string): Check {
 }
 
 /** `root` is for tests: the repo whose .mcp.json is checked (default: bambu's own). */
+/** loadConfig for a command that needs the config: a refusal (a .env line, a key that does not open
+ *  it, a malformed .mcp.json) is printed as one line, with no stack trace, and the command exits 1. */
+function loadConfigOrReport(): PrinterConfig | undefined {
+  try {
+    return loadConfig();
+  } catch (e) {
+    console.error(`could not read the printer config: ${(e as Error).message}`);
+    process.exitCode = 1;
+    return undefined;
+  }
+}
+
+/** `bambu setup check-env [file]`: the read-first step before any `dotenvx set` on a .env. */
+export function runCheckEnv(file: string | undefined): number {
+  const target = resolve(file ?? join(bambuRepoRoot(), ".env"));
+  try {
+    const n = checkEnvFile(target);
+    console.log(`${target}: ${n} value(s) decrypted safely; none holds $(. Safe to run dotenvx set on it.`);
+    return 0;
+  } catch (e) {
+    console.error(`${target}: ${(e as Error).message}`);
+    return 1;
+  }
+}
+
 export async function runDoctor(opts: { probeMcp?: boolean; root?: string }): Promise<Check[]> {
   const checks: Check[] = [];
   // A config that cannot be read (a .env line refused, a key that does not open it) is the first
@@ -278,7 +304,8 @@ export function registerSetup(program: Command): void {
     .command("mcp")
     .description("show the .mcp.json griches entry to add (real file is gitignored — carries the token)")
     .action(() => {
-      const cfg = loadConfig();
+      const cfg = loadConfigOrReport();
+      if (!cfg) return;
       const example = {
         mcpServers: {
           bambu: {
@@ -305,7 +332,8 @@ export function registerSetup(program: Command): void {
     .alias("camera-pin")
     .description("save this printer's certificate as its pin (once; again after a reset)")
     .action(async () => {
-      const cfg = loadConfig();
+      const cfg = loadConfigOrReport();
+      if (!cfg) return;
       if (!cfg.host || !cfg.serial) {
         console.error("Not configured: need PRINTER_HOST and BAMBU_SERIAL. Run `bambu setup doctor`.");
         process.exitCode = 1;
@@ -321,6 +349,13 @@ export function registerSetup(program: Command): void {
         console.error(`printer-pin failed: ${(err as Error).message}`);
         process.exitCode = 1;
       }
+    });
+
+  setup
+    .command("check-env [file]")
+    .description("read a .env the safe way (refuses a value that decrypts to $(); run it before any dotenvx set")
+    .action((file: string | undefined) => {
+      process.exitCode = runCheckEnv(file);
     });
 
   setup

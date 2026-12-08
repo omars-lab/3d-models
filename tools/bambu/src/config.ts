@@ -122,13 +122,25 @@ export function pubkeyName(file: string): string {
 // second line inside the first. Refused anywhere in the file, as the commit check refuses them.
 const LINE_SEPARATOR = /\r(?!\n)|[\u2028\u2029]/;
 
-/** What to do about a refused line. Never "run dotenvx on this file", nor on anything first: dotenvx
- *  set, encrypt, get and run all re-read every value in it and run a $(command) hidden in any of them.
- *  Mirrored by fix_hint in .claude/gates/check_env_encrypted.sh. */
-function fixHint(file: string, line: number): string {
+/** What to do about a refused line. Never "run dotenvx on this file" straight away: dotenvx set,
+ *  encrypt, get and run all re-read every value in it and run a $(command) hidden in any of them, and
+ *  another encrypted line could still decrypt to one. So: delete the line by hand, check what is left
+ *  with bambu's safe reader (`setup check-env`, checkEnvFile), and only then set the value again.
+ *  One wording, mirrored by fix_hint in .claude/gates/check_env_encrypted.sh. */
+export function fixHint(file: string, line: number): string {
+  return `Fix: open ${file} in an editor and delete line ${line}. ` + checkThenSet(file);
+}
+
+/** The same, for a stray line-break character rather than a whole line. */
+export function fixHintChar(file: string, line: number): string {
+  return `Fix: open ${file} in an editor that shows invisible characters and remove it from line ${line}. ` + checkThenSet(file);
+}
+
+function checkThenSet(file: string): string {
   return (
-    `Fix: open ${file} in an editor, delete line ${line}, then set the value again ` +
-    `(\`dotenvx set KEY <value> -f ${file}\`; docs/issues/dotenvx-command-substitution.md).`
+    `Then check the rest of the file with \`tools/bambu/bin/bambu setup check-env ${file}\`, which decrypts ` +
+    `every value safely and refuses one holding $(. Only when it passes, set the value again: ` +
+    `\`dotenvx set KEY <value> -f ${file}\` (docs/issues/dotenvx-command-substitution.md).`
   );
 }
 
@@ -141,8 +153,7 @@ export function singleQuotedSource(src: string, file: string): string {
     if (LINE_SEPARATOR.test(line)) {
       throw new Error(
         `${file} line ${i + 1} holds a bare carriage return, U+2028 or U+2029, which dotenvx reads as a line ` +
-          `break. Not reading it. Fix: remove it, and look at who added line ${i + 1} ` +
-          `(docs/issues/dotenvx-command-substitution.md).`,
+          `break. Not reading it. Look at who added line ${i + 1}. ` + fixHintChar(file, i + 1),
       );
     }
     // Spaces and tabs only, as the commit check trims: String.trim() would also take a form feed.
@@ -189,16 +200,69 @@ const warnedNoKey = new Set<string>();
  *  `DOTENV_PRIVATE_KEY` in the `.env.keys` beside it or in the environment. With no key at all it
  *  says so on stderr and gives nothing; a key that does not open the file, or a dotenvx error, is
  *  thrown with its cause, never passed off as an empty config ("Not configured"). */
+/** Every value of `file`, decrypted from its single-quoted copy (so dotenvx runs nothing), with a
+ *  `$(` in any value refused: the one thing dotenvx runs (2.30.0 runs `$(…)` and leaves a backtick
+ *  as it is), so a later `dotenvx set` or `run` on the file would run it. undefined when there is
+ *  no private key (in `env` or the .env.keys beside the file). */
+function decryptChecked(
+  file: string,
+  env: NodeJS.ProcessEnv,
+): { parsed: Record<string, string>; keyFrom: string } | undefined {
+  const safe = singleQuotedSource(readFileSync(file, "utf8"), file);
+  const keysFile = join(dirname(file), ".env.keys");
+  let privateKey = env.DOTENV_PRIVATE_KEY;
+  let keyFrom = "DOTENV_PRIVATE_KEY";
+  if (!privateKey && existsSync(keysFile)) {
+    privateKey = parseDotenv(readFileSync(keysFile, "utf8"), { processEnv: {} }).DOTENV_PRIVATE_KEY;
+    keyFrom = keysFile;
+  }
+  if (!privateKey) return undefined;
+  let parsed: Record<string, string>;
+  try {
+    parsed = parseDotenv(safe, { processEnv: {}, privateKey });
+  } catch (e) {
+    throw new Error(`dotenvx could not decrypt ${file}: ${(e as Error).message}`, { cause: e });
+  }
+  for (const [key, v] of Object.entries(parsed)) {
+    if (v && v.includes("$(")) {
+      throw new Error(
+        `the decrypted value of ${key} in ${file} holds $(, which dotenvx would run. Refusing it: if it is not ` +
+          `yours, someone planted it; find the commit that changed ${key} (docs/issues/dotenvx-command-substitution.md).`,
+      );
+    }
+  }
+  return { parsed, keyFrom };
+}
+
+/** `bambu setup check-env`: read `file` the safe way before any `dotenvx set` on it. Throws when a
+ *  line has an unknown shape, when there is no private key to decrypt with, when a value does not
+ *  decrypt (so it cannot be checked), or when a value holds `$(`. Returns how many values it checked. */
+export function checkEnvFile(file: string, env: NodeJS.ProcessEnv = process.env): number {
+  if (!existsSync(file)) throw new Error(`${file} not found`);
+  const r = decryptChecked(file, env);
+  if (!r) {
+    throw new Error(
+      `no private key for ${file} (no .env.keys beside it, no DOTENV_PRIVATE_KEY), so its values cannot be ` +
+        `checked. Fix: lpass show --notes dotenvx/3d-models > ${join(dirname(file), ".env.keys")}`,
+    );
+  }
+  const stuck = Object.entries(r.parsed).filter(([k, v]) => !k.startsWith("DOTENV_PUBLIC_KEY") && v.startsWith("encrypted:"));
+  if (stuck.length > 0) {
+    throw new Error(
+      `${stuck.map(([k]) => k).join(", ")} in ${file} did not decrypt with the key in ${r.keyFrom}, so ` +
+        `${stuck.length === 1 ? "it" : "they"} cannot be checked. Fix: use the right key ` +
+        `(lpass show --notes dotenvx/3d-models), or delete those lines by hand and set them again.`,
+    );
+  }
+  return Object.keys(r.parsed).filter((k) => !k.startsWith("DOTENV_PUBLIC_KEY")).length;
+}
+
 export function fromDotenv(root: string, env: NodeJS.ProcessEnv = process.env): Partial<PrinterConfig> {
   const file = join(root, ".env");
   if (!existsSync(file)) return {};
-  const safe = singleQuotedSource(readFileSync(file, "utf8"), file);
-  let privateKey = env.DOTENV_PRIVATE_KEY;
   const keysFile = join(root, ".env.keys");
-  if (!privateKey && existsSync(keysFile)) {
-    privateKey = parseDotenv(readFileSync(keysFile, "utf8"), { processEnv: {} }).DOTENV_PRIVATE_KEY;
-  }
-  if (!privateKey) {
+  const r = decryptChecked(file, env);
+  if (!r) {
     if (!warnedNoKey.has(file)) {
       warnedNoKey.add(file);
       process.stderr.write(
@@ -208,23 +272,7 @@ export function fromDotenv(root: string, env: NodeJS.ProcessEnv = process.env): 
     }
     return {};
   }
-  let parsed: Record<string, string>;
-  try {
-    parsed = parseDotenv(safe, { processEnv: {}, privateKey });
-  } catch (e) {
-    throw new Error(`dotenvx could not decrypt ${file}: ${(e as Error).message}`, { cause: e });
-  }
-  // Any key: a `$(`, the one thing dotenvx runs (2.30.0 runs `$(…)` and leaves a backtick as
-  // it is), so a later `dotenvx set` or `run` on this file would run it. Nothing else in a key bambu
-  // does not use is its business.
-  for (const [key, v] of Object.entries(parsed)) {
-    if (v && v.includes("$(")) {
-      throw new Error(
-        `the decrypted value of ${key} in ${file} holds $(, which dotenvx would run. Refusing it: if it is not ` +
-          `yours, someone planted it; find the commit that changed ${key} (docs/issues/dotenvx-command-substitution.md).`,
-      );
-    }
-  }
+  const parsed = r.parsed;
   const out: Partial<PrinterConfig> = {};
   for (const [field, key] of Object.entries(ENV_KEYS) as [keyof typeof ENV_KEYS, string][]) {
     const v = parsed[key];
@@ -251,10 +299,11 @@ export function fromDotenv(root: string, env: NodeJS.ProcessEnv = process.env): 
 /** Precedence: the environment, then this repo's .mcp.json, then this repo's .env. The caller's
  *  folder plays no part. `root` and `env` are for tests. */
 export function loadConfig(opts: { root?: string; env?: NodeJS.ProcessEnv } = {}): PrinterConfig {
-  const root = opts.root ?? bambuRepoRoot();
   const procEnv = opts.env ?? process.env;
   const env = fromEnv(procEnv);
   if (Object.keys(env).length > 0) return { ...env, source: "env" };
+  // Only now: the environment alone needs no repo, so a moved checkout must not stop it.
+  const root = opts.root ?? bambuRepoRoot();
   const mcp = fromMcpJson(root);
   if (Object.keys(mcp).length > 0) return { ...mcp, source: ".mcp.json" };
   const dot = fromDotenv(root, procEnv);
