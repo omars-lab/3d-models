@@ -113,6 +113,18 @@ could share the bed if both wait at once.
   slice, and smoothing faceted curves. Output: a short list with one tried example, and a backlog
   row for each idea worth doing. Omar, 2026-12-09: "track a task to see how we can use blender for
   other plates, especially the pins on our coasters"; print time is what to optimize for.
+- **Make a `blender-mesh` skill in 3d-models and move the Blender work into it.** No skill here
+  covers Blender yet (checked 2026-12-09: none of the 46 in `.claude/skills/` names it). Steps:
+  1. Create the skill (its SKILL.md under .claude/skills, folder blender-mesh), with a description that triggers on "repair
+     this mesh", "is this STL closed", "Blender", "fix the pins", "smooth this part".
+  2. Move `tools/ldraw/repair.py` into that skill's scripts folder, and point
+     `src/BrickFigures/BrickFigure.scad`'s header and the LDraw design doc at the new path.
+  3. Add the "Scripts — when to use each" table (script, what it does, when, exact command).
+  4. As the row above finds ideas that pay off (pin tips, closed-mesh check before a slice,
+     smoothing), each becomes a script in this skill, not a one-off command.
+  5. Have `print-model` and `bambu` link to it where they slice a mesh from outside bikar.
+  Omar, 2026-12-09: "is there a skill we can create / use in this regards as well in the right
+  repo?"
 
 ## Owner-gated
 
