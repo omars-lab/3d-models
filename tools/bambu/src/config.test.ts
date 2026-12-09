@@ -203,12 +203,29 @@ describe("fromDotenv", () => {
 
   it("words each fix hint as the commit check does (fix_hint, fix_hint_char)", () => {
     const gate = fileURLToPath(new URL("../../../.claude/gates/check_env_encrypted.sh", import.meta.url));
-    // Only the three hint functions, defined from the gate's own text: the gate itself is not run.
-    const script = `eval "$(sed -n '/^fix_hint()/,/^}/p;/^fix_hint_char()/,/^}/p;/^check_then_set()/,/^}/p' "$1")"; ` +
-      `mode=--file; fix_hint "$2" "$3"; fix_hint_char "$2" "$3"`;
-    const out = execFileSync("sh", ["-c", script, "sh", gate, ".env.x", "7"], { encoding: "utf8" }).split("\n");
-    expect(out[0]).toBe(fixHint(".env.x", 7));
-    expect(out[1]).toBe(fixHintChar(".env.x", 7));
+    // Only the hint functions and qpath, defined from the gate's own text: the gate itself is not
+    // run. The path is a real temp folder whose name needs quoting (a space and a quote), so both
+    // must quote it, and the same way.
+    const dir = tempDir("bambu hint's ");
+    try {
+      const file = join(dir, ".env.x");
+      const script = `eval "$(sed -n '/^qpath()/p;/^fix_hint()/,/^}/p;/^fix_hint_char()/,/^}/p;/^check_then_set()/,/^}/p' "$1")"; ` +
+        `mode=--file; fix_hint "$2" "$3"; fix_hint_char "$2" "$3"`;
+      for (const sh of ["sh", "dash"]) {
+        let out: string[];
+        try {
+          out = execFileSync(sh, ["-c", script, sh, gate, file, "7"], { encoding: "utf8" }).split("\n");
+        } catch (e) {
+          if (sh === "dash" && (e as NodeJS.ErrnoException).code === "ENOENT") continue;   // no dash here
+          throw e;
+        }
+        expect(out[0]).toBe(fixHint(file, 7));
+        expect(out[1]).toBe(fixHintChar(file, 7));
+        expect(out[0]).toContain(`open '${dir.replace(/'/g, "'\\''")}/.env.x' in an editor`);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("names where a malformed .mcp.json breaks, never the text around it (it may be a token)", () => {
@@ -388,12 +405,12 @@ describe("fromDotenv", () => {
       }
       // Delete the line, read the rest through the safe reader, and only then dotenvx set: another
       // encrypted line could still decrypt to $(, and dotenvx set would run it.
-      expect(msg).toMatch(/open \.env in an editor and delete line 1\. Then check the rest of the file with `tools\/bambu\/bin\/bambu setup check-env \.env`/);
+      expect(msg).toMatch(/open '\.env' in an editor and delete line 1\. Then check the rest of the file with `tools\/bambu\/bin\/bambu setup check-env '\.env'`/);
       expect(msg.indexOf("setup check-env")).toBeLessThan(msg.indexOf("dotenvx set"));
       expect(msg).toMatch(/Only when it passes, set the value again/);
       expect(msg).not.toMatch(/re-encrypt with dotenvx|dotenvx (run|get|encrypt)|doctor/);
       // The new value is typed at a hidden prompt, never on the command line (shell history).
-      expect(msg).toContain('read -rs v && dotenvx set KEY "$v" -f .env; unset v');
+      expect(msg).toContain('read -rs v && dotenvx set KEY "$v" -f \'.env\'; unset v');
       expect(msg).not.toMatch(/dotenvx set KEY <value>/);
     }
   });

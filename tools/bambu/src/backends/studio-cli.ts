@@ -15,8 +15,9 @@ const CANDIDATES = [
   "/Applications/BambuStudio-beta.app/Contents/MacOS/BambuStudio",
 ];
 
-// Each refusal already said this run: a different one (the .env fixed, another line refused) is
-// said too, the same one only once.
+// Each refusal already said since the config last read cleanly: a different one is said too, the
+// same one only once. A clean read forgets them, so a refusal that comes back after a fix is said
+// again.
 const configRefusalsSaid = new Set<string>();
 
 /** Resolve the BambuStudio binary: SLICER_PATH from config, else the first existing candidate. */
@@ -28,6 +29,7 @@ export function locateStudio(): string | null {
   let slicerPath: string | undefined;
   try {
     slicerPath = loadConfig().slicerPath;
+    configRefusalsSaid.clear();
   } catch (e) {
     const why = (e as Error).message;
     if (!configRefusalsSaid.has(why)) {
