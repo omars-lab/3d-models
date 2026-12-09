@@ -104,6 +104,15 @@ could share the bed if both wait at once.
    sliced clean with `slice coaster`, which now takes ready-made color parts). Sources: `src/BrickFigures/`. Design:
    [brick-figure-design.md](../../design/pieces/brick-figure-design.md). Found by the
    personalbook trophy-case plan, 2026-12-07.
+- **See where Blender can save print time on other plates, starting with coaster pins.** Blender
+  is now installed and runs without a window (`blender -b`); `tools/ldraw/repair.py` already uses
+  it to merge overlapping pieces into one closed solid and fill holes (the brick figure, 2026-12-09).
+  Find what else it can do for our plates, ranked by print time saved (fewer failed prints first,
+  then less support and plastic): pins on split coasters and loose pieces (chamfered or rounded
+  pin tips that go in on the first try, measured fits), checking every mesh is closed before a
+  slice, and smoothing faceted curves. Output: a short list with one tried example, and a backlog
+  row for each idea worth doing. Omar, 2026-12-09: "track a task to see how we can use blender for
+  other plates, especially the pins on our coasters"; print time is what to optimize for.
 
 ## Owner-gated
 
