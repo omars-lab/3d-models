@@ -1,0 +1,49 @@
+# brick-figures-2 — the brick-figure extras, on their own small plate (D-133)
+#
+# Omar picked these for brick-figures-1 (2026-12-09: "2 more caps", "More emblems on shirt").
+# Added there they made 16 pieces and Studio's headless slice moved one to a second bed plate, so
+# they print here instead (Omar, 2026-12-09: "Own small plate"):
+#
+#   CAP-490      the true-size cap (src/BrickFigures/BrickCap.scad) with a 4.90 mm hole.
+#   CAP-500      the same cap with a 5.00 mm hole. With brick-figures-1's 4.95 cap, a cap that
+#                fits exists whichever hole the seat strip picks. They look alike and carry no
+#                mark (dots under the peak broke the slice), so each goes back to its labeled
+#                spot as it comes off the bed: 4.90 on the left, 5.00 on the right.
+#   SHIRT-ROLES  The Maintainer, The Philosopher and The Learner at 2x and 3x, inlaid flush 1.2 mm
+#                in black (ShirtTest.scad set="roles"), so the figure's size is not judged on the
+#                CTO emblem alone. Each emblem's role letter and size are engraved under it.
+#
+# Validate (no hardware; slicing is local):
+#   bambu slice coaster docs/design/plates/brick-figures-2.yaml --dry-run
+
+bed: x2d
+profile:
+  settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/supports-bed-only-0.20.json"
+  filament: "Bambu PLA Basic @BBL X2D 0.4 nozzle"
+
+id_code: BF2
+
+items:
+  - label: CAP-490
+    no_id: "the left-hand cap; it goes to its labeled spot as it comes off the bed"
+    parts:
+      - stl:     src/BrickFigures/brick-cap-4.90.stl
+        sha256:  02668ecc7c22798246f82a865354389b1b5f545b3f95ae0f6c4854cebff0e09b
+        region:  cap
+  - label: CAP-500
+    no_id: "the right-hand cap; it goes to its labeled spot as it comes off the bed"
+    parts:
+      - stl:     src/BrickFigures/brick-cap-5.00.stl
+        sha256:  55977909f350a5e1db9f40a382f0f282bf95d0958283c214adb48e2019811f14
+        region:  cap
+  - label: SHIRT-ROLES
+    no_id: "each emblem's role letter and size are engraved under it, and it is the only two-color piece"
+    parts:
+      - stl:     src/BrickFigures/shirt-roles-base.stl
+        sha256:  236c66573bb19e55400ea86e2b6377c6cffe82253eecf4143fc93ffad53d3261
+        region:  plate
+      - stl:     src/BrickFigures/shirt-roles-inlay.stl
+        sha256:  7fae4e1164274b55e53099ab188b78ededc3f5c53651033f272cf68267426cc4
+        region:  emblem
+        palette: Black
+        hex:     "#000000"
