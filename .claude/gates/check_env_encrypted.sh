@@ -110,6 +110,23 @@ qpath() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 # Every path given to git here is a path, never a pattern: a folder named a*[b] is that folder.
 GIT_LITERAL_PATHSPECS=1; export GIT_LITERAL_PATHSPECS
 
+# filt <text> <grep args…> — the lines of <text> grep selects. grep reads a here-doc, never a pipe,
+# and any exit but 0 (lines) or 1 (none) returns 2: a helper that died must not pass for "no
+# matches". This check must fail closed on a crash. macOS's /bin/dash crashes a forked child now
+# and then (SIGSEGV, about 1 run in 100 here), and an empty file list read as "nothing to check"
+# let a plaintext line through. Callers write `x=$(filt …) || <refuse>`, so a crash of the
+# $(…) itself refuses too.
+filt() {
+  ft=$1; shift
+  fo=$(grep "$@" <<EOF
+$ft
+EOF
+)
+  fr=$?
+  [ "$fr" -le 1 ] || return 2
+  printf '%s' "$fo"
+}
+
 # key_committed <path> — true when the key at <path> is already in history: HEAD has the path,
 # or the bytes git holds for it (its blob) were committed under any path, as a renamed or copied
 # key's were.
@@ -126,7 +143,10 @@ scan() {
   # One path a line, read line by line: a path holding a space or a tab is one path, never split
   # into words. The callers turn git's NUL-separated list into lines (one_a_line) and keep out
   # any path holding a line break: such an env path is refused by name before the scan.
-  printf '%s\n' "$files" | grep -E "$ENV_PATTERN" | grep -vE "$EXEMPT" >"$list" || true
+  envs=$(filt "$files" -E "$ENV_PATTERN") && envs=$(filt "$envs" -vE "$EXEMPT") || {
+    echo "  BLOCK — could not list the files to check (a helper process failed); refusing rather than checking nothing. Fix: run the check again." >&2
+    rm -f "$work" "$list"; return 1; }
+  printf '%s\n' "$envs" >"$list"
   violations=0
 
   while IFS= read -r f <&3 || [ -n "$f" ]; do
@@ -175,13 +195,23 @@ scan() {
       }
     else
       [ -f "$f" ] || continue
-      cat "$f" >"$work"
+      cat "$f" >"$work" || {
+        violations=$((violations + 1))
+        printf '%s\n' "  BLOCK $qf — could not read it (a helper process failed), so it cannot be checked. Fix: run the check again." >&2
+        continue
+      }
     fi
 
     # "$CR." finds a CR inside a line; the last byte catches one ending a file that has
-    # no newline after it.
-    if LC_ALL=C grep -q "$CR." "$work" || LC_ALL=C grep -q "$LS" "$work" || LC_ALL=C grep -q "$PS" "$work" \
-       || [ "$(tail -c 1 "$work")" = "$CR" ]; then
+    # no newline after it. A grep or tail that dies refuses the file (see filt).
+    LC_ALL=C grep -q -e "$CR." -e "$LS" -e "$PS" "$work"; sep=$?
+    last=$(tail -c 1 "$work") || sep=2
+    if [ "$sep" -gt 1 ]; then
+      violations=$((violations + 1))
+      printf '%s\n' "  BLOCK $qf — could not read it (a helper process failed), so it cannot be checked. Fix: run the check again." >&2
+      continue
+    fi
+    if [ "$sep" -eq 0 ] || [ "$last" = "$CR" ]; then
       violations=$((violations + 1))
       # The first line holding one (a CR that ends a file with no newline: the last line).
       cline_no=$(LC_ALL=C grep -n -e "$CR." -e "$LS" -e "$PS" "$work" | head -n 1 | cut -d: -f1)
@@ -212,7 +242,19 @@ scan() {
           # A different character straight after the `#` is not chased: only someone
           # hiding a value on purpose writes one (the global rule "A check catches honest
           # mistakes, not someone set on getting past it", in ~/.claude/CLAUDE.md).
-          ckey=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p')
+          # An empty name means "no setting here, skip the line", so a helper that died must not
+          # pass for one: sed reads a here-doc, not a pipe (a crashed left-hand side would hand it
+          # nothing and exit 0), and a non-zero exit refuses the line. macOS's /bin/dash crashes a
+          # forked child now and then (SIGSEGV); this let a commented plaintext line through.
+          ckey=$(sed -n 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p' <<EOF
+$line
+EOF
+) || {
+            rc=$?
+            violations=$((violations + 1))
+            printf '%s\n' "  BLOCK $qf:$line_no — could not read this comment line (a helper process failed, exit $rc), so it cannot be shown to hold no setting. Fix: run the check again; if it fails again, see who added line $line_no." >&2
+            continue
+          }
           [ -z "$ckey" ] && continue
           cline=$(printf '%s' "$line" | sed 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*//')
           # An old public key is commented out, not deleted, when a file's key changes:
@@ -518,6 +560,25 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   msg_case "a plaintext value that reads EMPTY_CIPHERTEXT is called plaintext" 'A=EMPTY_CIPHERTEXT' \
     'is PLAINTEXT' 'with no ciphertext'
   msg_case "a line that is not KEY=value says which line to delete" 'just some words' 'delete line 1'
+  # A helper that dies (exit 139, as a SIGSEGV) while reading a commented line refuses the line,
+  # never passes it: macOS's /bin/dash crashes a forked child now and then.
+  mkdir -p "$tmp/crash" && printf '#   export TOKEN = "abc123"\n' > "$tmp/crash/.env"
+  ( sed() { case "$*" in *'\2/p'*) return 139 ;; esac; command sed "$@"; }
+    ! scan --file "$tmp/crash/.env" 2>"$tmp/crash.out" ) && grep -q 'could not read this comment line' "$tmp/crash.out"
+  if [ $? -eq 0 ]; then
+    echo "  ok    a helper that dies on a commented line refuses it"
+  else
+    echo "  FAIL  a helper that died on a commented line let it through"; failures=$((failures + 1))
+  fi
+  # The same for the grep that picks the env files out of the list: dying there must not read as
+  # "no env files, nothing to check" (the leak seen under dash).
+  ( grep() { case "$*" in *"$ENV_PATTERN"*) return 139 ;; esac; command grep "$@"; }
+    ! scan --file "$tmp/crash/.env" 2>"$tmp/crash2.out" ) && grep -q 'could not list the files' "$tmp/crash2.out"
+  if [ $? -eq 0 ]; then
+    echo "  ok    a helper that dies while listing the files refuses"
+  else
+    echo "  FAIL  a helper that died while listing the files checked nothing and passed"; failures=$((failures + 1))
+  fi
   ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
     git init -q "$tmp/blob" && cd "$tmp/blob" && ! scan --staged "sub/.env" 2>"$tmp/blob.out" ) \
     && grep -q 'cannot read the staged blob' "$tmp/blob.out" && grep -qF "git add 'sub/.env'" "$tmp/blob.out"
@@ -571,8 +632,11 @@ case "$MODE" in
   # character, a quote or a tab in "C quotes", which ENV_PATTERN does not match.
   # R: a file renamed to .env (git mv). T: a .env symlink turned into a file. Both are new
   # content here.
-  --staged) all=$(git diff --cached --name-only -z --diff-filter=ACMRT | one_a_line) ;;
-  tracked)  all=$(git ls-files -z | one_a_line) ;;
+  # A pipeline's status is its last command's, so a one_a_line that dies refuses (see filt).
+  --staged) all=$(git diff --cached --name-only -z --diff-filter=ACMRT | one_a_line) \
+              || { echo "  BLOCK — could not list the staged files (a helper process failed). Fix: run the check again." >&2; exit 1; } ;;
+  tracked)  all=$(git ls-files -z | one_a_line) \
+              || { echo "  BLOCK — could not list the tracked files (a helper process failed). Fix: run the check again." >&2; exit 1; } ;;
   --file)   files="${2:-}"; [ -n "$files" ] || { echo "usage: $0 --file <path>" >&2; exit 2; } ;;
   *) echo "usage: $0 [--staged | --file <path> | --self-test]" >&2; exit 2 ;;
 esac
@@ -583,8 +647,10 @@ esac
 # path goes to the scan.
 nlpaths=""
 if [ "$MODE" != "--file" ]; then
-  nlpaths=$(printf '%s\n' "$all" | LC_ALL=C grep '[[:cntrl:]]' | grep -E "$ENV_PATTERN" | grep -vE "$EXEMPT" || true)
-  files=$(printf '%s\n' "$all" | LC_ALL=C grep -v '[[:cntrl:]]' || true)
+  { nlpaths=$(LC_ALL=C filt "$all" '[[:cntrl:]]') && nlpaths=$(filt "$nlpaths" -E "$ENV_PATTERN") \
+    && nlpaths=$(filt "$nlpaths" -vE "$EXEMPT") && files=$(LC_ALL=C filt "$all" -v '[[:cntrl:]]'); } || {
+    echo "  BLOCK — could not list the files to check (a helper process failed); refusing rather than checking nothing. Fix: run the check again." >&2
+    exit 1; }
 fi
 if [ -n "$nlpaths" ]; then
   printf '%s\n' "$nlpaths" | while IFS= read -r p; do
