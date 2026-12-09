@@ -8,6 +8,14 @@
 // pick; if the strip picks another, change `seat` and rebuild.
 //
 //   OpenSCAD -o src/BrickFigures/brick-cap.stl src/BrickFigures/BrickCap.scad
+//   OpenSCAD -D seat=4.90 -o src/BrickFigures/brick-cap-4.90.stl src/BrickFigures/BrickCap.scad
+//   OpenSCAD -D seat=5.00 -o src/BrickFigures/brick-cap-5.00.stl src/BrickFigures/BrickCap.scad
+//
+// Omar also picked caps at 4.90 and 5.00 mm (2026-12-09: "2 more caps"), so the one the strip picks
+// already exists. They look alike, so `marks=true` presses 1, 2 or 3 dots (4.90, 4.95, 5.00) into
+// the underside of the peak. Off by default: on the plate, Studio's headless slice reported empty
+// layers in the crown of a dotted cap that sliced clean alone, cause not found
+// (docs/issues/brick-figures-1-second-bed-plate.md, "The extras").
 //   OpenSCAD -D section=true -o /tmp/cap-section.png src/BrickFigures/BrickCap.scad   (a cut through the socket)
 
 seat = 4.95;
@@ -23,6 +31,12 @@ socket_depth = 2.4;       // the library's socket: 6 LDraw units up from the hea
 // is no room to open it. The socket is what grips.
 crown_r = 6.0;            // the crown's outside at the head's top is about 5.94 mm from the axis
 section = false;
+marks = false;
+dots = marks ? round((seat - 4.85) / 0.05) : 0;   // 4.90 -> 1, 4.95 -> 2, 5.00 -> 3
+dot_d = 1.0;
+dot_depth = 0.6;          // the cap is 3.1 mm thick there
+dot_y = 6;                // on the peak's bed face (y 3.9 to 8.9, x within ±4.3 at y 6), in a row from x = -3, off the
+                          // centre line: a dot at x = 0 left Studio slicing empty layers in the crown
 
 // In the socket's frame: z = 0 is the head's top, +z up into the cap.
 module socket_frame() { translate(axis) rotate([tilt, 0, 0]) children(); }
@@ -43,6 +57,8 @@ module cap() {
             }
         }
         socket_frame() translate([0, 0, -0.01]) cylinder(d = seat, h = socket_depth + 0.01, $fn = 96);
+        if (dots > 0) for (i = [0 : dots - 1])
+            translate([-3 + i * 2 * dot_d, dot_y, -0.01]) cylinder(d = dot_d, h = dot_depth + 0.01, $fn = 24);
     }
 }
 

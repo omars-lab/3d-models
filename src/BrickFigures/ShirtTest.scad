@@ -15,13 +15,30 @@
 //
 //   openscad -D 'part="base"'  -o src/BrickFigures/shirt-test-base.stl  src/BrickFigures/ShirtTest.scad
 //   openscad -D 'part="inlay"' -o src/BrickFigures/shirt-test-inlay.stl src/BrickFigures/ShirtTest.scad
+//
+// set = "roles" is the second shirt (Omar's pick, 2026-12-09: "More emblems on shirt"): the three
+// busiest other emblems (The Maintainer, The Philosopher, The Learner, outlined the same way) at
+// 2x and 3x, so the figure's size is not judged on the CTO emblem alone. Labels are the role's
+// first letter and the size.
+//
+//   openscad -D 'set="roles"' -D 'part="base"'  -o src/BrickFigures/shirt-roles-base.stl  src/BrickFigures/ShirtTest.scad
+//   openscad -D 'set="roles"' -D 'part="inlay"' -o src/BrickFigures/shirt-roles-inlay.stl src/BrickFigures/ShirtTest.scad
 
 include <emblems/the-cto.scad>
+include <emblems/the-maintainer.scad>
+include <emblems/the-philosopher.scad>
+include <emblems/the-learner.scad>
 
 part = "base";        // "base" or "inlay"
+set = "cto";          // "cto" or "roles"
 
 unit_1x = 0.3;        // mm per emblem unit at true shirt size (7.2 mm box / 24 units)
-sizes = [1, 2, 3, 4]; // the scales tried
+// One cell per [emblem, scale]; emblem 0 is the CTO's, 1 to 3 the roles set's.
+cells = set == "cto" ? [[0, 1], [0, 2], [0, 3], [0, 4]]
+      : set == "roles" ? [[1, 2], [1, 3], [2, 2], [2, 3], [3, 2], [3, 3]]
+      : assert(false, str("ShirtTest: set must be \"cto\" or \"roles\", got \"", set, "\""));
+sizes = [for (c = cells) c[1]];
+letters = ["", "M ", "P ", "L "];
 plate = 2.4;          // plate thickness
 inlay = 1.2;          // inlay depth, flush with the top (D-126)
 border = 4;           // plate around each emblem
@@ -35,8 +52,12 @@ function x_at(i) = i == 0 ? 0 : x_at(i - 1) + cell(sizes[i - 1]) + gap;
 tallest = cell(sizes[len(sizes) - 1]);
 width = x_at(len(sizes) - 1) + cell(sizes[len(sizes) - 1]);
 
-module emblem(k) {
-    scale([unit_1x * k, unit_1x * k]) polygon(points = cto_emblem_points, paths = cto_emblem_paths);
+module emblem(e, k) {
+    scale([unit_1x * k, unit_1x * k])
+        if (e == 0) polygon(points = cto_emblem_points, paths = cto_emblem_paths);
+        else if (e == 1) polygon(points = maintainer_emblem_points, paths = maintainer_emblem_paths);
+        else if (e == 2) polygon(points = philosopher_emblem_points, paths = philosopher_emblem_paths);
+        else polygon(points = learner_emblem_points, paths = learner_emblem_paths);
 }
 
 module at(i) {
@@ -44,7 +65,7 @@ module at(i) {
     translate([x_at(i) + cell(k) / 2, label_band + tallest / 2, 0]) children();
 }
 
-module emblems_2d() { for (i = [0 : len(sizes) - 1]) at(i) emblem(sizes[i]); }
+module emblems_2d() { for (i = [0 : len(sizes) - 1]) at(i) emblem(cells[i][0], sizes[i]); }
 
 module base() {
     difference() {
@@ -53,7 +74,7 @@ module base() {
         for (i = [0 : len(sizes) - 1])
             translate([x_at(i) + cell(sizes[i]) / 2, label_band / 2, plate - label_depth])
                 linear_extrude(label_depth + 0.01)
-                    text(str(sizes[i], "x"), size = 3.5, halign = "center", valign = "center");
+                    text(str(letters[cells[i][0]], sizes[i], "x"), size = 3.5, halign = "center", valign = "center");
     }
 }
 

@@ -46,3 +46,21 @@ is the better choice anyway: a support from the bed cannot start inside a joint 
 Whether Bambu Studio itself (not the headless copy) keeps one bed plate, and where it puts the
 supports, is checked by loading the plate in Studio. Why any other supports split the headless
 slice is not known.
+
+## The extras (2026-12-09, later)
+
+Omar had picked two more true-size caps (4.90 and 5.00 mm holes) and a second shirt with other
+roles' emblems. Added to the plate (16 objects), with bed-only supports:
+
+| Run | Result |
+|---|---|
+| caps with 1/2/3 dots under the peak to tell them apart | Studio: "empty layer" in the crown of the dotted 4.90 and 5.00 caps (exit 156) |
+| the same dots moved off the centre line | the 5.00 cap still had empty layers |
+| each dotted cap sliced alone (standard preset) | clean |
+| three caps with no dots | no empty layers, but the 3x shirt went to a second bed plate (15 of 16 loaded) |
+
+So, at 16 objects, Studio splits the plate even with bed-only supports. That points at how full
+the bed is rather than the kind of support. The plate stays at iteration 7 (13 objects). The
+building blocks are kept: `ShirtTest.scad set="roles"` (The Maintainer, The Philosopher and The
+Learner at 2x and 3x) and `BrickCap.scad marks=true` (the dots, off by default). Whether the
+extras go on a second, small plate is Omar's call.
