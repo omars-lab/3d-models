@@ -20,8 +20,18 @@
 # change touching a line in the shape dotenvx writes to .env.keys (the gate's KEY_RE; keep the
 # two the same).
 KEY_RE="DOTENV_PRIVATE_KEY[A-Z0-9_]*[ ]*=[ ]*[\"']?[0-9a-f]{64}"
-if ! git diff --cached --name-only -z --diff-filter=ACMRT | tr '\n\0' '\001\n' | grep -qE '(^|/)\.env($|\.)|\.keys$' \
-   && [ -z "$(git diff --cached --name-only --diff-filter=ACMRT -G"$KEY_RE")" ]; then
+# git's own exit status is checked (no `git … | tr`: sh has no pipefail, so a git that failed
+# would read as "nothing staged"). A git failure refuses.
+staged=$(mktemp) || exit 1
+git diff --cached --name-only -z --diff-filter=ACMRT >"$staged" \
+  || { rm -f "$staged"; echo "pre-commit: could not list the staged files (git failed) — refusing" >&2; exit 1; }
+keyed=$(git diff --cached --name-only --diff-filter=ACMRT -G"$KEY_RE") \
+  || { rm -f "$staged"; echo "pre-commit: could not search the staged changes (git failed) — refusing" >&2; exit 1; }
+tr '\n\0' '\001\n' <"$staged" | grep -qE '(^|/)\.env($|\.)|\.keys$'
+named=$?
+rm -f "$staged"
+# grep: 0 an env or key path, 1 none, anything else failed (refuses: the gate runs).
+if [ "$named" -eq 1 ] && [ -z "$keyed" ]; then
   exit 0
 fi
 # Same worktree caveat as 30-docs-gate: `gh-pages` carries `.githooks` and not

@@ -138,15 +138,16 @@ EOF
   printf '%s' "$fo"
 }
 
-# key_committed <path> — true when the key at <path> is already in history: HEAD has the path,
-# or the bytes git holds for it (its blob) were committed under any path in HEAD's history, as a
-# renamed or copied key's were. HEAD's history only, never --all: --all also reads refs/stash,
-# and a key that was only ever stashed was never committed.
+# key_committed <path> — true when the bytes git holds for the key at <path> (its blob) were
+# committed under any path on a branch or a remote branch, as a renamed or copied key's were.
+# The blob, not the path: a new key staged over an old one at the same path is not out yet.
+# Branches and remotes only, never --all, which also reads refs/stash: a key that was only ever
+# stashed was never committed. An empty file holds no key, so its blob never counts.
+EMPTY_BLOB=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 key_committed() {
-  git cat-file -e "HEAD:$1" 2>/dev/null && return 0
   blob=$(git rev-parse -q --verify ":$1" 2>/dev/null) || return 1
-  git rev-parse -q --verify HEAD >/dev/null 2>&1 || return 1
-  [ -n "$(git log HEAD --find-object="$blob" --format=%H -1 2>/dev/null)" ]
+  [ "$blob" != "$EMPTY_BLOB" ] || return 1
+  [ -n "$(git log --branches --remotes --find-object="$blob" --format=%H -1 2>/dev/null)" ]
 }
 
 # scan <mode> <paths> [<key paths>] — <key paths>: files whose content holds a private key line
@@ -552,9 +553,35 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   hook_case "a symlinked .env, without the line advice" \
     "printf 'x\n' > target && ln -s target .env && git add .env target" \
     "a symlinked .env isn't allowed" 'delete line'
-  hook_case "a change to a private key already in HEAD, saying to rotate it" \
+  # The blob, not the path: a new key staged over a committed one is not out yet.
+  hook_case "a new private key staged over a committed one, saying to unstage it" \
     "printf 'K=a\n' > .env.keys && git add .env.keys && git commit -q -m k && printf 'K=b\n' > .env.keys && git add .env.keys" \
+    "unstage it (git rm --cached '.env.keys')" 'rotate'
+  hook_case "the same private key staged again after a commit, saying to rotate it" \
+    "printf 'K=a\n' > .env.keys && git add .env.keys && git commit -q -m k && git rm -q --cached .env.keys && git commit -q -m rm && git add .env.keys" \
     'already committed, so every value it opens is exposed: rotate it' 'unstage'
+  # An empty file holds no key: an empty blob anywhere in history does not make it "committed".
+  hook_case "an empty .env.keys, with an empty file in history, saying to unstage it" \
+    ": > empty.txt && git add empty.txt && git commit -q -m e && : > .env.keys && git add .env.keys" \
+    "unstage it (git rm --cached '.env.keys')" 'rotate'
+  # A git that fails while listing the staged files refuses, in the hook and in the gate: in
+  # `git … | tr` the status was tr's, and the empty list passed. A stand-in git fails on
+  # `diff --cached`.
+  fakegit="$tmp/fakegit"; mkdir -p "$fakegit"
+  printf '#!/bin/sh\ncase "$*" in *"diff --cached"*) exit 128 ;; esac\nexec %s "$@"\n' "$(command -v git)" > "$fakegit/git"
+  chmod +x "$fakegit/git"
+  hook_case "a staged plaintext .env when git fails to list the staged files" \
+    "printf '%s\n' '$plain' > .env && git add .env && PATH=\"$fakegit:\$PATH\" && export PATH" \
+    'could not list the staged files (git failed)'
+  ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+    git init -q "$tmp/gfail" && cd "$tmp/gfail" && printf '%s\n' "$plain" > .env && git add .env \
+      && PATH="$fakegit:$PATH" && export PATH && ! sh "$gate_src" --staged 2>"$tmp/gfail.out" ) \
+    && grep -q 'could not list the staged files (git or a helper process failed)' "$tmp/gfail.out"
+  if [ $? -eq 0 ]; then
+    echo "  ok    the gate refuses when git fails to list the staged files"
+  else
+    echo "  FAIL  the gate passed when git failed to list the staged files"; failures=$((failures + 1))
+  fi
   hook_case "a new private key, saying to add it to .gitignore" \
     "printf 'K=a\n' > .env.keys && git add .env.keys" \
     "unstage it (git rm --cached '.env.keys') and add it to .gitignore" 'rotate'
@@ -631,6 +658,14 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   else
     echo "  FAIL  --file on a missing path passed"; failures=$((failures + 1))
   fi
+  # --file on a file that is not an env file says so and exits 2: it would pass having read nothing.
+  mkdir -p "$tmp/notenv" && printf 'TOKEN=made-up-secret-3\n' > "$tmp/notenv/notes.txt"
+  sh "$gate_src" --file "$tmp/notenv/notes.txt" >/dev/null 2>"$tmp/notenv.out"
+  if [ $? -eq 2 ] && grep -q 'is not an env file' "$tmp/notenv.out"; then
+    echo "  ok    --file on a file that is not an env file says so"
+  else
+    echo "  FAIL  --file on a file that is not an env file passed"; failures=$((failures + 1))
+  fi
   msg_case "a plaintext value that reads EMPTY_CIPHERTEXT is called plaintext" 'A=EMPTY_CIPHERTEXT' \
     'is PLAINTEXT' 'with no ciphertext'
   msg_case "a line that is not KEY=value says which line to delete" 'just some words' 'delete line 1'
@@ -699,6 +734,22 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
 SOH=$(printf '\001')
 one_a_line() { tr '\n\0' '\001\n'; }
 
+# gitz <highest ok status> <git args…> — git's -z list as one path a line (one_a_line). git
+# writes to a file first and its own exit status is checked: in `git … | tr` the status is tr's,
+# and sh has no pipefail, so a git that failed would read as an empty list. Any status above the
+# one given (0, or 1 for git grep's "no match") returns 2.
+gitz() {
+  gmax=$1; shift
+  gz=$(mktemp) || return 2
+  git "$@" >"$gz"
+  gr=$?
+  if [ "$gr" -gt "$gmax" ]; then rm -f "$gz"; return 2; fi
+  one_a_line <"$gz"
+  gr=$?
+  rm -f "$gz"
+  return "$gr"
+}
+
 all=""
 keyfiles=""
 disk=""
@@ -715,20 +766,27 @@ case "$MODE" in
   # character, a quote or a tab in "C quotes", which ENV_PATTERN does not match.
   # R: a file renamed to .env (git mv). T: a .env symlink turned into a file. Both are new
   # content here.
-  # A pipeline's status is its last command's, so a one_a_line that dies refuses (see filt).
+  # git or a helper that fails refuses (gitz).
   # A private key under any name: a staged file whose change holds a key line (-G), kept when the
   # staged copy still holds one (a removed key line is fine); in tracked mode, any tracked file.
-  --staged) all=$(git diff --cached --name-only -z --diff-filter=ACMRT | one_a_line) \
-              && keyfiles=$(git diff --cached --name-only -z --diff-filter=ACMRT -G"$KEY_RE" | one_a_line) \
-              || { echo "  BLOCK — could not list the staged files (a helper process failed). Fix: run the check again." >&2; exit 1; } ;;
+  --staged) all=$(gitz 0 diff --cached --name-only -z --diff-filter=ACMRT) \
+              && keyfiles=$(gitz 0 diff --cached --name-only -z --diff-filter=ACMRT -G"$KEY_RE") \
+              || { echo "  BLOCK — could not list the staged files (git or a helper process failed). Fix: run the check again." >&2; exit 1; } ;;
   # Tracked mode also reads env files on disk that git would take next: changed and not staged,
   # or new and not ignored. The commit hook reads only what is staged; this is the one look at them.
-  tracked)  all=$(git ls-files -z | one_a_line) \
-              && disk=$( { git diff --name-only -z --diff-filter=d && git ls-files -z -o --exclude-standard; } | one_a_line) \
-              || { echo "  BLOCK — could not list the tracked files (a helper process failed). Fix: run the check again." >&2; exit 1; } ;;
+  tracked)  all=$(gitz 0 ls-files -z) \
+              && changed=$(gitz 0 diff --name-only -z --diff-filter=d) \
+              && untracked=$(gitz 0 ls-files -z -o --exclude-standard) \
+              || { echo "  BLOCK — could not list the tracked files (git or a helper process failed). Fix: run the check again." >&2; exit 1; }
+            disk="$changed
+$untracked" ;;
+  # One file, which must be there and must be an env file (or a .keys file): any other path would
+  # pass having checked nothing.
   --file)   files="${2:-}"; [ -n "$files" ] || { echo "usage: $0 --file <path>" >&2; exit 2; }
             [ -f "$files" ] || [ -L "$files" ] \
-              || { printf '%s\n' "  BLOCK $(qpath "$files") — no such file, so it cannot be checked. Fix: check the path." >&2; exit 1; } ;;
+              || { printf '%s\n' "  BLOCK $(qpath "$files") — no such file, so it cannot be checked. Fix: check the path." >&2; exit 1; }
+            printf '%s\n' "$files" | grep -Eq -e "$ENV_PATTERN" -e "$KEYS_PATTERN" \
+              || { printf '%s\n' "check_env_encrypted: $(qpath "$files") is not an env file (.env, .env.<name> or a .keys file), so this check has nothing to read in it." >&2; exit 2; } ;;
   *) echo "usage: $0 [--staged | --file <path> | --self-test]" >&2; exit 2 ;;
 esac
 
@@ -758,17 +816,25 @@ case "$MODE" in
     kept=""
     while IFS= read -r k; do
       [ -n "$k" ] || continue
-      # Kept unless grep says "no key line" (1): a grep that died keeps it, so it is refused.
-      git show ":$k" 2>/dev/null | grep -Eq "$KEY_RE"
-      [ $? -eq 1 ] || kept="$kept$k
+      # Kept unless grep says "no key line" (1) about a copy git did give: a git show or a grep
+      # that failed keeps it, so it is refused.
+      if kb=$(git show ":$k" 2>/dev/null); then
+        grep -Eq "$KEY_RE" <<KB
+$kb
+KB
+        [ $? -eq 1 ] || kept="$kept$k
 "
+      else
+        kept="$kept$k
+"
+      fi
     done <<EOF
 $keyfiles
 EOF
     keyfiles=$kept ;;
   tracked)
-    keyfiles=$(git grep --cached -lzIE "$KEY_RE" | one_a_line); [ $? -le 1 ] \
-      || { echo "  BLOCK — could not search the tracked files for a private key (a helper process failed). Fix: run the check again." >&2; exit 1; } ;;
+    keyfiles=$(gitz 1 grep --cached -lzIE "$KEY_RE") \
+      || { echo "  BLOCK — could not search the tracked files for a private key (git or a helper process failed). Fix: run the check again." >&2; exit 1; } ;;
 esac
 if [ -n "$keyfiles" ]; then
   keyfiles=$(LC_ALL=C filt "$keyfiles" -v '[[:cntrl:]]') \
