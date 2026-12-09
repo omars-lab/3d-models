@@ -77,11 +77,11 @@ pubkey_name() {
 fix_hint() {
   if [ "$mode" = "--staged" ]; then
     # The line number only, never a command that prints the line: it may be a secret.
-    printf '%s\n' "Fix: open $(qpath "$1") in an editor and delete the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
+    printf '%s\n' "Fix: open $(qpath "$1") (a path from the repo's top folder) in an editor and delete the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
   elif [ "$mode" = tracked ]; then
     # Tracked mode reads the copy git holds (staged or committed), so an edit on disk alone
     # does not clear it.
-    printf '%s\n' "Fix: open $(qpath "$1") in an editor and delete the line that is line $2 in the copy git holds (staged or committed; the file on disk may differ), then stage it again (git add $(qpath "$1")). $(check_then_set "$1")"
+    printf '%s\n' "Fix: open $(qpath "$1") (a path from the repo's top folder) in an editor and delete the line that is line $2 in the copy git holds (staged or committed; the file on disk may differ), then stage it again (${CDTOP:-}git add $(qpath "$1")). $(check_then_set "$1")"
   else
     printf '%s\n' "Fix: open $(qpath "$1") in an editor and delete line $2. $(check_then_set "$1")"
   fi
@@ -93,16 +93,20 @@ fix_hint() {
 # config.test.ts renders both functions and holds them to bambu's words.
 fix_hint_char() {
   if [ "$mode" = "--staged" ]; then
-    printf '%s\n' "Fix: open $(qpath "$1") in an editor that shows invisible characters and remove the stray character from the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
+    printf '%s\n' "Fix: open $(qpath "$1") (a path from the repo's top folder) in an editor that shows invisible characters and remove the stray character from the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
   elif [ "$mode" = tracked ]; then
-    printf '%s\n' "Fix: open $(qpath "$1") in an editor that shows invisible characters and remove the stray character from the line that is line $2 in the copy git holds (staged or committed; the file on disk may differ), then stage it again (git add $(qpath "$1")). $(check_then_set "$1")"
+    printf '%s\n' "Fix: open $(qpath "$1") (a path from the repo's top folder) in an editor that shows invisible characters and remove the stray character from the line that is line $2 in the copy git holds (staged or committed; the file on disk may differ), then stage it again (${CDTOP:-}git add $(qpath "$1")). $(check_then_set "$1")"
   else
     printf '%s\n' "Fix: open $(qpath "$1") in an editor that shows invisible characters and remove the stray character from line $2. $(check_then_set "$1")"
   fi
 }
 
+# CDTOP: in git's modes, the start of every printed command, `cd "$(git rev-parse
+# --show-toplevel)" && `, set once below: git's paths are from the top folder, and the check may
+# have been run from a subfolder. Held in single quotes, so it is printed, never run. Empty for
+# --file, whose path is the caller's own.
 check_then_set() {
-  printf '%s\n' "Then check the rest of the file with \`tools/bambu/bin/bambu setup check-env $(qpath "$1")\`, which decrypts every value safely and refuses one holding \$(. Only when it passes, set the value again, typed at a hidden prompt rather than on the command line: \`read -rs v && dotenvx set KEY \"\$v\" -f $(qpath "$1"); unset v\`. That keeps it out of your shell history; dotenvx set takes no value on stdin, so it is in dotenvx's arguments while it runs (docs/issues/dotenvx-command-substitution.md)."
+  printf '%s\n' "Then check the rest of the file with \`${CDTOP:-}tools/bambu/bin/bambu setup check-env $(qpath "$1")\`, which decrypts every value safely and refuses one holding \$(. Only when it passes, set the value again, typed at a hidden prompt rather than on the command line: \`${CDTOP:-}read -rs v && dotenvx set KEY \"\$v\" -f $(qpath "$1"); unset v\`. That keeps it out of your shell history; dotenvx set takes no value on stdin, so it is in dotenvx's arguments while it runs (docs/issues/dotenvx-command-substitution.md)."
 }
 
 # A bare carriage return, U+2028 or U+2029 is a line break to dotenvx (JavaScript) but not
@@ -139,15 +143,22 @@ EOF
 }
 
 # key_committed <path> — true when the bytes git holds for the key at <path> (its blob) were
-# committed under any path on a branch or a remote branch, as a renamed or copied key's were.
-# The blob, not the path: a new key staged over an old one at the same path is not out yet.
-# Branches and remotes only, never --all, which also reads refs/stash: a key that was only ever
-# stashed was never committed. An empty file holds no key, so its blob never counts.
+# committed under any path in HEAD's history (a detached HEAD included), on a branch, a remote
+# branch or a tag, as a renamed or copied key's were. The blob, not the path: a new key staged
+# over an old one at the same path is not out yet. Never --all, which also reads refs/stash: a
+# key that was only ever stashed was never committed. An empty file holds no key, so its blob
+# never counts.
 EMPTY_BLOB=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 key_committed() {
   blob=$(git rev-parse -q --verify ":$1" 2>/dev/null) || return 1
   [ "$blob" != "$EMPTY_BLOB" ] || return 1
-  [ -n "$(git log --branches --remotes --find-object="$blob" --format=%H -1 2>/dev/null)" ]
+  # HEAD only when there is one: on an unborn branch `git log HEAD` fails and finds nothing.
+  if git rev-parse -q --verify HEAD >/dev/null 2>&1; then
+    found=$(git log HEAD --branches --remotes --tags --find-object="$blob" --format=%H -1 2>/dev/null)
+  else
+    found=$(git log --branches --remotes --tags --find-object="$blob" --format=%H -1 2>/dev/null)
+  fi
+  [ -n "$found" ]
 }
 
 # scan <mode> <paths> [<key paths>] — <key paths>: files whose content holds a private key line
@@ -189,11 +200,11 @@ $f
           # is only staged is not out yet: unstage it.
           --staged|tracked)
             if key_committed "$f"; then
-              keyfix="It is already committed, so every value it opens is exposed: rotate it (a new keypair, every value set again), then git rm --cached $qf and add it to .gitignore."
+              keyfix="It is already committed, so every value it opens is exposed: rotate it (a new keypair, every value set again), then ${CDTOP:-}git rm --cached $qf and add it to .gitignore."
             elif [ "$mode" = tracked ]; then
-              keyfix="It is staged but not committed yet: unstage it (git rm --cached $qf) and add it to .gitignore."
+              keyfix="It is staged but not committed yet: unstage it (${CDTOP:-}git rm --cached $qf) and add it to .gitignore."
             else
-              keyfix="Fix: unstage it (git rm --cached $qf) and add it to .gitignore."
+              keyfix="Fix: unstage it (${CDTOP:-}git rm --cached $qf) and add it to .gitignore."
             fi ;;
           *) keyfix="Keep it out of git: add it to .gitignore." ;;
         esac
@@ -219,9 +230,9 @@ $f
       git show ":$f" >"$work" 2>/dev/null || {
         violations=$((violations + 1))
         if [ "$mode" = tracked ]; then
-          printf '%s\n' "  BLOCK $qf — cannot read the copy git holds for it (staged or committed), so it cannot be checked. Fix: stage it again (git add $qf), or run git fsck if that fails." >&2
+          printf '%s\n' "  BLOCK $qf — cannot read the copy git holds for it (staged or committed), so it cannot be checked. Fix: stage it again (${CDTOP:-}git add $qf), or run git fsck if that fails." >&2
         else
-          printf '%s\n' "  BLOCK $qf — cannot read the staged blob, so it cannot be checked. Fix: stage it again (git add $qf) and commit again." >&2
+          printf '%s\n' "  BLOCK $qf — cannot read the staged blob, so it cannot be checked. Fix: stage it again (${CDTOP:-}git add $qf) and commit again." >&2
         fi
         continue
       }
@@ -504,6 +515,9 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
     fi
   }
   plain='TOKEN=made-up-secret-2'
+  # Every command git's modes print starts here, printed as written (never run).
+  # shellcheck disable=SC2016
+  cdtop='cd "$(git rev-parse --show-toplevel)" && '
   hook_case "a plaintext file renamed to .env (git mv)" \
     "printf '%s\n' '$plain' > notes.txt && git add notes.txt && git commit -q -m n && git mv notes.txt .env && git diff --cached --name-status | grep -q '^R'"
   hook_case "a .env symlink turned into a plaintext file" \
@@ -556,14 +570,43 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   # The blob, not the path: a new key staged over a committed one is not out yet.
   hook_case "a new private key staged over a committed one, saying to unstage it" \
     "printf 'K=a\n' > .env.keys && git add .env.keys && git commit -q -m k && printf 'K=b\n' > .env.keys && git add .env.keys" \
-    "unstage it (git rm --cached '.env.keys')" 'rotate'
+    "unstage it (${cdtop}git rm --cached '.env.keys')" 'rotate'
   hook_case "the same private key staged again after a commit, saying to rotate it" \
     "printf 'K=a\n' > .env.keys && git add .env.keys && git commit -q -m k && git rm -q --cached .env.keys && git commit -q -m rm && git add .env.keys" \
     'already committed, so every value it opens is exposed: rotate it' 'unstage'
+  # History is HEAD's (a detached HEAD included), every branch, remote branch and tag.
+  hook_case "a private key committed only on a detached HEAD, saying to rotate it" \
+    "printf 'K=a\n' > .env.keys && git checkout -q --detach && git add .env.keys && git commit -q -m k && git rm -q --cached .env.keys && git commit -q -m rm && git add .env.keys" \
+    'already committed, so every value it opens is exposed: rotate it' 'unstage'
+  hook_case "a private key committed only under a tag, saying to rotate it" \
+    "printf 'K=a\n' > .env.keys && git add .env.keys && git commit -q -m k && git tag t && git reset -q --hard HEAD~1 && printf 'K=a\n' > .env.keys && git add .env.keys && ! git branch --contains t | grep -q ." \
+    'already committed, so every value it opens is exposed: rotate it' 'unstage'
+  # From a subfolder, every printed command starts with the cd to the top folder, printed as
+  # written: the advice is exact, and running it from the subfolder works.
+  HC_SUBDIR=sub
+  hook_case "a staged private key from a subfolder, printing the cd to the top folder" \
+    "mkdir -p sub && printf 'x\n' > sub/f && printf 'K=a\n' > .env.keys && git add sub .env.keys" \
+    "unstage it (${cdtop}git rm --cached '.env.keys') and add it to .gitignore"
+  HC_TRACKED=1
+  hook_case "a committed plaintext .env from a subfolder, printing exact commands (tracked mode)" \
+    "mkdir -p sub && printf 'x\n' > sub/f && printf '%s\n' '$plain' > .env && git add sub .env && git commit -q -m e" \
+    "check the rest of the file with \`${cdtop}tools/bambu/bin/bambu setup check-env '.env'\`"
+  HC_TRACKED=""
+  HC_SUBDIR=""
+  ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+    git init -q "$tmp/cdrun" && cd "$tmp/cdrun" && mkdir -p sub && printf 'K=a\n' > .env.keys && git add .env.keys \
+      && cd sub && ! sh "$gate_src" --staged 2>"$tmp/cdrun.out" \
+      && cmd=$(sed -n "s/.*unstage it (\(cd .*\)) and add it.*/\1/p" "$tmp/cdrun.out") && [ -n "$cmd" ] \
+      && eval "$cmd" >/dev/null && [ -z "$(git diff --cached --name-only)" ] )
+  if [ $? -eq 0 ]; then
+    echo "  ok    the printed git rm --cached, run as printed from a subfolder, unstages the key"
+  else
+    echo "  FAIL  the printed command did not work from a subfolder: $(grep BLOCK "$tmp/cdrun.out" | head -1)"; failures=$((failures + 1))
+  fi
   # An empty file holds no key: an empty blob anywhere in history does not make it "committed".
   hook_case "an empty .env.keys, with an empty file in history, saying to unstage it" \
     ": > empty.txt && git add empty.txt && git commit -q -m e && : > .env.keys && git add .env.keys" \
-    "unstage it (git rm --cached '.env.keys')" 'rotate'
+    "unstage it (${cdtop}git rm --cached '.env.keys')" 'rotate'
   # A git that fails while listing the staged files refuses, in the hook and in the gate: in
   # `git … | tr` the status was tr's, and the empty list passed. A stand-in git fails on
   # `diff --cached`.
@@ -584,7 +627,7 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   fi
   hook_case "a new private key, saying to add it to .gitignore" \
     "printf 'K=a\n' > .env.keys && git add .env.keys" \
-    "unstage it (git rm --cached '.env.keys') and add it to .gitignore" 'rotate'
+    "unstage it (${cdtop}git rm --cached '.env.keys') and add it to .gitignore" 'rotate'
   hook_case "a committed private key renamed (git mv), saying to rotate it" \
     "printf 'K=a\n' > .env.keys && git add .env.keys && git commit -q -m k && mkdir -p k && git mv .env.keys k/.env.keys" \
     'already committed, so every value it opens is exposed: rotate it' 'unstage'
@@ -594,7 +637,7 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   # Only real history counts as committed: a key that was only ever stashed (refs/stash) was not.
   hook_case "a private key once stashed, saying to unstage it, not to rotate it" \
     "printf 'K=a\n' > .env.keys && git add .env.keys && git stash -q && printf 'K=a\n' > .env.keys && git add .env.keys && git rev-parse -q --verify refs/stash >/dev/null" \
-    "unstage it (git rm --cached '.env.keys')" 'rotate'
+    "unstage it (${cdtop}git rm --cached '.env.keys')" 'rotate'
   # The private key under another name: any .keys path, or a key line in any staged file. The key
   # is built at run time, so this file never holds the shape it looks for.
   hook_case "a private key renamed to some.keys" \
@@ -614,7 +657,7 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
     "printf '%s\n' '$plain' > .env && git add .env && git commit -q -m e && rm .env"
   hook_case "a committed plaintext .env with ciphertext on disk, saying to stage the fix (tracked mode)" \
     "printf '%s\n' '$plain' > .env && git add .env && git commit -q -m e && printf 'TOKEN=encrypted:QUJD\n' > .env" \
-    "delete the line that is line 1 in the copy git holds (staged or committed; the file on disk may differ), then stage it again (git add '.env')"
+    "delete the line that is line 1 in the copy git holds (staged or committed; the file on disk may differ), then stage it again (${cdtop}git add '.env')"
   # The files on disk git would take next: changed and not staged, or new and not ignored.
   hook_case "an unstaged plaintext edit of a committed .env (tracked mode)" \
     "printf 'TOKEN=encrypted:QUJD\n' > .env && git add .env && git commit -q -m e && printf '%s\n' '$plain' > .env" \
@@ -630,7 +673,7 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   HC_SUBDIR=""
   hook_case "a private key only staged, saying to unstage it (tracked mode)" \
     "printf 'K=a\n' > .env.keys && git add .env.keys" \
-    "unstage it (git rm --cached '.env.keys')" 'rotate'
+    "unstage it (${cdtop}git rm --cached '.env.keys')" 'rotate'
   hook_case "a committed private key, saying to rotate it (tracked mode)" \
     "printf 'K=a\n' > .env.keys && git add .env.keys && git commit -q -m k" \
     'already committed, so every value it opens is exposed: rotate it' 'unstage'
@@ -758,7 +801,10 @@ disk=""
 case "$MODE" in
   --staged|tracked)
     top=$(git rev-parse --show-toplevel) && cd "$top" \
-      || { echo "  BLOCK — could not find this repo's top folder. Fix: run the check inside the repo." >&2; exit 1; } ;;
+      || { echo "  BLOCK — could not find this repo's top folder. Fix: run the check inside the repo." >&2; exit 1; }
+    # Single quotes: printed as written, never run here (see check_then_set).
+    # shellcheck disable=SC2016
+    CDTOP='cd "$(git rev-parse --show-toplevel)" && ' ;;
 esac
 case "$MODE" in
   --self-test) self_test; exit $? ;;

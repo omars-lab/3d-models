@@ -85,11 +85,14 @@ The round-by-round history is in the commits and PRs (#1070, #1072). What holds 
   whatever folder it is run in, and reads the staged or committed bytes. An env path holding a
   line break or another control character, and a symlinked `.env`, are refused by name. A
   private key is refused under a `.env` name, any `.keys` name, or any name when a file holds a
-  line in the shape dotenvx writes to `.env.keys`. One whose bytes were committed on a branch or
-  a remote branch, under any path, gets "rotate it"; a new key staged over an old one, one only
+  line in the shape dotenvx writes to `.env.keys`. One whose bytes were committed in HEAD's
+  history (a detached HEAD included), on a branch, a remote branch or a tag, under any path, gets
+  "rotate it"; a new key staged over an old one, one only
   ever stashed, or an empty file gets "unstage it". `make validate-env` also reads env files on
   disk that are changed and not staged, or new and not ignored. `--file` on a missing path
-  refuses, and on a file that is not an env file says so. git's own exit status is checked
+  refuses, and on a file that is not an env file says so. In git's modes every printed command
+  starts with `cd "$(git rev-parse --show-toplevel)" &&` and names paths from the top folder, so
+  it works as printed from any subfolder. git's own exit status is checked
   wherever it lists files, so a git that fails refuses rather than reading as an empty list.
 - **It fails closed when a helper dies.** macOS's `/bin/dash` crashes a forked child now and
   then; a list or a name a crashed helper left empty is refused, never read as "nothing here"
