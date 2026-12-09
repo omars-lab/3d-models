@@ -100,12 +100,27 @@ describe("setup mcp and setup printer-pin with a config that cannot be read", ()
 });
 
 describe("setup check-env", () => {
+  it("fails loud on a file the user named that is not there", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bambu-check-env-"));
+    try {
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        expect(runCheckEnv(join(dir, "typo.env"))).toBe(1);
+        expect(String(err.mock.calls[0]?.[0])).toMatch(/typo\.env: not found/);
+      } finally {
+        err.mockRestore();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("passes on a fresh machine with no .env yet, saying so", () => {
     const dir = mkdtempSync(join(tmpdir(), "bambu-check-env-"));
     try {
       const out = vi.spyOn(console, "log").mockImplementation(() => {});
       try {
-        expect(runCheckEnv(join(dir, ".env"))).toBe(0);
+        expect(runCheckEnv(undefined, dir)).toBe(0);
         expect(String(out.mock.calls[0]?.[0])).toMatch(/not there yet/);
       } finally {
         out.mockRestore();

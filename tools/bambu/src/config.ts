@@ -103,16 +103,6 @@ export function readMcpJson(root: string = bambuRepoRoot()): McpJson | undefined
             `not an object. Fix: correct it or delete it, comparing with .mcp.json.example.`,
         );
       }
-      // Each setting a string, as an environment variable is: a number or a null here would
-      // reach the printer config as something that is not text. Named by key, never by value.
-      for (const [key, v] of Object.entries((env ?? {}) as Record<string, unknown>)) {
-        if (typeof v !== "string") {
-          throw new Error(
-            `${file}: the server "${name}" sets ${key} to ${kind(v)}, not a string. Fix: put the value in ` +
-              `double quotes, comparing with .mcp.json.example.`,
-          );
-        }
-      }
     }
   }
   return json as McpJson;
@@ -128,6 +118,23 @@ function fromMcpJson(root: string): Partial<PrinterConfig> {
   const servers = json.mcpServers ?? {};
   // Prefer a server literally named "bambu"; otherwise the first one carrying PRINTER_HOST.
   const entry = servers["bambu"] ?? Object.values(servers).find((s) => s.env && ENV_KEYS.host in s.env);
+  const name = Object.keys(servers).find((n) => servers[n] === entry);
+  // Each setting bambu reads from its own entry is a string, as an environment variable is: a
+  // number or a null here would reach the printer config as something that is not text. Other
+  // servers' settings are theirs. Named by key, never by value.
+  for (const key of Object.values(ENV_KEYS)) {
+    const v: unknown = entry?.env?.[key];
+    if (v === undefined || typeof v === "string") continue;
+    const noun = v === null ? "null" : Array.isArray(v) ? "array" : typeof v;
+    const kind = noun === "array" || noun === "object" ? `an ${noun}` : noun;
+    const fix =
+      v === null
+        ? `give it a value in double quotes, or delete the ${key} line`
+        : typeof v === "object"
+          ? `replace the ${noun} with a single value in double quotes`
+          : `put the value in double quotes`;
+    throw new Error(`${mcpJsonPath(root)}: the server "${name}" sets ${key} to ${kind}, not a string. Fix: ${fix}.`);
+  }
   const out: Partial<PrinterConfig> = {};
   for (const [field, key] of Object.entries(ENV_KEYS) as [keyof typeof ENV_KEYS, string][]) {
     if (entry?.env?.[key]) (out as Record<string, string>)[field] = entry.env[key]!;

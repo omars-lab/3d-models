@@ -258,25 +258,20 @@ Tests: on 8d7f3d1, the `.mcp.json` token test and the staged stray-character che
 
 ### Follow-ups after #1070 merged (2026-12-08)
 
-- **[security] A file renamed to `.env` is checked.** The commit hook and the gate listed
-  staged files with `--diff-filter=ACM`. A `git mv` of a plaintext file to `.env` is staged as
-  a rename (R), so nothing read it, and the commit went through. Both now use `ACMR`. A
-  self-test runs the hook itself in a scratch repo on exactly that rename. On master the hook
-  exited 0 there.
-- **`.mcp.json` env values must be strings.** A number or a `null` is refused, naming the
-  server and the key, never the value.
-- **Each BLOCK carries its own fix.** The closing text no longer says "delete that line" for
-  everything: a private key file says to unstage it, a staged copy that cannot be read says
-  to stage it again, and a line that is not KEY=value gets the usual line hint.
-- **A plaintext value that reads `EMPTY_CIPHERTEXT` is called plaintext.** The gate used
-  that word as a marker inside the value itself; it now uses a separate flag.
-- **`bambu setup check-env` passes on a fresh machine with no `.env` yet**, and says so.
-- **A config refusal is said once per run** when bambu looks for the slicer, not once per
-  look.
-- **The stray-character message is the same in both places**, apart from the reader's
-  "Not reading it." The earlier test compared only the fix hints, which already matched. The
-  words before them did not: the gate said "Look at who added it", bambu "Look at who added
-  line N". A new test compares the whole message.
+- **[security] The commit check saw only some staged `.env` files.** It listed them with
+  `--diff-filter=ACM`, without `-z`. So it missed a plaintext file renamed to `.env` (R), a
+  `.env` symlink turned into a file (T), and any path git prints in quotes (a non-ASCII
+  character, a quote or a tab). A path with a space was split into words. The hook and the
+  gate now read `-z --diff-filter=ACMRT`, one path a line. A self-test runs the real hook on
+  each case in a scratch repo; on master each got through.
+- **Each refusal says how to fix itself.** The closing text no longer says "delete that line"
+  for everything. A committed private key says to rotate it.
+- **Smaller fixes:**
+  - bambu's own `.mcp.json` settings must be strings;
+  - `check-env` passes when there is no `.env` yet, but fails on a named file that is missing;
+  - a plaintext value reading `EMPTY_CIPHERTEXT` is called plaintext;
+  - the slicer's config refusal prints once;
+  - the stray-character message reads the same in the gate and in bambu, checked whole.
 
 ## The rule
 

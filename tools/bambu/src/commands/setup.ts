@@ -83,9 +83,15 @@ function loadConfigOrReport(): PrinterConfig | undefined {
   }
 }
 
-/** `bambu setup check-env [file]`: the read-first step before any `dotenvx set` on a .env. */
-export function runCheckEnv(file: string | undefined): number {
-  const target = resolve(file ?? join(bambuRepoRoot(), ".env"));
+/** `bambu setup check-env [file]`: the read-first step before any `dotenvx set` on a .env.
+ *  `root` is for tests: the repo whose .env is read when no file is named. */
+export function runCheckEnv(file: string | undefined, root: string = bambuRepoRoot()): number {
+  const target = resolve(file ?? join(root, ".env"));
+  // A file the user named must be there: a typo is not a pass.
+  if (file !== undefined && !existsSync(target)) {
+    console.error(`${target}: not found. Fix: check the path; with no path, check-env reads this repo's .env.`);
+    return 1;
+  }
   // A fresh machine has no .env yet: there is nothing for dotenvx set to re-read, so nothing to
   // check, and the first `dotenvx set` makes the file.
   if (!existsSync(target)) {

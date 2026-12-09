@@ -140,11 +140,33 @@ describe("fromDotenv", () => {
     expect(() => fromDotenv(dir, {})).toThrow(/BAMBU_TOKEN .*backtick/);
   });
 
-  it("refuses a .mcp.json env value that is not a string, by key and never by value", () => {
+  it("refuses a non-string setting in bambu's .mcp.json entry, with advice for its kind, never the value", () => {
+    const cases: [unknown, RegExp][] = [
+      [12345, /sets PRINTER_HOST to number, not a string\. Fix: put the value in double quotes/],
+      [null, /sets PRINTER_HOST to null, not a string\. Fix: give it a value in double quotes, or delete the PRINTER_HOST line/],
+      [["a", "b"], /sets PRINTER_HOST to an array, not a string\. Fix: replace the array with a single value/],
+      [{ a: 1 }, /sets PRINTER_HOST to an object, not a string\. Fix: replace the object with a single value/],
+    ];
+    for (const [v, want] of cases) {
+      const root = tempDir("bambu-mcpjson-");
+      try {
+        writeFileSync(join(root, ".mcp.json"), JSON.stringify({ mcpServers: { bambu: { env: { PRINTER_HOST: v } } } }));
+        expect(() => loadConfig({ root, env: {} })).toThrow(want);
+        expect(() => loadConfig({ root, env: {} })).not.toThrow(/12345/);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("leaves another server's settings alone, whatever their kind", () => {
     const root = tempDir("bambu-mcpjson-");
     try {
-      writeFileSync(join(root, ".mcp.json"), JSON.stringify({ mcpServers: { bambu: { env: { PRINTER_HOST: 12345, BAMBU_TOKEN: null } } } }));
-      expect(() => loadConfig({ root, env: {} })).toThrow(/sets PRINTER_HOST to number, not a string/);
+      writeFileSync(
+        join(root, ".mcp.json"),
+        JSON.stringify({ mcpServers: { bambu: { env: { PRINTER_HOST: "10.0.0.5" } }, other: { env: { PORT: 8080, FLAGS: ["x"] } } } }),
+      );
+      expect(() => loadConfig({ root, env: {} })).not.toThrow(/not a string/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

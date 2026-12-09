@@ -103,18 +103,27 @@ PS=$(printf '\342\200\251')
 
 scan() {
   mode="$1"; files="$2"
-  candidates=$(printf '%s\n' "$files" | grep -E "$ENV_PATTERN" | grep -vE "$EXEMPT" || true)
-
   work=$(mktemp) || return 2
+  list=$(mktemp) || return 2
+  # One path a line, read line by line: a path holding a space or a tab is one path, never split
+  # into words. (The callers turn git's NUL-separated list into lines; a path holding a newline
+  # becomes pieces that do not exist, each refused below as unreadable.)
+  printf '%s\n' "$files" | grep -E "$ENV_PATTERN" | grep -vE "$EXEMPT" >"$list" || true
   violations=0
 
-  for f in $candidates; do
+  while IFS= read -r f <&3 || [ -n "$f" ]; do
+    [ -n "$f" ] || continue
     # The private key. Never committed, under any name — this is the one file
     # whose leak makes every encrypted value in the repo readable.
     case "$f" in
       *.keys|*.keys.*)
         violations=$((violations + 1))
-        echo "  BLOCK $f — this is the dotenvx PRIVATE KEY. It must never be committed. Fix: unstage it (git rm --cached $f); it stays on disk and ignored." >&2
+        case "$mode" in
+          --staged) keyfix="Fix: unstage it (git rm --cached $f); it stays on disk and ignored." ;;
+          tracked)  keyfix="It is already committed, so every value it opens is exposed: rotate it (a new keypair, every value set again), then git rm --cached $f." ;;
+          *)        keyfix="Keep it out of git: it stays on disk and ignored." ;;
+        esac
+        echo "  BLOCK $f — this is the dotenvx PRIVATE KEY. It must never be committed. $keyfix" >&2
         continue
         ;;
     esac
@@ -239,9 +248,9 @@ scan() {
         *) echo "  BLOCK $f:$line_no — \`$key\` is PLAINTEXT. $(fix_hint "$f" "$line_no")" >&2 ;;
       esac
     done <"$work"
-  done
+  done 3<"$list"
 
-  rm -f "$work"
+  rm -f "$work" "$list"
   [ "$violations" -eq 0 ]
 }
 
@@ -348,28 +357,59 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   else
     echo "  FAIL  the --staged stray-character hint has no \"when you staged it\" note"; failures=$((failures + 1))
   fi
-  # A plaintext file renamed to .env with `git mv` is staged as a rename (R), not an add: the
-  # hook and the gate must both still see it. Run as the commit runs them: the hook, from a
-  # scratch repo holding this gate.
+  # The commit hook on staged changes, run as a commit runs it: from a scratch repo holding this
+  # gate, its own config fixed (no signing, no hooks for the setup commit, renames detected)
+  # whatever the user's global git config says. Each case stages a plaintext .env in a shape
+  # git lists differently, and the hook must refuse it. $2 runs in the scratch repo.
   gate_src="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
   hook_src="$(cd "$(dirname "$0")/../.." && pwd)/.githooks/pre-commit.d/11-env-encrypted"
-  ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE ENV_ENCRYPTED_OK
-    cd "$tmp" && git init -q mv && cd mv && mkdir -p .claude/gates && cp "$gate_src" .claude/gates/ \
-      && printf 'TOKEN=made-up-secret-2\n' > notes.txt && git add notes.txt \
-      && git -c user.name=t -c user.email=t@example.com commit -q -m notes \
-      && git mv notes.txt .env && git diff --cached --name-status | grep -q '^R' \
-      && ! sh "$hook_src" >/dev/null 2>"$tmp/mv.out" ) \
-    && grep -q 'is PLAINTEXT' "$tmp/mv.out"
-  if [ $? -eq 0 ]; then
-    echo "  ok    a plaintext file renamed to .env (git mv) is refused at commit"
-  else
-    echo "  FAIL  a plaintext file renamed to .env (git mv) got through"; failures=$((failures + 1))
-  fi
+  hook_case() {
+    label="$1"; d="$tmp/hook-$(printf '%s' "$label" | tr -c 'A-Za-z0-9' '-')"
+    ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE ENV_ENCRYPTED_OK
+      git init -q "$d" && cd "$d" && git config commit.gpgsign false && git config core.hooksPath /dev/null \
+        && git config diff.renames true && git config user.name t && git config user.email t@example.com \
+        && mkdir -p .claude/gates && cp "$gate_src" .claude/gates/ && git add .claude && git commit -q -m gate \
+        && eval "$2" && ! sh "$hook_src" >/dev/null 2>"$d.out" ) && grep -q 'is PLAINTEXT' "$d.out"
+    if [ $? -eq 0 ]; then
+      echo "  ok    the commit hook refuses $label"
+    else
+      echo "  FAIL  the commit hook let through $label"; failures=$((failures + 1))
+    fi
+  }
+  plain='TOKEN=made-up-secret-2'
+  hook_case "a plaintext file renamed to .env (git mv)" \
+    "printf '%s\n' '$plain' > notes.txt && git add notes.txt && git commit -q -m n && git mv notes.txt .env && git diff --cached --name-status | grep -q '^R'"
+  hook_case "a .env symlink turned into a plaintext file" \
+    "printf 'x\n' > target && ln -s target .env && git add .env target && git commit -q -m l && rm .env && printf '%s\n' '$plain' > .env && git add .env && git diff --cached --name-status | grep -q '^T'"
+  hook_case "a .env under a folder with a non-ASCII name" \
+    "mkdir -p 'caf$(printf '\303\251')' && printf '%s\n' '$plain' > 'caf$(printf '\303\251')/.env' && git add -A"
+  hook_case "a .env under a folder with a quote in its name" \
+    "mkdir -p 'q\"x' && printf '%s\n' '$plain' > 'q\"x/.env' && git add -A"
+  hook_case "a .env under a folder with a tab in its name" \
+    "mkdir -p 't$(printf '\t')x' && printf '%s\n' '$plain' > 't$(printf '\t')x/.env' && git add -A"
+  hook_case "a .env under a folder with a space in its name" \
+    "mkdir -p 's x' && printf '%s\n' '$plain' > 's x/.env' && git add -A"
   msg_case "a plaintext value that reads EMPTY_CIPHERTEXT is called plaintext" 'A=EMPTY_CIPHERTEXT' \
     'is PLAINTEXT' 'with no ciphertext'
+  msg_case "a line that is not KEY=value says which line to delete" 'just some words' 'delete line 1'
+  ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+    git init -q "$tmp/blob" && cd "$tmp/blob" && ! scan --staged "sub/.env" 2>"$tmp/blob.out" ) \
+    && grep -q 'cannot read the staged blob' "$tmp/blob.out" && grep -q 'git add sub/.env' "$tmp/blob.out"
+  if [ $? -eq 0 ]; then
+    echo "  ok    a staged copy that cannot be read says to stage it again"
+  else
+    echo "  FAIL  the unreadable staged copy BLOCK: $(head -1 "$tmp/blob.out")"; failures=$((failures + 1))
+  fi
+  ( mkdir -p "$tmp/tk" && cd "$tmp/tk" && ! scan tracked ".env.keys" 2>"$tmp/tk.out" ) \
+    && grep -q 'already committed' "$tmp/tk.out" && grep -q 'rotate it' "$tmp/tk.out" && ! grep -q 'unstage' "$tmp/tk.out"
+  if [ $? -eq 0 ]; then
+    echo "  ok    a committed private key says to rotate it, not to unstage it"
+  else
+    echo "  FAIL  the committed private key BLOCK: $(head -1 "$tmp/tk.out")"; failures=$((failures + 1))
+  fi
   mkdir -p "$tmp/k" && printf 'DOTENV_PRIVATE_KEY=x\n' > "$tmp/k/.env.keys"
-  if ! scan --file "$tmp/k/.env.keys" 2>"$tmp/k.out" && grep -q 'git rm --cached' "$tmp/k.out" && ! grep -q 'delete line' "$tmp/k.out"; then
-    echo "  ok    a private key file says how to unstage it, not which line to delete"
+  if ! scan --staged "$tmp/k/.env.keys" 2>"$tmp/k.out" && grep -q 'git rm --cached' "$tmp/k.out" && ! grep -q 'delete line' "$tmp/k.out"; then
+    echo "  ok    a staged private key says how to unstage it, not which line to delete"
   else
     echo "  FAIL  the private key BLOCK: $(head -1 "$tmp/k.out")"; failures=$((failures + 1))
   fi
@@ -401,9 +441,12 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
 
 case "$MODE" in
   --self-test) self_test; exit $? ;;
-  # R too: a file renamed to .env (git mv) is staged as a rename, and its content is new here.
-  --staged) files=$(git diff --cached --name-only --diff-filter=ACMR) ;;
-  tracked)  files=$(git ls-files) ;;
+  # -z: git's list NUL-separated and unquoted. Without it git writes a path holding a non-ASCII
+  # character, a quote or a tab in "C quotes", which ENV_PATTERN does not match.
+  # R: a file renamed to .env (git mv). T: a .env symlink turned into a file. Both are new
+  # content here.
+  --staged) files=$(git diff --cached --name-only -z --diff-filter=ACMRT | tr '\0' '\n') ;;
+  tracked)  files=$(git ls-files -z | tr '\0' '\n') ;;
   --file)   files="${2:-}"; [ -n "$files" ] || { echo "usage: $0 --file <path>" >&2; exit 2; } ;;
   *) echo "usage: $0 [--staged | --file <path> | --self-test]" >&2; exit 2 ;;
 esac
