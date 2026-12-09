@@ -258,15 +258,11 @@ Tests: on 8d7f3d1, the `.mcp.json` token test and the staged stray-character che
 
 ### Follow-ups after #1070 merged (2026-12-08)
 
-- **[security] The commit check saw only some staged `.env` files.** It listed them with
-  `--diff-filter=ACM`, without `-z`. So it missed a plaintext file renamed to `.env` (R), a
-  `.env` symlink turned into a file (T), and any path git prints in quotes (a non-ASCII
-  character, a quote or a tab). A path with a space was split into words. The hook and the
-  gate now read `-z --diff-filter=ACMRT`, one path a line. A self-test runs the real hook on
-  each case in a scratch repo; on master each got through.
-- **Paths the check cannot split are refused by name.** A staged path holding a line break,
-  and a `.env` that is a symlink (git stores where it points, not the file), each get their
-  own refusal rather than a line-by-line one.
+The commit check saw only some staged `.env` files (a security finding). It listed them with
+`--diff-filter=ACM` and without `-z`, so it missed a plaintext file renamed to `.env`, a `.env`
+symlink turned into a file, and any path git prints in quotes. The hook and the gate now read
+`-z --diff-filter=ACMRT`, one path a line. A self-test runs the real hook on each case in a
+scratch repo; on master each got through.
 
 ## The rule
 

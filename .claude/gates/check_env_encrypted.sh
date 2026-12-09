@@ -72,9 +72,9 @@ pubkey_name() {
 fix_hint() {
   if [ "$mode" = "--staged" ]; then
     # The line number only, never a command that prints the line: it may be a secret.
-    echo "Fix: open $1 in an editor and delete the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
+    printf '%s\n' "Fix: open $1 in an editor and delete the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
   else
-    echo "Fix: open $1 in an editor and delete line $2. $(check_then_set "$1")"
+    printf '%s\n' "Fix: open $1 in an editor and delete line $2. $(check_then_set "$1")"
   fi
 }
 
@@ -84,14 +84,14 @@ fix_hint() {
 # config.test.ts renders both functions and holds them to bambu's words.
 fix_hint_char() {
   if [ "$mode" = "--staged" ]; then
-    echo "Fix: open $1 in an editor that shows invisible characters and remove the stray character from the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
+    printf '%s\n' "Fix: open $1 in an editor that shows invisible characters and remove the stray character from the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
   else
-    echo "Fix: open $1 in an editor that shows invisible characters and remove the stray character from line $2. $(check_then_set "$1")"
+    printf '%s\n' "Fix: open $1 in an editor that shows invisible characters and remove the stray character from line $2. $(check_then_set "$1")"
   fi
 }
 
 check_then_set() {
-  echo "Then check the rest of the file with \`tools/bambu/bin/bambu setup check-env $1\`, which decrypts every value safely and refuses one holding \$(. Only when it passes, set the value again, typed at a hidden prompt rather than on the command line: \`read -rs v && dotenvx set KEY \"\$v\" -f $1; unset v\`. That keeps it out of your shell history; dotenvx set takes no value on stdin, so it is in dotenvx's arguments while it runs (docs/issues/dotenvx-command-substitution.md)."
+  printf '%s\n' "Then check the rest of the file with \`tools/bambu/bin/bambu setup check-env $1\`, which decrypts every value safely and refuses one holding \$(. Only when it passes, set the value again, typed at a hidden prompt rather than on the command line: \`read -rs v && dotenvx set KEY \"\$v\" -f $1; unset v\`. That keeps it out of your shell history; dotenvx set takes no value on stdin, so it is in dotenvx's arguments while it runs (docs/issues/dotenvx-command-substitution.md)."
 }
 
 # A bare carriage return, U+2028 or U+2029 is a line break to dotenvx (JavaScript) but not
@@ -121,8 +121,8 @@ scan() {
   work=$(mktemp) || return 2
   list=$(mktemp) || { rm -f "$work"; return 2; }
   # One path a line, read line by line: a path holding a space or a tab is one path, never split
-  # into words. The callers turn git's NUL-separated list into lines, after refusing any path
-  # that holds a line break (newline_paths): such a path would come out here as pieces.
+  # into words. The callers turn git's NUL-separated list into lines (one_a_line) and keep out
+  # any path holding a line break: such an env path is refused by name before the scan.
   printf '%s\n' "$files" | grep -E "$ENV_PATTERN" | grep -vE "$EXEMPT" >"$list" || true
   violations=0
 
@@ -142,7 +142,7 @@ scan() {
           tracked)  keyfix="$rotate" ;;
           *)        keyfix="Keep it out of git: add it to .gitignore." ;;
         esac
-        echo "  BLOCK $qf — this is the dotenvx PRIVATE KEY. It must never be committed. $keyfix" >&2
+        printf '%s\n' "  BLOCK $qf — this is the dotenvx PRIVATE KEY. It must never be committed. $keyfix" >&2
         continue
         ;;
     esac
@@ -152,7 +152,7 @@ scan() {
     if { [ "$mode" = "--staged" ] && [ "$(git ls-files -s -- "$f" | cut -c1-6)" = 120000 ]; } \
        || { [ "$mode" != "--staged" ] && [ -L "$f" ]; }; then
       violations=$((violations + 1))
-      echo "  BLOCK $qf — a symlinked .env isn't allowed (git stores where it points, not the file). Fix: replace it with a real file." >&2
+      printf '%s\n' "  BLOCK $qf — a symlinked .env isn't allowed (git stores where it points, not the file). Fix: replace it with a real file." >&2
       continue
     fi
 
@@ -161,7 +161,7 @@ scan() {
     if [ "$mode" = "--staged" ]; then
       git show ":$f" >"$work" 2>/dev/null || {
         violations=$((violations + 1))
-        echo "  BLOCK $qf — cannot read the staged blob, so it cannot be checked. Fix: stage it again (git add $qf) and commit again." >&2
+        printf '%s\n' "  BLOCK $qf — cannot read the staged blob, so it cannot be checked. Fix: stage it again (git add $qf) and commit again." >&2
         continue
       }
     else
@@ -177,7 +177,7 @@ scan() {
       # The first line holding one (a CR that ends a file with no newline: the last line).
       cline_no=$(LC_ALL=C grep -n -e "$CR." -e "$LS" -e "$PS" "$work" | head -n 1 | cut -d: -f1)
       [ -n "$cline_no" ] || cline_no=$(( $(wc -l < "$work") + 1 ))
-      echo "  BLOCK $qf:$cline_no — holds a bare carriage return, U+2028 or U+2029, which dotenvx reads as a line break. Look at who added line $cline_no. $(fix_hint_char "$qf" "$cline_no")" >&2
+      printf '%s\n' "  BLOCK $qf:$cline_no — holds a bare carriage return, U+2028 or U+2029, which dotenvx reads as a line break. Look at who added line $cline_no. $(fix_hint_char "$qf" "$cline_no")" >&2
       continue
     fi
 
@@ -213,7 +213,7 @@ scan() {
             DOTENV_PUBLIC_KEY*)
               printf '%s\n' "$cline" | grep -Eq "$PUB_RE" && continue
               violations=$((violations + 1))
-              echo "  BLOCK $qf:$line_no — commented-out \`$ckey\` does not hold a public key (02 or 03 and 64 lowercase hex). dotenvx does not encrypt comments. $(fix_hint "$qf" "$line_no")" >&2
+              printf '%s\n' "  BLOCK $qf:$line_no — commented-out \`$ckey\` does not hold a public key (02 or 03 and 64 lowercase hex). dotenvx does not encrypt comments. $(fix_hint "$qf" "$line_no")" >&2
               continue
               ;;
           esac
@@ -222,7 +222,7 @@ scan() {
           # # was the token` pass, as they would uncommented).
           printf '%s\n' "$cline" | grep -Eq "$CIPHER_RE" && continue
           violations=$((violations + 1))
-          echo "  BLOCK $qf:$line_no — commented-out \`$ckey\` carries a PLAINTEXT value. dotenvx does not encrypt comments. $(fix_hint "$qf" "$line_no")" >&2
+          printf '%s\n' "  BLOCK $qf:$line_no — commented-out \`$ckey\` carries a PLAINTEXT value. dotenvx does not encrypt comments. $(fix_hint "$qf" "$line_no")" >&2
           continue
           ;;
       esac
@@ -234,7 +234,7 @@ scan() {
       # one file it existed to stop.
       if [ -z "$key" ]; then
         violations=$((violations + 1))
-        echo "  BLOCK $qf:$line_no — not a comment and not KEY=value; cannot verify it is encrypted. $(fix_hint "$qf" "$line_no")" >&2
+        printf '%s\n' "  BLOCK $qf:$line_no — not a comment and not KEY=value; cannot verify it is encrypted. $(fix_hint "$qf" "$line_no")" >&2
         continue
       fi
 
@@ -243,7 +243,7 @@ scan() {
       case "$seen_keys" in
         *" $key "*)
           violations=$((violations + 1))
-          echo "  BLOCK $qf:$line_no — sets \`$key\` again (a line above set it first); dotenvx would keep the later one. Look at who added line $line_no. $(fix_hint "$qf" "$line_no")" >&2
+          printf '%s\n' "  BLOCK $qf:$line_no — sets \`$key\` again (a line above set it first); dotenvx would keep the later one. Look at who added line $line_no. $(fix_hint "$qf" "$line_no")" >&2
           continue
           ;;
       esac
@@ -256,7 +256,7 @@ scan() {
             continue
           fi
           violations=$((violations + 1))
-          echo "  BLOCK $qf:$line_no — \`$key\` is not the public key dotenvx writes here ($(pubkey_name "$f"), 02 or 03 and 64 lowercase hex). $(fix_hint "$qf" "$line_no")" >&2
+          printf '%s\n' "  BLOCK $qf:$line_no — \`$key\` is not the public key dotenvx writes here ($(pubkey_name "$f"), 02 or 03 and 64 lowercase hex). $(fix_hint "$qf" "$line_no")" >&2
           continue
           ;;
       esac
@@ -268,12 +268,12 @@ scan() {
       empty_cipher=0
       printf '%s\n' "$line" | grep -Eq "$EMPTY_CIPHER_RE" && empty_cipher=1
       if [ "$empty_cipher" = 1 ]; then
-        echo "  BLOCK $qf:$line_no — \`$key\` is \`encrypted:\` with no ciphertext after it, which dotenvx never writes. $(fix_hint "$qf" "$line_no")" >&2
+        printf '%s\n' "  BLOCK $qf:$line_no — \`$key\` is \`encrypted:\` with no ciphertext after it, which dotenvx never writes. $(fix_hint "$qf" "$line_no")" >&2
         continue
       fi
       case "$value" in
-        encrypted:*) echo "  BLOCK $qf:$line_no — \`$key\` is not plain dotenvx ciphertext: something other than base64 or a \` # comment\` follows \`encrypted:\`. Look at who added line $line_no. $(fix_hint "$qf" "$line_no")" >&2 ;;
-        *) echo "  BLOCK $qf:$line_no — \`$key\` is PLAINTEXT. $(fix_hint "$qf" "$line_no")" >&2 ;;
+        encrypted:*) printf '%s\n' "  BLOCK $qf:$line_no — \`$key\` is not plain dotenvx ciphertext: something other than base64 or a \` # comment\` follows \`encrypted:\`. Look at who added line $line_no. $(fix_hint "$qf" "$line_no")" >&2 ;;
+        *) printf '%s\n' "  BLOCK $qf:$line_no — \`$key\` is PLAINTEXT. $(fix_hint "$qf" "$line_no")" >&2 ;;
       esac
     done <"$work"
   done 3<"$list"
@@ -428,7 +428,27 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
     "mkdir -p 's x' && printf '%s\n' '$plain' > 's x/.env' && git add -A" 'BLOCK s\ x/.env:1'
   hook_case "a staged path holding a line break, by name" \
     "nl=\$(printf 'n\nx') && mkdir -p \"\$nl\" && printf '%s\n' '$plain' > \"\$nl/.env\" && git add -A" \
-    'holds a line break, so the check cannot tell where its name ends'
+    'BLOCK "n\nx/.env" — this path holds a line break, so the check cannot tell where its name ends'
+  hook_case "a .env under a folder with a backslash and an n in its name, printing them intact" \
+    "mkdir -p 'b\\nx' && printf '%s\n' '$plain' > 'b\\nx/.env' && git add -A" 'BLOCK b\\nx/.env:1'
+  # A line break in a path that is not an env file, and a backslash and an n in a name (two plain
+  # characters, which git quotes as "foo\\new.txt" without -z), both commit.
+  for shape in 'foo\new.txt' "$(printf 'a\nb.txt')"; do
+    label=$(printf '%s' "$shape" | tr '\n' '|')
+    d="$tmp/hook-pass-$(printf '%s' "$shape" | tr -c 'A-Za-z0-9' '-')"
+    ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE ENV_ENCRYPTED_OK GIT_CONFIG_GLOBAL
+      HOME="$hhome"; XDG_CONFIG_HOME="$hhome/.config"; GIT_CONFIG_NOSYSTEM=1
+      export HOME XDG_CONFIG_HOME GIT_CONFIG_NOSYSTEM
+      git init -q "$d" && cd "$d" && git config core.excludesFile /dev/null \
+        && mkdir -p .claude/gates && cp "$gate_src" .claude/gates/ \
+        && printf 'x\n' > "$shape" && git add -A && sh "$hook_src" >/dev/null 2>"$d.out" \
+        && sh .claude/gates/check_env_encrypted.sh --staged >/dev/null 2>>"$d.out" )
+    if [ $? -eq 0 ]; then
+      printf '%s\n' "  ok    a commit of $label (no env file; | marks a line break) passes"
+    else
+      printf '%s\n' "  FAIL  a commit of $label was refused: $(grep BLOCK "$d.out" | head -1)"; failures=$((failures + 1))
+    fi
+  done
   hook_case "a symlinked .env, without the line advice" \
     "printf 'x\n' > target && ln -s target .env && git add .env target" \
     "a symlinked .env isn't allowed" 'delete line'
@@ -504,29 +524,36 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   echo "check_env_encrypted --self-test: all cases behaved as designed"
 }
 
-# newline_paths <git command…> — the paths that hold a line break, as git prints them without -z
-# (in "C quotes": a newline is always quoted). Such a path cannot be told apart once the list is
-# split into lines, so it is refused by name before the scan.
-newline_paths() { "$@" | grep '^".*\\n' || true; }
+# one_a_line — git's -z list (NUL-separated, unquoted) as one path a line. A real line break
+# inside a path becomes SOH (\001) first, so that path stays one line and can be told apart; a
+# backslash and an n in a name (foo\new.txt) are two plain characters and stay as they are.
+SOH=$(printf '\001')
+one_a_line() { tr '\n\0' '\001\n'; }
 
-nlpaths=""
+all=""
 case "$MODE" in
   --self-test) self_test; exit $? ;;
   # -z: git's list NUL-separated and unquoted. Without it git writes a path holding a non-ASCII
   # character, a quote or a tab in "C quotes", which ENV_PATTERN does not match.
   # R: a file renamed to .env (git mv). T: a .env symlink turned into a file. Both are new
   # content here.
-  --staged) nlpaths=$(newline_paths git diff --cached --name-only --diff-filter=ACMRT)
-            files=$(git diff --cached --name-only -z --diff-filter=ACMRT | tr '\0' '\n') ;;
-  tracked)  nlpaths=$(newline_paths git ls-files)
-            files=$(git ls-files -z | tr '\0' '\n') ;;
+  --staged) all=$(git diff --cached --name-only -z --diff-filter=ACMRT | one_a_line) ;;
+  tracked)  all=$(git ls-files -z | one_a_line) ;;
   --file)   files="${2:-}"; [ -n "$files" ] || { echo "usage: $0 --file <path>" >&2; exit 2; } ;;
   *) echo "usage: $0 [--staged | --file <path> | --self-test]" >&2; exit 2 ;;
 esac
 
+# A path holding a line break is refused by name only when it is an env path (ENV_PATTERN first,
+# so a line break in any other file's name passes); every other path goes to the scan.
+nlpaths=""
+if [ "$MODE" != "--file" ]; then
+  nlpaths=$(printf '%s\n' "$all" | grep "$SOH" | grep -E "$ENV_PATTERN" | grep -vE "$EXEMPT" || true)
+  files=$(printf '%s\n' "$all" | grep -v "$SOH" || true)
+fi
 if [ -n "$nlpaths" ]; then
   printf '%s\n' "$nlpaths" | while IFS= read -r p; do
-    echo "  BLOCK $p — this path holds a line break, so the check cannot tell where its name ends. Fix: rename it (git mv) to a name with no line break." >&2
+    # Printed as git prints it without -z, in C quotes with \n for the line break, so it is one line.
+    printf '%s\n' "  BLOCK \"$(printf '%s' "$p" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$SOH/\\\\n/g")\" — this path holds a line break, so the check cannot tell where its name ends. Fix: rename it (git mv) to a name with no line break." >&2
   done
 fi
 if scan "$MODE" "$files" && [ -z "$nlpaths" ]; then
