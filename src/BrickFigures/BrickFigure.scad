@@ -7,7 +7,7 @@
 //
 // The parts are the LDraw library's (credit lines beside each mesh in ldraw<k>x/), converted with
 //   node tools/ldraw/ldraw-to-stl.mjs <id> --scale <k> --keep-origin --allow-open --out <raw>
-//   blender -b --factory-startup --python tools/ldraw/repair.py -- <raw> src/BrickFigures/ldraw<k>x/<id>.stl
+//   blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/repair.py -- <raw> src/BrickFigures/ldraw<k>x/<id>.stl
 // so each sits where the library puts it, and is put together here in the library's own pose:
 // the placements of shortcut part 76382 (torso, arms, hands) and 3815c01 (hips, legs), the head
 // and hat 24 units above the torso, the hips 32 below it.
@@ -76,10 +76,10 @@ module emblem_prism(unit, at, reach)
     translate([at[0], 0, at[1]]) rotate([90, 0, 0]) translate([0, 0, -5])   // y from +5 out to -reach
         linear_extrude(reach + 5) scale([unit, unit]) polygon(points = cto_emblem_points, paths = cto_emblem_paths);
 
-// The emblem's shape for one part; tools/ldraw/fit.py `carve` does the cut (OpenSCAD's own boolean
+// The emblem's shape for one part; .claude/skills/blender-mesh/scripts/fit.py `carve` does the cut (OpenSCAD's own boolean
 // fails on these meshes):
 //   OpenSCAD -D 'show="emblem"' -D 'name="torso"' -o prism.stl src/BrickFigures/BrickFigure.scad
-//   blender -b --factory-startup --python tools/ldraw/fit.py -- carve figure<k>x/torso.stl prism.stl out.stl 1.0
+//   blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/fit.py -- carve figure<k>x/torso.stl prism.stl out.stl 1.0
 module emblem_for(n) let(c = [for (e = carve) if (e[0] == n) e][0]) emblem_prism(c[1], c[2], c[3]);
 if (show == "emblem") emblem_for(name);
 

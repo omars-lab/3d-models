@@ -88,9 +88,9 @@ black.
   [`BrickFigure.scad`](../../../src/BrickFigures/BrickFigure.scad), and the credit lines are in
   `src/BrickFigures/ldraw3x/`.
 - **Repaired in Blender.** The torso, hips, arms and hands come from the library as overlapping
-  pieces with faces missing; `tools/ldraw/repair.py` makes each one closed piece.
+  pieces with faces missing; `.claude/skills/blender-mesh/scripts/repair.py` makes each one closed piece.
 - **A measured gap at every joint.** The library draws joints with no gap, and 3x of no gap is
-  still none, so printed as drawn the parts would not go together. `tools/ldraw/fit.py` cuts a gap
+  still none, so printed as drawn the parts would not go together. `.claude/skills/blender-mesh/scripts/fit.py` cuts a gap
   into each socket shaped like the part that goes into it: 0.15 mm at the neck, cap, wrists and
   legs (they turn and hold their pose), 0.2 mm at the shoulders (the arm's pin has a lip that must
   pass the hole), 0.1 mm where the hips go into the torso (they should stay put). The table is in

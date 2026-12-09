@@ -1,6 +1,6 @@
 """Repair a part converted by ldraw-to-stl.mjs into one closed solid, in Blender (no window).
 
-    blender -b --factory-startup --python tools/ldraw/repair.py -- <in.stl> <out.stl>
+    blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/repair.py -- <in.stl> <out.stl>
 
 The library builds a part from smaller pieces that overlap, and leaves out faces nobody sees once
 parts are joined (where a leg covers the hips, inside a hand's clip). So a converted torso is two

@@ -109,6 +109,8 @@ Regression guard: [`scripts/slice-smoke.sh`](scripts/slice-smoke.sh) slices a gi
   [`calibrate`](../calibrate/protocol.md) (the `CAL-*` bets, registry
   [`bets.md`](../calibrate/bets.md)). Nothing has been printed yet — **21 bets, 0 measured** — so
   `print list` is honestly empty and Plate 1 (the machine card) is the keystone.
+- **A mesh that is not one closed solid, needs a joint gap, or is too big to slice?** That is
+  [`blender-mesh`](../blender-mesh/SKILL.md), before the plate is built.
 - **The whole campaign** — what to print, in what order, and why — is
   [`first-print-campaign.md`](../guide-print/first-print-campaign.md); the master backlog is
   [print register](../../../docs/tasks/coaster-pipeline/backlog.md).

@@ -10,7 +10,7 @@ plastic.
 
 ## Joint gaps
 
-A gap is cut into every socket around the part that goes into it, by `tools/ldraw/fit.py cut`.
+A gap is cut into every socket around the part that goes into it, by `.claude/skills/blender-mesh/scripts/fit.py cut`.
 The gaps are the printer's, not the figure's, so they are the same at every size.
 
 | Socket | Takes | Gap a side | Why this gap |

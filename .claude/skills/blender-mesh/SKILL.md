@@ -1,0 +1,44 @@
+---
+name: blender-mesh
+description: Fix and shape a printable mesh with Blender, run without a window - repair a part that is not one closed solid, cut a measured fit gap into a socket around the part that goes into it, carve a shape a set depth into a face, set a part on the bed and report how much of it touches, and thin a mesh with millions of triangles. Use for "repair this mesh", "is this STL closed", "it comes out as several pieces", "give this joint a gap", "the pins won't fit", "carve the emblem into it", "the STL is too big", "Blender". NOT for designing new geometry (that is bikar or OpenSCAD) and NOT for slicing (that is the bambu skill).
+---
+
+# blender-mesh: repair, fit and carve meshes in Blender
+
+Blender (installed with `brew install --cask blender`, 2026-12-09) runs here with no window:
+`blender -b --factory-startup --python <script> -- <args>`. Omar chose it as the most capable mesh
+tool. The question to ask of every use is the one he set: **does it save print time**, by
+getting a print right the first time or by using less plastic and support.
+
+Every script logs one line per step, `ev=<name> key=value`, and ends with a success line or a
+`*_failed` line and exit 1. A fallback is always logged, never silent.
+
+## Scripts — when to use each
+
+| Script | What it does | When to use | Exact command |
+|---|---|---|---|
+| `scripts/repair.py` | Merges coinciding points, fills holes, joins overlapping pieces with an exact self-union. Falls back to a 0.1 mm voxel solid only if that fails. | A mesh that is not one closed solid: several pieces, open edges, or faces missing (LDraw parts, downloads). | `blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/repair.py -- in.stl out.stl` |
+| `scripts/fit.py measure` | Reports how much two parts overlap as drawn, and how much a given gap would cut. | Before cutting a joint: to see which parts meet, and where. Both meshes must share one frame (the assembled pose). | `... fit.py -- measure socket.stl insert.stl 0.2` |
+| `scripts/fit.py cut` | Grows each insert by the gap and subtracts it from the socket (Manifold boolean). Drops slivers, reads the written file back, rebuilds as a 0.05 mm voxel solid if it would read back open, then thins it. | A joint drawn with no gap (pins, studs, sockets) that must go together when printed. The gap is the printer's, so it is the same at any scale. | `... fit.py -- cut socket.stl out.stl 0.15 insert.stl [insert2.stl ...]` |
+| `scripts/fit.py carve` | Cuts a shape a set depth into the faces that look toward -y, keeping the depth on curved faces. | An emblem or label cut into a part's front. The shape is an extruded prism (from OpenSCAD) in the part's frame. | `... fit.py -- carve part.stl prism.stl out.stl 1.0` |
+| `scripts/fit.py place` | Sets a part on z = 0, centred, and reports its size and how much area touches the bed. | Before a part goes on a plate: near-zero bed contact means it needs supports or a brim. | `... fit.py -- place in.stl out.stl` |
+| `scripts/fit.py slim` | Thins a mesh to 200,000 triangles with edge collapse and checks it is still closed. | A voxel-built mesh, or any STL so large the plate builder runs out of memory. | `... fit.py -- slim in.stl out.stl` |
+
+## Rules learned the hard way
+
+- **Run one Blender job at a time on big meshes.** Four at once, each loading 300–660 MB, ran the
+  Mac out of memory and took every background server down with them (2026-12-09).
+- **Thin before counting.** The piece count walks every face in Python; on millions of faces it
+  takes many minutes. `slim` runs Blender's own collapse first.
+- **Never trust "closed" in memory.** An STL keeps no links between faces, so a mesh can read back
+  with open edges. `fit.py` writes the file and reads it back before it passes.
+- **A file over 100 MB cannot be pushed to GitHub.** Thin it before committing, and keep generated
+  in-between meshes out of git (rebuild them instead).
+
+## Where it is used
+
+- The brick figure: `tools/ldraw/build-figure.sh <k>` runs `repair.py` on each LDraw part and
+  `fit.py` for the joints, the carved emblem and the print turn
+  (`src/BrickFigures/figure3x/README.md`).
+- Next: the pins on split coasters and loose pieces (coaster-pipeline backlog, "See where
+  Blender can save print time on other plates").

@@ -199,12 +199,12 @@ for (let round = 0; round < 10; round++) {
   if (!split) break;
 }
 // Holes left are real (faces the library leaves out where parts join). They are repaired in
-// Blender (repair.py), which also merges a part's overlapping pieces; this script only reports them.
+// Blender (.claude/skills/blender-mesh/scripts/repair.py), which also merges a part's overlapping pieces; this script only reports them.
 const open = openEdges().length;
 const size = [0, 1, 2].map((k) => (max[k] - min[k]).toFixed(2)).join(" x ");
 log("mesh", `part=${part} triangles=${tris.length} open_edges=${open} open_before_repair=${before} size_mm="${size}"`);
 if (open > 0 && !allowOpen) {
-  log("open_mesh", `part=${part} open_edges=${open} msg="not a closed solid; pass --allow-open and repair it with tools/ldraw/repair.py"`);
+  log("open_mesh", `part=${part} open_edges=${open} msg="not a closed solid; pass --allow-open and repair it with .claude/skills/blender-mesh/scripts/repair.py"`);
   process.exit(1);
 }
 

@@ -1,7 +1,7 @@
 """Give a socket part room for the part that goes into it, in Blender (no window).
 
-    blender -b --factory-startup --python tools/ldraw/fit.py -- measure <socket.stl> <insert.stl> [gap_mm]
-    blender -b --factory-startup --python tools/ldraw/fit.py -- cut <socket.stl> <out.stl> <gap_mm> <insert.stl> [<insert.stl> ...]
+    blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/fit.py -- measure <socket.stl> <insert.stl> [gap_mm]
+    blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/fit.py -- cut <socket.stl> <out.stl> <gap_mm> <insert.stl> [<insert.stl> ...]
 
 Both meshes must be in the same frame: the assembled pose (BrickFigure.scad show="posed"). The
 library draws every joint with no gap, and a 4x copy of no gap is still none, so parts printed as

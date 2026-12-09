@@ -24,7 +24,7 @@ work="$(mktemp -d)"
 mkdir -p "$lib" "$out/print"
 
 log() { printf '%s pid=%s ev=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$" "$1" "${*:2}"; }
-fit() { "$blender" -b --factory-startup --python "$root/tools/ldraw/fit.py" -- "$@" 2>&1 | grep -E 'ev=(fitted|carved|placed|slim_done|fit_failed|fit_fallback)|Error' || true; }
+fit() { "$blender" -b --factory-startup --python "$root/.claude/skills/blender-mesh/scripts/fit.py" -- "$@" 2>&1 | grep -E 'ev=(fitted|carved|placed|slim_done|fit_failed|fit_fallback)|Error' || true; }
 scad() { "$openscad" -D "k=$k" "$@" "$src/BrickFigure.scad" 2>&1 | grep -E 'ERROR' || true; }
 
 log build_start "k=$k work=$work"
@@ -32,7 +32,7 @@ log build_start "k=$k work=$work"
 # 1. Library parts, converted in place and repaired into one closed piece each.
 for id in 3626c 973 3815b 3816c 3817c 3818 3819 3820 4485b; do
   "$node" "$root/tools/ldraw/ldraw-to-stl.mjs" "$id" --scale "$k" --keep-origin --allow-open --out "$work/raw-$id.stl" | grep -E 'ev=mesh' || true
-  "$blender" -b --factory-startup --python "$root/tools/ldraw/repair.py" -- "$work/raw-$id.stl" "$lib/$id.stl" 2>&1 | grep -E 'ev=(repaired|repair_failed)|Error' || true
+  "$blender" -b --factory-startup --python "$root/.claude/skills/blender-mesh/scripts/repair.py" -- "$work/raw-$id.stl" "$lib/$id.stl" 2>&1 | grep -E 'ev=(repaired|repair_failed)|Error' || true
   [ -s "$lib/$id.stl" ] || { log build_failed "step=repair part=$id"; exit 1; }
   cp "$work/raw-$id.stl.credit.txt" "$lib/$id.stl.credit.txt"
 done
