@@ -1,24 +1,24 @@
 ---
 plate: brick-figures-1
 recipe: brick-figures-1.yaml
-iteration: 5
+iteration: 7
 stage: proposed
 times_printed: 0
 runs: []
-answers: "Which hole size lets a printed hat grip a real brick figure's head, how small can a role emblem print on a figure's shirt and still read, and do the parts of a 4x figure snap together and hold?"
+answers: "Which hole size lets a printed hat grip a real brick figure's head, how small can a role emblem print on a figure's shirt and still read, and do the parts of a 3x figure snap together and hold?"
 kind: new
 maturity: experiment
 bets: []
 unblocks: []
-minutes: 1202
-grams: 140
-bed_plates: 2
+minutes: 705
+grams: 60
+bed_plates: 1
 risk: ok
 pictures:
   - brick-figures-1-media/bed.png
 ---
 
-# brick-figures-1 — both brick-figure tests and a 4x figure on one bed
+# brick-figures-1 — both brick-figure tests and a 3x figure on one bed
 
 **In short.** One print answers the two questions the brick figures wait on. You asked for your
 roles' hats to print on their own, separate from the figure parts, so a hat can sit on a real,
@@ -27,15 +27,15 @@ figure's head. The **shirt test** finds how small a role's emblem can print on t
 read, which picks the size the figures print at. You asked on 2026-12-08 to put both on one plate,
 and then to add one real hat: the **cap**, at true size, with the hole the strip is expected to pick.
 On 2026-12-09 you asked for a whole figure that goes together like a real one, wearing a cap, with
-the emblem carved into the shirt and the hat, on this plate at 4x: the **4x figure**, ten parts,
-about 16 cm tall assembled.
+the emblem carved into the shirt and the hat, on this plate: the **3x figure**, ten parts, about
+12 cm tall assembled. It was first built at 4x (16 cm); that came to about 18 hours of printing,
+and you chose "make smaller, one plate".
 The recipe is [`brick-figures-1.yaml`](brick-figures-1.yaml), the sources are
 [`HatSeatTest.scad`](../../../src/BrickFigures/HatSeatTest.scad) and
 [`ShirtTest.scad`](../../../src/BrickFigures/ShirtTest.scad), and the design is
-[brick-figure-design.md](../pieces/brick-figure-design.md). **The figure is long to print.** The headless slice (2026-12-09) puts the figure
-on one bed plate at about **18 hours** (65,203 s) and the three test pieces on a second at about
-1.9 hours, 20 hours in all; grams wait for a Studio slice. It also says the torso has one overhang
-the supports cannot reach. Both are open questions before this plate is approved.
+[brick-figure-design.md](../pieces/brick-figure-design.md). Minutes are the headless slice's estimate (2026-12-09,
+all 13 pieces on one bed plate, about 11¾ hours; the figure is most of it). It loads one filament,
+so the shirt's color changes come on top. Grams are a guess until a Studio slice.
 
 It is a two-color plate: slot 1 is any light filament, slot 2 black. It goes through
 `bambu slice coaster`, which keeps the emblem inside its pockets; `slice compose` would lay the two
@@ -79,35 +79,38 @@ black.
   its top but the stud, so the fill costs nothing. The band that wraps the head is left as drawn: it
   is the head's own 10.4 mm across, with a 0.75 mm wall, too thin to open further.
 
-## The 4x figure
+## The 3x figure
 
-![The 4x figure put together on screen: red cap, yellow head and hands, blue torso and arms, gray hips and legs](brick-figures-1-media/figure-4x.png)
+![The figure put together on screen (drawn at 4x; the 3x one is the same shape): red cap, yellow head and hands, blue torso and arms, gray hips and legs](brick-figures-1-media/figure-4x.png)
 
-- **Ten parts, from the LDraw library at 4x:** head, torso, two arms, two hands, hips, two legs
+- **Ten parts, from the LDraw library at 3x,** built by `tools/ldraw/build-figure.sh 3`: head, torso, two arms, two hands, hips, two legs
   and the cap. They are put together in the library's own pose in
   [`BrickFigure.scad`](../../../src/BrickFigures/BrickFigure.scad), and the credit lines are in
-  `src/BrickFigures/ldraw4x/`.
+  `src/BrickFigures/ldraw3x/`.
 - **Repaired in Blender.** The torso, hips, arms and hands come from the library as overlapping
   pieces with faces missing; `tools/ldraw/repair.py` makes each one closed piece.
-- **A measured gap at every joint.** The library draws joints with no gap, and 4x of no gap is
+- **A measured gap at every joint.** The library draws joints with no gap, and 3x of no gap is
   still none, so printed as drawn the parts would not go together. `tools/ldraw/fit.py` cuts a gap
   into each socket shaped like the part that goes into it: 0.15 mm at the neck, cap, wrists and
   legs (they turn and hold their pose), 0.2 mm at the shoulders (the arm's pin has a lip that must
   pass the hole), 0.1 mm where the hips go into the torso (they should stay put). The table is in
-  `src/BrickFigures/figure4x/README.md`. These are first guesses; this print settles them.
-- **The CTO emblem carved 1 mm deep** into the shirt front (28.8 mm across, 4x the true-size
-  shirt box) and the cap's crown (19.2 mm).
+  `src/BrickFigures/figure3x/README.md`. These are first guesses; this print settles them.
+- **The CTO emblem carved 1 mm deep** into the shirt front (21.6 mm across, 3x the true-size
+  shirt box) and the cap's crown (14.4 mm).
 
-  ![The carved emblem on the torso and on the cap's crown, close up](brick-figures-1-media/figure-4x-emblems.png)
+  ![The carved emblem on the torso and on the cap's crown, close up (drawn at 4x)](brick-figures-1-media/figure-4x-emblems.png)
 
 - **Each part turned so its pins print strong:** torso, head, hips and legs stand as they do on
   the figure (neck post and hip pins upright, layers along them); each arm stands with its
   shoulder pin pointing up; each hand with its wrist pin up; the cap tipped onto its peak like the
   true-size one.
-- **Supports under every part, and a 5 mm brim** under the torso, head and hips, which stand on a
-  thin rim. These are set on each part alone (`object_settings:` in the recipe; `slice coaster`
-  writes them into the plate since 2026-12-09). The headless slice does not show supports, so
-  whether Studio keeps them is checked in Studio before any send.
+- **Supports from the bed only,** for the whole plate (`supports-bed-only-0.20.json`). From the bed
+  only, a support cannot start inside a joint socket and scar its 0.15 mm fit. The head, hips and
+  arms touch the bed at almost nothing, so they stand on supports. Studio's own automatic brim
+  goes where a part's footprint is small. Per-piece supports and brims were tried first; with any
+  supports but these, Studio's headless slice split the plate onto two bed plates
+  ([the write-up](../../issues/brick-figures-1-second-bed-plate.md)). Where the supports land, and
+  that the plate stays one bed plate in Studio itself, is checked in Studio before any send.
 
 ## After the print
 
@@ -115,8 +118,8 @@ black.
 |---|---|---|---|
 | The seven crowns | **Do:** Take a real brick figure's head. Press each crown onto its stud, smallest hole first. For each one, note whether it goes on, whether it lifts the figure when held by the crown and turned upside down, and whether the crown splits or whitens. **Look for:** the smallest hole that goes on without splitting, and the largest that still lifts the figure. | Somewhere around 4.95 to 5.00 mm: the stud is about 4.9 mm across, and printed holes come out a little small on this printer (the coaster fits, `tools/fit_gap.py`). | The size between the two answers becomes the seat for every hat printed to fit a real figure. None goes on: print a strip from 5.10 to 5.40. All fall off: print one from 4.60 to 4.90. |
 | The four emblems | **Do:** Look at each emblem from arm's length and up close. **Look for:** the smallest size where the arrow and the box's lines come out as separate black lines, not merged into a blob, and with no light plastic smeared over the black. | 1x (0.6 mm lines, under two nozzle widths) will blur; 3x is the likely first clean size, the 3 to 4 times true size the plan assumed. | The smallest clean size sets the figures' print scale. 1x or 2x clean: figures can print near true size. Only 4x clean: the figures print at about 16 cm tall. None clean: thicken the emblem lines (the outline tool's `--stroke` width) and test again. |
-| The 4x figure's joints | **Do:** Put the figure together: hips into the torso, legs onto the hips, arms into the shoulders, hands into the arms, head onto the neck, cap onto the head. Then move each joint. **Look for:** a part that will not go in, one that falls out when the figure is turned over, and one that will not hold a pose. | The 0.15 mm joints turn and hold; the hips stay in the torso. The shoulders are the riskiest: the arm's pin has a lip, and the 0.2 mm gap may still be too tight to push it through, or too loose to hold. | A joint too tight: widen its gap by 0.05 mm in `fit.py`'s call and reprint that part alone. Too loose: narrow it. The numbers that work become the defaults for every figure at this scale. |
-| The 4x figure's surfaces | **Do:** Look at the head, cap and arms closely, and at the carved emblems. **Look for:** flat facets on round faces, and whether the emblem's lines come out clean and separate. | The library draws curves with 16 flat sides, so at 4x the head and cap show facets. The carved lines are 2.4 mm (shirt) and 1.6 mm (cap) wide, several nozzle widths, so they should be clean. | Facets that look poor: smooth the curves in Blender before the next figure (backlog: Blender for other plates). Emblem lines that blur: carve deeper or wider. |
+| The 3x figure's joints | **Do:** Put the figure together: hips into the torso, legs onto the hips, arms into the shoulders, hands into the arms, head onto the neck, cap onto the head. Then move each joint. **Look for:** a part that will not go in, one that falls out when the figure is turned over, and one that will not hold a pose. | The 0.15 mm joints turn and hold; the hips stay in the torso. The shoulders are the riskiest: the arm's pin has a lip, and the 0.2 mm gap may still be too tight to push it through, or too loose to hold. | A joint too tight: widen its gap by 0.05 mm in `fit.py`'s call and reprint that part alone. Too loose: narrow it. The numbers that work become the defaults for every figure at this scale. |
+| The 3x figure's surfaces | **Do:** Look at the head, cap and arms closely, and at the carved emblems. **Look for:** flat facets on round faces, and whether the emblem's lines come out clean and separate. | The library draws curves with 16 flat sides, so at 3x the head and cap show facets. The carved lines are 1.8 mm (shirt) and 1.2 mm (cap) wide, several nozzle widths, so they should be clean. | Facets that look poor: smooth the curves in Blender before the next figure (backlog: Blender for other plates). Emblem lines that blur: carve deeper or wider. |
 | The cap | **Do:** Press the cap onto a real figure's head. Hold the figure by the cap and turn it upside down. **Look for:** whether it goes all the way down, whether it holds, and whether the peak and crown came out clean. | It grips if the strip's 4.95 crown grips. The band may bind, since it has no gap round the head. | It grips: the cap is the first real role hat, and other hats follow with the same hole. Its hole differs from the strip's pick: change `seat` in `BrickCap.scad` and reprint. The band binds while the hole fits: the band needs its own fix before more hats. |
 
 ## Approvals
@@ -134,4 +137,5 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-08 | changed: both tests on one recipe (iteration 2), on Omar's "can we not test multiple things on same plate": `slice coaster` now takes ready-made color parts | this page |
 | 2026-12-08 | changed: bed picture and bed outlines added, on Omar's comment on the hub's plate page that it had no picture; `slice coaster` now lays its pieces out apart instead of leaving them at their own 0,0 | this page |
 | 2026-12-08 | changed: a real cap added (iteration 3), on Omar's "add the cap" on the hub's plate page. He had asked why the bed held no hats | this page |
-| 2026-12-09 | changed: a 4x figure added (iteration 5; iteration 4 was the same parts before their meshes were thinned, never built), ten parts with measured joint gaps and the CTO emblem carved into the shirt and the cap, on Omar's "is the lego man composable like actual legos" and his pick "On this plate, at 4x" | this page |
+| 2026-12-09 | changed: a 4x figure added (iterations 4 and 5), ten parts with measured joint gaps and the CTO emblem carved into the shirt and the cap, on Omar's "is the lego man composable like actual legos" and his pick "On this plate, at 4x" | this page |
+| 2026-12-09 | changed: the figure made 3x (iterations 6 and 7: supports moved from per piece to the whole plate, from the bed only), on Omar's "make smaller, one plate" after the headless slice put the 4x figure at about 18 hours | this page |

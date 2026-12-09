@@ -1,5 +1,0 @@
-raw-3816c.stl: converted from LDraw part 3816c.dat "Minifig Leg Right"
-(https://library.ldraw.org/library/official/parts/3816c.dat) and the LDraw sub-files and primitives it uses, by Max Martin Richter [MMR1988]; James Jessiman; Massimo Maso [Sirio]; Tim Gould [timgould]; Orion Pobursky [OrionP]; Philippe Hurbain [Philo]; Willy Tschager [Holly-Wood]; Steffen [Steffen]; Mark Kennedy [mkennedy]; Marc Klein [marckl].
-LDraw.org Parts Library, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
-Modified: converted to STL, rescaled 4x.
-LEGO® is a trademark of the LEGO Group, which does not sponsor or endorse this project.

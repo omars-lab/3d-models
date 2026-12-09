@@ -1,10 +1,13 @@
-// A brick figure at 4x true size, made of separate parts that fit together like a real one
+// A brick figure at k times true size (3x on brick-figures-1), made of separate parts that fit together like a real one
 // (Omar, 2026-12-09: "is the lego man composable like actual legos"; a whole figure on
-// brick-figures-1 at 4x, wearing a cap, the role's emblem cut into the shirt and the hat).
+// brick-figures-1, wearing a cap, the role's emblem cut into the shirt and the hat; first built at
+// 4x, then 3x on his "make smaller, one plate" when 4x came to 18 hours of printing).
 //
-// The parts are the LDraw library's (credit lines beside each mesh in ldraw4x/), converted with
-//   node tools/ldraw/ldraw-to-stl.mjs <id> --scale 4 --keep-origin --allow-open --out <raw>
-//   blender -b --factory-startup --python tools/ldraw/repair.py -- <raw> src/BrickFigures/ldraw4x/<id>.stl
+// The whole figure is built by tools/ldraw/build-figure.sh <k>; the steps below are what it runs.
+//
+// The parts are the LDraw library's (credit lines beside each mesh in ldraw<k>x/), converted with
+//   node tools/ldraw/ldraw-to-stl.mjs <id> --scale <k> --keep-origin --allow-open --out <raw>
+//   blender -b --factory-startup --python tools/ldraw/repair.py -- <raw> src/BrickFigures/ldraw<k>x/<id>.stl
 // so each sits where the library puts it, and is put together here in the library's own pose:
 // the placements of shortcut part 76382 (torso, arms, hands) and 3815c01 (hips, legs), the head
 // and hat 24 units above the torso, the hips 32 below it.
@@ -13,8 +16,9 @@
 
 show = "assembly";
 
-S = 1.6;   // mm per library unit at 4x (0.4 mm x 4)
-dir = "ldraw4x/";
+k = 3;          // times true size
+S = 0.4 * k;    // mm per library unit
+dir = str("ldraw", k, "x/");
 
 // The library's frame is y down; the meshes were turned z up by (x, y, z) -> (x, z, -y). A
 // library placement (matrix M, offset t in units) becomes C M C^-1, offset C t S, here.
@@ -50,7 +54,7 @@ if (show == "posed")
 
 // ── The emblem, carved into the shirt and the cap ───────────────────────────────────────────────
 // Omar, 2026-12-09: "a version of the icon where its carved into hat and shirt". Cut into the
-// fitted parts (figure4x/, joint gaps already in), straight in from the front (-y, where the cap's
+// fitted parts (figure<k>x/, joint gaps already in), straight in from the front (-y, where the cap's
 // peak points), carve_depth deep measured along y, so the cut keeps its depth on the cap's
 // curved crown: the part minus itself moved back carve_depth is a skin on the front faces, and the
 // emblem's share of that skin is what is removed.
@@ -58,14 +62,15 @@ include <emblems/the-cto.scad>
 
 carve_depth = 1.0;
 // name: emblem mm per emblem unit, centre (x, z) in mm, how far forward (-y, mm) the cut reaches.
-// The torso's emblem is 4x the true-size shirt box (0.3 mm a unit, ShirtTest.scad); the cap's is
+// Sizes and places are given at 4x and scale with k. The torso's emblem is k times the true-size
+// shirt box (0.3 mm a unit, ShirtTest.scad); the cap's is
 // two thirds of that to sit on the crown, and its cut stops at y = -30, just past the crown's
 // front, so it does not nick the peak's edge (which rises into the emblem's height out front).
 carve = [
-    ["torso", 1.2, [0, -22], 95],
-    ["cap",   0.8, [0, 43],  30],
+    ["torso", 1.2 * k / 4, [0, -22 * k / 4], 95],
+    ["cap",   0.8 * k / 4, [0, 43 * k / 4],  30 * k / 4],
 ];
-fitted = "figure4x/";
+fitted = str("figure", k, "x/");
 
 module emblem_prism(unit, at, reach)
     translate([at[0], 0, at[1]]) rotate([90, 0, 0]) translate([0, 0, -5])   // y from +5 out to -reach
@@ -74,7 +79,7 @@ module emblem_prism(unit, at, reach)
 // The emblem's shape for one part; tools/ldraw/fit.py `carve` does the cut (OpenSCAD's own boolean
 // fails on these meshes):
 //   OpenSCAD -D 'show="emblem"' -D 'name="torso"' -o prism.stl src/BrickFigures/BrickFigure.scad
-//   blender -b --factory-startup --python tools/ldraw/fit.py -- carve figure4x/torso.stl prism.stl out.stl 1.0
+//   blender -b --factory-startup --python tools/ldraw/fit.py -- carve figure<k>x/torso.stl prism.stl out.stl 1.0
 module emblem_for(n) let(c = [for (e = carve) if (e[0] == n) e][0]) emblem_prism(c[1], c[2], c[3]);
 if (show == "emblem") emblem_for(name);
 
@@ -87,7 +92,7 @@ if (show == "emblem") emblem_for(name);
 // true-size cap (BrickCap.scad, 9.8 degrees). fit.py `place` then sets each on z = 0.
 //   OpenSCAD -D 'show="print"' -D 'name="arm-right"' -o out.stl src/BrickFigures/BrickFigure.scad
 cap_tilt = 9.8;
-// name, file in figure4x/, turn applied after the pose is undone
+// name, file in figure<k>x/, turn applied after the pose is undone
 printed = [
     ["torso",      "torso-carved", [0, 0, 0]],
     ["head",       "head",         [0, 0, 0]],

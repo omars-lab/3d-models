@@ -508,7 +508,7 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
     if (!studioBin) {
       console.log("geometry verify: skipped — no headless BambuStudio found (install it or --no-verify-geometry).");
     } else {
-      const ok = await verifyGeometry(studioBin, members, coasters, settingsName, filamentName, opts.timeout, scratch);
+      const ok = await verifyGeometry(studioBin, members, coasters, settingsName, filamentName, opts.timeout, scratch, outPath.replace(/\.3mf$/i, ".verify.json"));
       if (!ok) {
         console.error("geometry verify FAILED — the assembled plate did not slice clean headless (tag-stripped).");
         process.exitCode = 1;
@@ -591,6 +591,7 @@ export async function verifyGeometry(
   filamentName: string,
   timeout: string,
   scratch: string,
+  keepResultAs?: string,
 ): Promise<boolean> {
   const strippedPath = join(scratch, "verify.3mf");
   writeThreeMf(stripApplicationTag(members), strippedPath, join(scratch, "verify-asm"));
@@ -629,8 +630,16 @@ export async function verifyGeometry(
   if (existsSync(resultPath)) {
     try {
       const result = JSON.parse(readFileSync(resultPath, "utf8")) as {
-        sliced_plates?: Array<{ objects?: Array<{ name?: string }> }>;
+        sliced_plates?: Array<{ objects?: Array<{ name?: string }>; total_predication?: number; warning_message?: string }>;
       };
+      // Keep Studio's own account beside the plate, and say what each bed plate holds: a plate that
+      // Studio splits in two is otherwise invisible once the scratch dir is gone.
+      if (keepResultAs) copyFileSync(resultPath, keepResultAs);
+      (result.sliced_plates ?? []).forEach((p, i) => {
+        const mins = Math.round((p.total_predication ?? 0) / 60);
+        console.log(`geometry verify: bed plate ${i + 1}: ${p.objects?.length ?? 0} object(s), about ${mins} min (headless estimate)`);
+        if (p.warning_message) console.log(`  warning: ${p.warning_message.replace(/\n/g, " ")}`);
+      });
       const objects = result.sliced_plates?.[0]?.objects ?? [];
       const loaded = objects.length;
       ev("coaster_verify_done", { loaded, expected: coasters.length });
