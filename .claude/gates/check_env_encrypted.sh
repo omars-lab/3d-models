@@ -29,6 +29,11 @@ MODE="${1:-tracked}"
 # any keys, and its values are placeholders. gitleaks still scans it.
 ENV_PATTERN='(^|/)\.env($|\.)'
 EXEMPT='(^|/)\.env\.example$'
+# The private key under another name: any path ending in .keys, or (in git's modes) a staged or
+# tracked file holding a line in the shape dotenvx writes to .env.keys. The same shape is in
+# .githooks/pre-commit.d/11-env-encrypted, which decides whether to run this check at all.
+KEYS_PATTERN='\.keys$'
+KEY_RE="DOTENV_PRIVATE_KEY[A-Z0-9_]*[ ]*=[ ]*[\"']?[0-9a-f]{64}"
 
 # The one rule for a value line, mirrored in tools/bambu/src/config.ts (CIPHER_LINE,
 # PUBKEY_LINE) and held to the same cases by .claude/gates/env-line-cases.tsv, which both
@@ -73,6 +78,10 @@ fix_hint() {
   if [ "$mode" = "--staged" ]; then
     # The line number only, never a command that prints the line: it may be a secret.
     printf '%s\n' "Fix: open $(qpath "$1") in an editor and delete the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
+  elif [ "$mode" = tracked ]; then
+    # Tracked mode reads the copy git holds (staged or committed), so an edit on disk alone
+    # does not clear it.
+    printf '%s\n' "Fix: open $(qpath "$1") in an editor and delete the line that is line $2 in the copy git holds (staged or committed; the file on disk may differ), then stage it again (git add $(qpath "$1")). $(check_then_set "$1")"
   else
     printf '%s\n' "Fix: open $(qpath "$1") in an editor and delete line $2. $(check_then_set "$1")"
   fi
@@ -85,6 +94,8 @@ fix_hint() {
 fix_hint_char() {
   if [ "$mode" = "--staged" ]; then
     printf '%s\n' "Fix: open $(qpath "$1") in an editor that shows invisible characters and remove the stray character from the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
+  elif [ "$mode" = tracked ]; then
+    printf '%s\n' "Fix: open $(qpath "$1") in an editor that shows invisible characters and remove the stray character from the line that is line $2 in the copy git holds (staged or committed; the file on disk may differ), then stage it again (git add $(qpath "$1")). $(check_then_set "$1")"
   else
     printf '%s\n' "Fix: open $(qpath "$1") in an editor that shows invisible characters and remove the stray character from line $2. $(check_then_set "$1")"
   fi
@@ -128,33 +139,47 @@ EOF
 }
 
 # key_committed <path> — true when the key at <path> is already in history: HEAD has the path,
-# or the bytes git holds for it (its blob) were committed under any path, as a renamed or copied
-# key's were.
+# or the bytes git holds for it (its blob) were committed under any path in HEAD's history, as a
+# renamed or copied key's were. HEAD's history only, never --all: --all also reads refs/stash,
+# and a key that was only ever stashed was never committed.
 key_committed() {
   git cat-file -e "HEAD:$1" 2>/dev/null && return 0
   blob=$(git rev-parse -q --verify ":$1" 2>/dev/null) || return 1
-  [ -n "$(git log --all --find-object="$blob" --format=%H -1 2>/dev/null)" ]
+  git rev-parse -q --verify HEAD >/dev/null 2>&1 || return 1
+  [ -n "$(git log HEAD --find-object="$blob" --format=%H -1 2>/dev/null)" ]
 }
 
+# scan <mode> <paths> [<key paths>] — <key paths>: files whose content holds a private key line
+# (found by the caller with git), checked as a private key whatever their name.
 scan() {
-  mode="$1"; files="$2"
+  mode="$1"; files="$2"; keyfiles="${3:-}"
   work=$(mktemp) || return 2
   list=$(mktemp) || { rm -f "$work"; return 2; }
   # One path a line, read line by line: a path holding a space or a tab is one path, never split
   # into words. The callers turn git's NUL-separated list into lines (one_a_line) and keep out
   # any path holding a line break: such an env path is refused by name before the scan.
-  envs=$(filt "$files" -E "$ENV_PATTERN") && envs=$(filt "$envs" -vE "$EXEMPT") || {
+  envs=$(filt "$files" -E -e "$ENV_PATTERN" -e "$KEYS_PATTERN") && envs=$(filt "$envs" -vE "$EXEMPT") || {
     echo "  BLOCK — could not list the files to check (a helper process failed); refusing rather than checking nothing. Fix: run the check again." >&2
     rm -f "$work" "$list"; return 1; }
-  printf '%s\n' "$envs" >"$list"
+  # Each path once: a .env* file holding a key line is in both lists.
+  printf '%s\n%s\n' "$envs" "$keyfiles" | awk 'NF && !seen[$0]++' >"$list" || {
+    echo "  BLOCK — could not list the files to check (a helper process failed); refusing rather than checking nothing. Fix: run the check again." >&2
+    rm -f "$work" "$list"; return 1; }
   violations=0
 
   while IFS= read -r f <&3 || [ -n "$f" ]; do
     [ -n "$f" ] || continue
     qf=$(qpath "$f")
     # The private key. Never committed, under any name — this is the one file
-    # whose leak makes every encrypted value in the repo readable.
-    case "$f" in
+    # whose leak makes every encrypted value in the repo readable: a .keys path, or a file
+    # the caller found holding a key line.
+    iskey=$f
+    case "
+$keyfiles
+" in *"
+$f
+"*) iskey="$f.keys" ;; esac
+    case "$iskey" in
       *.keys|*.keys.*)
         violations=$((violations + 1))
         case "$mode" in
@@ -164,6 +189,8 @@ scan() {
           --staged|tracked)
             if key_committed "$f"; then
               keyfix="It is already committed, so every value it opens is exposed: rotate it (a new keypair, every value set again), then git rm --cached $qf and add it to .gitignore."
+            elif [ "$mode" = tracked ]; then
+              keyfix="It is staged but not committed yet: unstage it (git rm --cached $qf) and add it to .gitignore."
             else
               keyfix="Fix: unstage it (git rm --cached $qf) and add it to .gitignore."
             fi ;;
@@ -190,11 +217,19 @@ scan() {
     if [ "$mode" != "--file" ]; then
       git show ":$f" >"$work" 2>/dev/null || {
         violations=$((violations + 1))
-        printf '%s\n' "  BLOCK $qf — cannot read the staged blob, so it cannot be checked. Fix: stage it again (git add $qf) and commit again." >&2
+        if [ "$mode" = tracked ]; then
+          printf '%s\n' "  BLOCK $qf — cannot read the copy git holds for it (staged or committed), so it cannot be checked. Fix: stage it again (git add $qf), or run git fsck if that fails." >&2
+        else
+          printf '%s\n' "  BLOCK $qf — cannot read the staged blob, so it cannot be checked. Fix: stage it again (git add $qf) and commit again." >&2
+        fi
         continue
       }
     else
-      [ -f "$f" ] || continue
+      [ -f "$f" ] || {
+        violations=$((violations + 1))
+        printf '%s\n' "  BLOCK $qf — no such file (or not a regular file), so it cannot be checked. Fix: check the path." >&2
+        continue
+      }
       cat "$f" >"$work" || {
         violations=$((violations + 1))
         printf '%s\n' "  BLOCK $qf — could not read it (a helper process failed), so it cannot be checked. Fix: run the check again." >&2
@@ -457,7 +492,8 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
         && git config core.excludesFile /dev/null && git config diff.renames true \
         && git config user.name t && git config user.email t@example.com \
         && mkdir -p .claude/gates && cp "$gate_src" .claude/gates/ && git add .claude && git commit -q -m gate \
-        && eval "$2" && if [ -n "${HC_TRACKED:-}" ]; then ! sh .claude/gates/check_env_encrypted.sh >/dev/null 2>"$d.out"
+        && eval "$2" && cd "${HC_SUBDIR:-.}" \
+        && if [ -n "${HC_TRACKED:-}" ]; then ! sh "$d/.claude/gates/check_env_encrypted.sh" >/dev/null 2>"$d.out"
                         else ! sh "$hook_src" >/dev/null 2>"$d.out"; fi ) \
       && grep -qF -- "${3:-is PLAINTEXT}" "$d.out" && { [ -z "${4:-}" ] || ! grep -qF -- "$4" "$d.out"; }
     if [ $? -eq 0 ]; then
@@ -528,12 +564,43 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   hook_case "a committed private key copied to a new name, saying to rotate it" \
     "printf 'K=a\n' > .env.keys && git add .env.keys && git commit -q -m k && mkdir -p k2 && cp .env.keys k2/.env.keys && git add k2/.env.keys" \
     'already committed, so every value it opens is exposed: rotate it' 'unstage'
+  # Only real history counts as committed: a key that was only ever stashed (refs/stash) was not.
+  hook_case "a private key once stashed, saying to unstage it, not to rotate it" \
+    "printf 'K=a\n' > .env.keys && git add .env.keys && git stash -q && printf 'K=a\n' > .env.keys && git add .env.keys && git rev-parse -q --verify refs/stash >/dev/null" \
+    "unstage it (git rm --cached '.env.keys')" 'rotate'
+  # The private key under another name: any .keys path, or a key line in any staged file. The key
+  # is built at run time, so this file never holds the shape it looks for.
+  hook_case "a private key renamed to some.keys" \
+    "printf 'K=a\n' > some.keys && git add some.keys" "this is the dotenvx PRIVATE KEY"
+  hook_case "a private key line in a file with another name" \
+    "printf 'DOTENV_PRIVATE_KEY=\"%s\"\n' \"\$(printf '%064d' 0)\" > notes.txt && git add notes.txt" \
+    "BLOCK 'notes.txt' — this is the dotenvx PRIVATE KEY"
+  # git's modes work from any folder: the paths git prints are read from the top folder.
+  HC_SUBDIR=sub
+  hook_case "a symlinked .env, run from a subfolder" \
+    "mkdir -p sub && printf 'x\n' > sub/target && ln -s target sub/.env && git add sub" \
+    "a symlinked .env isn't allowed"
+  HC_SUBDIR=""
   # Tracked mode (make validate-env): the bytes git holds, whatever is on disk.
   HC_TRACKED=1
   hook_case "a committed plaintext .env missing from disk (tracked mode)" \
     "printf '%s\n' '$plain' > .env && git add .env && git commit -q -m e && rm .env"
-  hook_case "a committed plaintext .env with ciphertext on disk (tracked mode)" \
-    "printf '%s\n' '$plain' > .env && git add .env && git commit -q -m e && printf 'TOKEN=encrypted:QUJD\n' > .env"
+  hook_case "a committed plaintext .env with ciphertext on disk, saying to stage the fix (tracked mode)" \
+    "printf '%s\n' '$plain' > .env && git add .env && git commit -q -m e && printf 'TOKEN=encrypted:QUJD\n' > .env" \
+    "delete the line that is line 1 in the copy git holds (staged or committed; the file on disk may differ), then stage it again (git add '.env')"
+  # The files on disk git would take next: changed and not staged, or new and not ignored.
+  hook_case "an unstaged plaintext edit of a committed .env (tracked mode)" \
+    "printf 'TOKEN=encrypted:QUJD\n' > .env && git add .env && git commit -q -m e && printf '%s\n' '$plain' > .env" \
+    "BLOCK '.env':1 — \`TOKEN\` is PLAINTEXT"
+  hook_case "a new plaintext .env not yet added (tracked mode)" \
+    "mkdir -p n && printf '%s\n' '$plain' > n/.env" "BLOCK 'n/.env':1 — \`TOKEN\` is PLAINTEXT"
+  hook_case "a private key line in a tracked file with another name (tracked mode)" \
+    "printf 'DOTENV_PRIVATE_KEY=\"%s\"\n' \"\$(printf '%064d' 0)\" > notes.txt && git add notes.txt && git commit -q -m n" \
+    "BLOCK 'notes.txt' — this is the dotenvx PRIVATE KEY"
+  HC_SUBDIR=sub
+  hook_case "a committed plaintext .env in the top folder, run from a subfolder (tracked mode)" \
+    "printf '%s\n' '$plain' > .env && mkdir -p sub && printf 'x\n' > sub/f && git add .env sub && git commit -q -m e"
+  HC_SUBDIR=""
   hook_case "a private key only staged, saying to unstage it (tracked mode)" \
     "printf 'K=a\n' > .env.keys && git add .env.keys" \
     "unstage it (git rm --cached '.env.keys')" 'rotate'
@@ -556,6 +623,13 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
     echo "  ok    a symlinked .env on disk gets its own message"
   else
     echo "  FAIL  the symlinked .env BLOCK: $(head -1 "$tmp/sl.out")"; failures=$((failures + 1))
+  fi
+  # --file on a path that is not there refuses: a mistyped path must not read as a clean file.
+  if ! sh "$gate_src" --file "$tmp/nowhere/.env" 2>"$tmp/nf.out" && grep -q 'no such file' "$tmp/nf.out" \
+     && ! sh "$gate_src" --file "$tmp/nowhere/notes.txt" 2>/dev/null; then
+    echo "  ok    --file on a missing path refuses"
+  else
+    echo "  FAIL  --file on a missing path passed"; failures=$((failures + 1))
   fi
   msg_case "a plaintext value that reads EMPTY_CIPHERTEXT is called plaintext" 'A=EMPTY_CIPHERTEXT' \
     'is PLAINTEXT' 'with no ciphertext'
@@ -626,6 +700,15 @@ SOH=$(printf '\001')
 one_a_line() { tr '\n\0' '\001\n'; }
 
 all=""
+keyfiles=""
+disk=""
+# git's modes work from the top folder: git ls-files lists only what is under the current folder,
+# and every path below is read as from the top (git show ":$f", git ls-files -s).
+case "$MODE" in
+  --staged|tracked)
+    top=$(git rev-parse --show-toplevel) && cd "$top" \
+      || { echo "  BLOCK — could not find this repo's top folder. Fix: run the check inside the repo." >&2; exit 1; } ;;
+esac
 case "$MODE" in
   --self-test) self_test; exit $? ;;
   # -z: git's list NUL-separated and unquoted. Without it git writes a path holding a non-ASCII
@@ -633,11 +716,19 @@ case "$MODE" in
   # R: a file renamed to .env (git mv). T: a .env symlink turned into a file. Both are new
   # content here.
   # A pipeline's status is its last command's, so a one_a_line that dies refuses (see filt).
+  # A private key under any name: a staged file whose change holds a key line (-G), kept when the
+  # staged copy still holds one (a removed key line is fine); in tracked mode, any tracked file.
   --staged) all=$(git diff --cached --name-only -z --diff-filter=ACMRT | one_a_line) \
+              && keyfiles=$(git diff --cached --name-only -z --diff-filter=ACMRT -G"$KEY_RE" | one_a_line) \
               || { echo "  BLOCK — could not list the staged files (a helper process failed). Fix: run the check again." >&2; exit 1; } ;;
+  # Tracked mode also reads env files on disk that git would take next: changed and not staged,
+  # or new and not ignored. The commit hook reads only what is staged; this is the one look at them.
   tracked)  all=$(git ls-files -z | one_a_line) \
+              && disk=$( { git diff --name-only -z --diff-filter=d && git ls-files -z -o --exclude-standard; } | one_a_line) \
               || { echo "  BLOCK — could not list the tracked files (a helper process failed). Fix: run the check again." >&2; exit 1; } ;;
-  --file)   files="${2:-}"; [ -n "$files" ] || { echo "usage: $0 --file <path>" >&2; exit 2; } ;;
+  --file)   files="${2:-}"; [ -n "$files" ] || { echo "usage: $0 --file <path>" >&2; exit 2; }
+            [ -f "$files" ] || [ -L "$files" ] \
+              || { printf '%s\n' "  BLOCK $(qpath "$files") — no such file, so it cannot be checked. Fix: check the path." >&2; exit 1; } ;;
   *) echo "usage: $0 [--staged | --file <path> | --self-test]" >&2; exit 2 ;;
 esac
 
@@ -660,7 +751,37 @@ if [ -n "$nlpaths" ]; then
     printf '%s\n' "  BLOCK \"$shown\" — this path holds a line break or another control character, so it cannot be checked or printed as it is. Fix: rename it (git mv) to a name without one." >&2
   done
 fi
-if scan "$MODE" "$files" && [ -z "$nlpaths" ]; then
+# Key lines by content: staged, the files whose change touched one, kept only when the staged
+# copy still holds one; tracked, every tracked text file that holds one (git grep on the index).
+case "$MODE" in
+  --staged)
+    kept=""
+    while IFS= read -r k; do
+      [ -n "$k" ] || continue
+      # Kept unless grep says "no key line" (1): a grep that died keeps it, so it is refused.
+      git show ":$k" 2>/dev/null | grep -Eq "$KEY_RE"
+      [ $? -eq 1 ] || kept="$kept$k
+"
+    done <<EOF
+$keyfiles
+EOF
+    keyfiles=$kept ;;
+  tracked)
+    keyfiles=$(git grep --cached -lzIE "$KEY_RE" | one_a_line); [ $? -le 1 ] \
+      || { echo "  BLOCK — could not search the tracked files for a private key (a helper process failed). Fix: run the check again." >&2; exit 1; } ;;
+esac
+if [ -n "$keyfiles" ]; then
+  keyfiles=$(LC_ALL=C filt "$keyfiles" -v '[[:cntrl:]]') \
+    || { echo "  BLOCK — could not list the files to check (a helper process failed); refusing rather than checking nothing. Fix: run the check again." >&2; exit 1; }
+fi
+ok=1
+scan "$MODE" "$files" "$keyfiles" || ok=0
+if [ -n "$disk" ]; then
+  disk=$(LC_ALL=C filt "$disk" -v '[[:cntrl:]]') \
+    || { echo "  BLOCK — could not list the files on disk (a helper process failed). Fix: run the check again." >&2; exit 1; }
+  scan --file "$disk" || ok=0
+fi
+if [ "$ok" = 1 ] && [ -z "$nlpaths" ]; then
   echo "check_env_encrypted: OK (every checked env value is encrypted)."
   exit 0
 fi

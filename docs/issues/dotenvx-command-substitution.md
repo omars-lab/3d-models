@@ -81,11 +81,17 @@ The round-by-round history is in the commits and PRs (#1070, #1072). What holds 
   (`read -rs v && dotenvx set KEY "$v" -f <file>; unset v`). Paths are printed in single
   quotes, the same way in both.
 - **The commit check reads what git holds.** It lists staged paths with
-  `-z --diff-filter=ACMRT` (renames and type changes included) and reads the staged or
-  committed bytes, never the worktree. An env path holding a line break or another control
-  character, and a symlinked `.env`, are refused by name. A private key is refused under any
-  `.env` name: one already in history (HEAD has the path, or its bytes were committed under
-  another) gets "rotate it"; one only staged gets "unstage it".
+  `-z --diff-filter=ACMRT` (renames and type changes included), works from the top folder
+  whatever folder it is run in, and reads the staged or committed bytes. An env path holding a
+  line break or another control character, and a symlinked `.env`, are refused by name. A
+  private key is refused under a `.env` name, any `.keys` name, or any name when a file holds a
+  line in the shape dotenvx writes to `.env.keys`. One already in HEAD's history (HEAD has the
+  path, or its bytes were committed there under another) gets "rotate it"; one only staged, or
+  only ever stashed, gets "unstage it". `make validate-env` also reads env files on disk that
+  are changed and not staged, or new and not ignored. `--file` on a missing path refuses.
+- **It fails closed when a helper dies.** macOS's `/bin/dash` crashes a forked child now and
+  then; a list or a name a crashed helper left empty is refused, never read as "nothing here"
+  (omars-lab/3d-models#1073).
 - **bambu fails loud.** A key that does not open the file, a malformed `.mcp.json` (named by
   position only, never its text) and a config refusal are each one line naming the cause,
   never "Not configured" or a stack trace.

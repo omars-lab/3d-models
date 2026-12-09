@@ -16,13 +16,20 @@
 # new content here. A real line break inside a path becomes \001 first (as the gate reads it),
 # so the path stays one line: an env path holding one goes to the gate, which refuses it by
 # name, and any other path does not.
-git diff --cached --name-only -z --diff-filter=ACMRT | tr '\n\0' '\001\n' | grep -qE '(^|/)\.env($|\.)' || exit 0
+# A private key under another name reaches the gate too: a path ending in .keys, or a staged
+# change touching a line in the shape dotenvx writes to .env.keys (the gate's KEY_RE; keep the
+# two the same).
+KEY_RE="DOTENV_PRIVATE_KEY[A-Z0-9_]*[ ]*=[ ]*[\"']?[0-9a-f]{64}"
+if ! git diff --cached --name-only -z --diff-filter=ACMRT | tr '\n\0' '\001\n' | grep -qE '(^|/)\.env($|\.)|\.keys$' \
+   && [ -z "$(git diff --cached --name-only --diff-filter=ACMRT -G"$KEY_RE")" ]; then
+  exit 0
+fi
 # Same worktree caveat as 30-docs-gate: `gh-pages` carries `.githooks` and not
 # `.claude`. But an env file staged there is exactly the leak this exists for,
 # so unlike the docs gate this fails closed instead of skipping.
 GATE="$(git rev-parse --show-toplevel)/.claude/gates/check_env_encrypted.sh"
 if [ ! -f "$GATE" ]; then
-  echo "pre-commit: an .env* file is staged but this worktree has no $GATE — refusing" >&2
+  echo "pre-commit: an .env* file or a private key is staged but this worktree has no $GATE — refusing" >&2
   exit 1
 fi
 exec sh "$GATE" --staged
