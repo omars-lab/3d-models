@@ -1,0 +1,5 @@
+raw-4485b.stl: converted from LDraw part 4485b.dat "Minifig Cap with Long Flat Peak"
+(https://library.ldraw.org/library/official/parts/4485b.dat) and the LDraw sub-files and primitives it uses, by Chris Böhnke [KnightOfTarenta]; James Jessiman; Willy Tschager [Holly-Wood]; Max Martin Richter [MMR1988].
+LDraw.org Parts Library, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Modified: converted to STL, rescaled 4x.
+LEGO® is a trademark of the LEGO Group, which does not sponsor or endorse this project.

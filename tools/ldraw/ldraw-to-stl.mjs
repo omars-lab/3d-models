@@ -117,10 +117,11 @@ if (args.includes("--lay-flat")) {
   log("lay_flat", `part=${part} tilt_deg=${best.deg.toFixed(2)} resting_length_mm=${best.span.toFixed(2)}`);
 }
 
-// Sit on z = 0, centred on x and y.
+// Sit on z = 0, centred on x and y. --keep-origin leaves the part where the library puts it (its
+// origin at 0,0,0, still z up), so parts can be put together in the library's own pose.
 const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
 for (let i = 0; i < positions.length; i++) { const k = i % 3; min[k] = Math.min(min[k], positions[i]); max[k] = Math.max(max[k], positions[i]); }
-const shift = [-(min[0] + max[0]) / 2, -(min[1] + max[1]) / 2, -min[2]];
+const shift = args.includes("--keep-origin") ? [0, 0, 0] : [-(min[0] + max[0]) / 2, -(min[1] + max[1]) / 2, -min[2]];
 for (let i = 0; i < positions.length; i++) positions[i] += shift[i % 3];
 // Where the part's own origin landed: for a hat, the axis of its socket; for a head, of its stud.
 log("origin", `part=${part} origin_mm="${shift.map((s) => s.toFixed(3)).join(" ")}"`);
