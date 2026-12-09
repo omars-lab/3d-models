@@ -5,12 +5,21 @@ import { join } from "node:path";
 
 // A config that cannot be read (a .env line refused, a key that does not open it) must come out
 // as a failed check or a printed note, never as a crash that hides everything else.
-vi.mock("../config.js", async (orig) => ({
-  ...(await orig<typeof import("../config.js")>()),
+// rootMoved: bambuRepoRoot throws, as it does when bambu's source has been moved.
+const rootMoved = vi.hoisted(() => ({ on: false }));
+vi.mock("../config.js", async (orig) => {
+  const real = await orig<typeof import("../config.js")>();
+  return {
+  ...real,
+  bambuRepoRoot: (...a: Parameters<typeof real.bambuRepoRoot>) => {
+    if (rootMoved.on) throw new Error("bambu's source was moved (test).");
+    return real.bambuRepoRoot(...a);
+  },
   loadConfig: () => {
     throw new Error("/repo/.env line 3 is not KEY=encrypted:<ciphertext> (test)");
   },
-}));
+  };
+});
 
 // No real BambuStudio, ffmpeg or Bambu Connect: their probes are slow and depend on the Mac.
 vi.mock("../backends/studio-cli.js", () => ({ probeStudio: async () => ({ found: false }) }));
@@ -111,6 +120,26 @@ describe("setup check-env", () => {
         err.mockRestore();
       }
     } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("reads a named file without looking up the repo root, and says a failed lookup in one line", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bambu-check-env-"));
+    rootMoved.on = true;
+    try {
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        // A named file is judged on its own: "not found", never the root lookup's failure.
+        expect(runCheckEnv(join(dir, "typo.env"))).toBe(1);
+        expect(String(err.mock.calls[0]?.[0])).toMatch(/typo\.env: not found/);
+        expect(runCheckEnv(undefined)).toBe(1);
+        expect(String(err.mock.calls[1]?.[0])).toMatch(/could not find this repo's \.env: bambu's source was moved/);
+      } finally {
+        err.mockRestore();
+      }
+    } finally {
+      rootMoved.on = false;
       rmSync(dir, { recursive: true, force: true });
     }
   });

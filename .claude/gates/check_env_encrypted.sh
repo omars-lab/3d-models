@@ -101,39 +101,67 @@ CR=$(printf '\r')
 LS=$(printf '\342\200\250')
 PS=$(printf '\342\200\251')
 
+# qpath <path> — the path as the shell would quote it (printf %q), so a printed path with a space,
+# a quote or a tab can be read and pasted. A shell whose printf has no %q (dash) gets '…' quoting.
+# shellcheck disable=SC3050  # %q is used only where this test shows the shell's printf has it
+if [ "$(printf '%q' 'a b' 2>/dev/null)" = 'a\ b' ]; then
+  # shellcheck disable=SC3050
+  qpath() { printf '%q' "$1"; }
+else
+  qpath() {
+    case "$1" in
+      *[!A-Za-z0-9._/+=:@%,-]*) printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")" ;;
+      *) printf '%s' "$1" ;;   # a plain path prints bare, as %q prints it
+    esac
+  }
+fi
+
 scan() {
   mode="$1"; files="$2"
   work=$(mktemp) || return 2
-  list=$(mktemp) || return 2
+  list=$(mktemp) || { rm -f "$work"; return 2; }
   # One path a line, read line by line: a path holding a space or a tab is one path, never split
-  # into words. (The callers turn git's NUL-separated list into lines; a path holding a newline
-  # becomes pieces that do not exist, each refused below as unreadable.)
+  # into words. The callers turn git's NUL-separated list into lines, after refusing any path
+  # that holds a line break (newline_paths): such a path would come out here as pieces.
   printf '%s\n' "$files" | grep -E "$ENV_PATTERN" | grep -vE "$EXEMPT" >"$list" || true
   violations=0
 
   while IFS= read -r f <&3 || [ -n "$f" ]; do
     [ -n "$f" ] || continue
+    qf=$(qpath "$f")
     # The private key. Never committed, under any name — this is the one file
     # whose leak makes every encrypted value in the repo readable.
     case "$f" in
       *.keys|*.keys.*)
         violations=$((violations + 1))
+        rotate="It is already committed, so every value it opens is exposed: rotate it (a new keypair, every value set again), then git rm --cached $qf and add it to .gitignore."
         case "$mode" in
-          --staged) keyfix="Fix: unstage it (git rm --cached $f); it stays on disk and ignored." ;;
-          tracked)  keyfix="It is already committed, so every value it opens is exposed: rotate it (a new keypair, every value set again), then git rm --cached $f." ;;
-          *)        keyfix="Keep it out of git: it stays on disk and ignored." ;;
+          # Staged, and in HEAD too (a change to a committed key): already out, so rotate.
+          --staged) if git cat-file -e "HEAD:$f" 2>/dev/null; then keyfix="$rotate"
+                    else keyfix="Fix: unstage it (git rm --cached $qf) and add it to .gitignore."; fi ;;
+          tracked)  keyfix="$rotate" ;;
+          *)        keyfix="Keep it out of git: add it to .gitignore." ;;
         esac
-        echo "  BLOCK $f — this is the dotenvx PRIVATE KEY. It must never be committed. $keyfix" >&2
+        echo "  BLOCK $qf — this is the dotenvx PRIVATE KEY. It must never be committed. $keyfix" >&2
         continue
         ;;
     esac
+
+    # A symlink: git stores the path it points to, not the file, and dotenvx follows it.
+    # Refused with its own fix; the line advice below would point at the link's text.
+    if { [ "$mode" = "--staged" ] && [ "$(git ls-files -s -- "$f" | cut -c1-6)" = 120000 ]; } \
+       || { [ "$mode" != "--staged" ] && [ -L "$f" ]; }; then
+      violations=$((violations + 1))
+      echo "  BLOCK $qf — a symlinked .env isn't allowed (git stores where it points, not the file). Fix: replace it with a real file." >&2
+      continue
+    fi
 
     # In --staged mode read the staged blob, not the worktree file: they differ
     # exactly when someone edits after `git add`, which is the case worth catching.
     if [ "$mode" = "--staged" ]; then
       git show ":$f" >"$work" 2>/dev/null || {
         violations=$((violations + 1))
-        echo "  BLOCK $f — cannot read the staged blob, so it cannot be checked. Fix: stage it again (git add $f) and commit again." >&2
+        echo "  BLOCK $qf — cannot read the staged blob, so it cannot be checked. Fix: stage it again (git add $qf) and commit again." >&2
         continue
       }
     else
@@ -149,7 +177,7 @@ scan() {
       # The first line holding one (a CR that ends a file with no newline: the last line).
       cline_no=$(LC_ALL=C grep -n -e "$CR." -e "$LS" -e "$PS" "$work" | head -n 1 | cut -d: -f1)
       [ -n "$cline_no" ] || cline_no=$(( $(wc -l < "$work") + 1 ))
-      echo "  BLOCK $f:$cline_no — holds a bare carriage return, U+2028 or U+2029, which dotenvx reads as a line break. Look at who added line $cline_no. $(fix_hint_char "$f" "$cline_no")" >&2
+      echo "  BLOCK $qf:$cline_no — holds a bare carriage return, U+2028 or U+2029, which dotenvx reads as a line break. Look at who added line $cline_no. $(fix_hint_char "$qf" "$cline_no")" >&2
       continue
     fi
 
@@ -185,7 +213,7 @@ scan() {
             DOTENV_PUBLIC_KEY*)
               printf '%s\n' "$cline" | grep -Eq "$PUB_RE" && continue
               violations=$((violations + 1))
-              echo "  BLOCK $f:$line_no — commented-out \`$ckey\` does not hold a public key (02 or 03 and 64 lowercase hex). dotenvx does not encrypt comments. $(fix_hint "$f" "$line_no")" >&2
+              echo "  BLOCK $qf:$line_no — commented-out \`$ckey\` does not hold a public key (02 or 03 and 64 lowercase hex). dotenvx does not encrypt comments. $(fix_hint "$qf" "$line_no")" >&2
               continue
               ;;
           esac
@@ -194,7 +222,7 @@ scan() {
           # # was the token` pass, as they would uncommented).
           printf '%s\n' "$cline" | grep -Eq "$CIPHER_RE" && continue
           violations=$((violations + 1))
-          echo "  BLOCK $f:$line_no — commented-out \`$ckey\` carries a PLAINTEXT value. dotenvx does not encrypt comments. $(fix_hint "$f" "$line_no")" >&2
+          echo "  BLOCK $qf:$line_no — commented-out \`$ckey\` carries a PLAINTEXT value. dotenvx does not encrypt comments. $(fix_hint "$qf" "$line_no")" >&2
           continue
           ;;
       esac
@@ -206,7 +234,7 @@ scan() {
       # one file it existed to stop.
       if [ -z "$key" ]; then
         violations=$((violations + 1))
-        echo "  BLOCK $f:$line_no — not a comment and not KEY=value; cannot verify it is encrypted. $(fix_hint "$f" "$line_no")" >&2
+        echo "  BLOCK $qf:$line_no — not a comment and not KEY=value; cannot verify it is encrypted. $(fix_hint "$qf" "$line_no")" >&2
         continue
       fi
 
@@ -215,7 +243,7 @@ scan() {
       case "$seen_keys" in
         *" $key "*)
           violations=$((violations + 1))
-          echo "  BLOCK $f:$line_no — sets \`$key\` again (a line above set it first); dotenvx would keep the later one. Look at who added line $line_no. $(fix_hint "$f" "$line_no")" >&2
+          echo "  BLOCK $qf:$line_no — sets \`$key\` again (a line above set it first); dotenvx would keep the later one. Look at who added line $line_no. $(fix_hint "$qf" "$line_no")" >&2
           continue
           ;;
       esac
@@ -228,7 +256,7 @@ scan() {
             continue
           fi
           violations=$((violations + 1))
-          echo "  BLOCK $f:$line_no — \`$key\` is not the public key dotenvx writes here ($(pubkey_name "$f"), 02 or 03 and 64 lowercase hex). $(fix_hint "$f" "$line_no")" >&2
+          echo "  BLOCK $qf:$line_no — \`$key\` is not the public key dotenvx writes here ($(pubkey_name "$f"), 02 or 03 and 64 lowercase hex). $(fix_hint "$qf" "$line_no")" >&2
           continue
           ;;
       esac
@@ -240,12 +268,12 @@ scan() {
       empty_cipher=0
       printf '%s\n' "$line" | grep -Eq "$EMPTY_CIPHER_RE" && empty_cipher=1
       if [ "$empty_cipher" = 1 ]; then
-        echo "  BLOCK $f:$line_no — \`$key\` is \`encrypted:\` with no ciphertext after it, which dotenvx never writes. $(fix_hint "$f" "$line_no")" >&2
+        echo "  BLOCK $qf:$line_no — \`$key\` is \`encrypted:\` with no ciphertext after it, which dotenvx never writes. $(fix_hint "$qf" "$line_no")" >&2
         continue
       fi
       case "$value" in
-        encrypted:*) echo "  BLOCK $f:$line_no — \`$key\` is not plain dotenvx ciphertext: something other than base64 or a \` # comment\` follows \`encrypted:\`. Look at who added line $line_no. $(fix_hint "$f" "$line_no")" >&2 ;;
-        *) echo "  BLOCK $f:$line_no — \`$key\` is PLAINTEXT. $(fix_hint "$f" "$line_no")" >&2 ;;
+        encrypted:*) echo "  BLOCK $qf:$line_no — \`$key\` is not plain dotenvx ciphertext: something other than base64 or a \` # comment\` follows \`encrypted:\`. Look at who added line $line_no. $(fix_hint "$qf" "$line_no")" >&2 ;;
+        *) echo "  BLOCK $qf:$line_no — \`$key\` is PLAINTEXT. $(fix_hint "$qf" "$line_no")" >&2 ;;
       esac
     done <"$work"
   done 3<"$list"
@@ -358,22 +386,31 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
     echo "  FAIL  the --staged stray-character hint has no \"when you staged it\" note"; failures=$((failures + 1))
   fi
   # The commit hook on staged changes, run as a commit runs it: from a scratch repo holding this
-  # gate, its own config fixed (no signing, no hooks for the setup commit, renames detected)
-  # whatever the user's global git config says. Each case stages a plaintext .env in a shape
-  # git lists differently, and the hook must refuse it. $2 runs in the scratch repo.
+  # gate, its own config fixed (no signing, no hooks for the setup commit, renames detected, no
+  # ignore file) whatever the user's global git config says. HOME is a scratch folder whose global
+  # config ignores .env and .env.keys, so a case passes only if the repo's own config wins. Each
+  # case stages a .env in a shape git lists differently; the hook must refuse it with the text in
+  # $3 (default: PLAINTEXT) and never the text in $4. $2 runs in the scratch repo.
   gate_src="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
   hook_src="$(cd "$(dirname "$0")/../.." && pwd)/.githooks/pre-commit.d/11-env-encrypted"
+  hhome="$tmp/home"; mkdir -p "$hhome"
+  printf '.env\n.env.keys\n' > "$hhome/ignore"
+  printf '[core]\n\texcludesFile = %s\n' "$hhome/ignore" > "$hhome/.gitconfig"
   hook_case() {
     label="$1"; d="$tmp/hook-$(printf '%s' "$label" | tr -c 'A-Za-z0-9' '-')"
-    ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE ENV_ENCRYPTED_OK
+    ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE ENV_ENCRYPTED_OK GIT_CONFIG_GLOBAL
+      HOME="$hhome"; XDG_CONFIG_HOME="$hhome/.config"; GIT_CONFIG_NOSYSTEM=1
+      export HOME XDG_CONFIG_HOME GIT_CONFIG_NOSYSTEM
       git init -q "$d" && cd "$d" && git config commit.gpgsign false && git config core.hooksPath /dev/null \
-        && git config diff.renames true && git config user.name t && git config user.email t@example.com \
+        && git config core.excludesFile /dev/null && git config diff.renames true \
+        && git config user.name t && git config user.email t@example.com \
         && mkdir -p .claude/gates && cp "$gate_src" .claude/gates/ && git add .claude && git commit -q -m gate \
-        && eval "$2" && ! sh "$hook_src" >/dev/null 2>"$d.out" ) && grep -q 'is PLAINTEXT' "$d.out"
+        && eval "$2" && ! sh "$hook_src" >/dev/null 2>"$d.out" ) \
+      && grep -qF -- "${3:-is PLAINTEXT}" "$d.out" && { [ -z "${4:-}" ] || ! grep -qF -- "$4" "$d.out"; }
     if [ $? -eq 0 ]; then
       echo "  ok    the commit hook refuses $label"
     else
-      echo "  FAIL  the commit hook let through $label"; failures=$((failures + 1))
+      echo "  FAIL  the commit hook let through $label: $(grep BLOCK "$d.out" 2>/dev/null | head -1)"; failures=$((failures + 1))
     fi
   }
   plain='TOKEN=made-up-secret-2'
@@ -387,8 +424,36 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
     "mkdir -p 'q\"x' && printf '%s\n' '$plain' > 'q\"x/.env' && git add -A"
   hook_case "a .env under a folder with a tab in its name" \
     "mkdir -p 't$(printf '\t')x' && printf '%s\n' '$plain' > 't$(printf '\t')x/.env' && git add -A"
-  hook_case "a .env under a folder with a space in its name" \
-    "mkdir -p 's x' && printf '%s\n' '$plain' > 's x/.env' && git add -A"
+  hook_case "a .env under a folder with a space in its name, printing the path quoted" \
+    "mkdir -p 's x' && printf '%s\n' '$plain' > 's x/.env' && git add -A" 'BLOCK s\ x/.env:1'
+  hook_case "a staged path holding a line break, by name" \
+    "nl=\$(printf 'n\nx') && mkdir -p \"\$nl\" && printf '%s\n' '$plain' > \"\$nl/.env\" && git add -A" \
+    'holds a line break, so the check cannot tell where its name ends'
+  hook_case "a symlinked .env, without the line advice" \
+    "printf 'x\n' > target && ln -s target .env && git add .env target" \
+    "a symlinked .env isn't allowed" 'delete line'
+  hook_case "a change to a private key already in HEAD, saying to rotate it" \
+    "printf 'K=a\n' > .env.keys && git add .env.keys && git commit -q -m k && printf 'K=b\n' > .env.keys && git add .env.keys" \
+    'already committed, so every value it opens is exposed: rotate it' 'unstage'
+  hook_case "a new private key, saying to add it to .gitignore" \
+    "printf 'K=a\n' > .env.keys && git add .env.keys" \
+    'unstage it (git rm --cached .env.keys) and add it to .gitignore' 'stays on disk and ignored'
+  # A failed second mktemp leaves no first temp file behind.
+  ( count="$tmp/mk.count"; : > "$count"; made="$tmp/mk.made"; : > "$made"
+    mktemp() { echo x >> "$count"; [ "$(wc -l < "$count")" -ge 2 ] && return 1; command mktemp "$@" | tee -a "$made"; }
+    scan --file "$tmp/none/.env"; [ $? -eq 2 ] && ! [ -e "$(head -1 "$made")" ] ) 2>/dev/null
+  if [ $? -eq 0 ]; then
+    echo "  ok    a failed second mktemp removes the first temp file"
+  else
+    echo "  FAIL  a failed second mktemp left the first temp file"; failures=$((failures + 1))
+  fi
+  ( mkdir -p "$tmp/sl" && cd "$tmp/sl" && printf 'x\n' > target && ln -s target .env && ! scan --file .env 2>"$tmp/sl.out" ) \
+    && grep -q "a symlinked .env isn't allowed" "$tmp/sl.out" && ! grep -q 'delete line' "$tmp/sl.out"
+  if [ $? -eq 0 ]; then
+    echo "  ok    a symlinked .env on disk gets its own message"
+  else
+    echo "  FAIL  the symlinked .env BLOCK: $(head -1 "$tmp/sl.out")"; failures=$((failures + 1))
+  fi
   msg_case "a plaintext value that reads EMPTY_CIPHERTEXT is called plaintext" 'A=EMPTY_CIPHERTEXT' \
     'is PLAINTEXT' 'with no ciphertext'
   msg_case "a line that is not KEY=value says which line to delete" 'just some words' 'delete line 1'
@@ -439,19 +504,32 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   echo "check_env_encrypted --self-test: all cases behaved as designed"
 }
 
+# newline_paths <git command…> — the paths that hold a line break, as git prints them without -z
+# (in "C quotes": a newline is always quoted). Such a path cannot be told apart once the list is
+# split into lines, so it is refused by name before the scan.
+newline_paths() { "$@" | grep '^".*\\n' || true; }
+
+nlpaths=""
 case "$MODE" in
   --self-test) self_test; exit $? ;;
   # -z: git's list NUL-separated and unquoted. Without it git writes a path holding a non-ASCII
   # character, a quote or a tab in "C quotes", which ENV_PATTERN does not match.
   # R: a file renamed to .env (git mv). T: a .env symlink turned into a file. Both are new
   # content here.
-  --staged) files=$(git diff --cached --name-only -z --diff-filter=ACMRT | tr '\0' '\n') ;;
-  tracked)  files=$(git ls-files -z | tr '\0' '\n') ;;
+  --staged) nlpaths=$(newline_paths git diff --cached --name-only --diff-filter=ACMRT)
+            files=$(git diff --cached --name-only -z --diff-filter=ACMRT | tr '\0' '\n') ;;
+  tracked)  nlpaths=$(newline_paths git ls-files)
+            files=$(git ls-files -z | tr '\0' '\n') ;;
   --file)   files="${2:-}"; [ -n "$files" ] || { echo "usage: $0 --file <path>" >&2; exit 2; } ;;
   *) echo "usage: $0 [--staged | --file <path> | --self-test]" >&2; exit 2 ;;
 esac
 
-if scan "$MODE" "$files"; then
+if [ -n "$nlpaths" ]; then
+  printf '%s\n' "$nlpaths" | while IFS= read -r p; do
+    echo "  BLOCK $p — this path holds a line break, so the check cannot tell where its name ends. Fix: rename it (git mv) to a name with no line break." >&2
+  done
+fi
+if scan "$MODE" "$files" && [ -z "$nlpaths" ]; then
   echo "check_env_encrypted: OK (every checked env value is encrypted)."
   exit 0
 fi

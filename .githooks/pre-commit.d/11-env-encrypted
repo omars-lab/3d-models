@@ -14,7 +14,9 @@
 # -z: NUL-separated and unquoted, so a path with a non-ASCII character, a quote or a tab still
 # matches. R: a file renamed to .env* (git mv); T: a .env symlink turned into a file. Both are
 # new content here.
-git diff --cached --name-only -z --diff-filter=ACMRT | tr '\0' '\n' | grep -qE '(^|/)\.env($|\.)' || exit 0
+# A path holding a line break goes to the gate too, which refuses it by name.
+git diff --cached --name-only -z --diff-filter=ACMRT | tr '\0' '\n' | grep -qE '(^|/)\.env($|\.)' \
+  || git diff --cached --name-only --diff-filter=ACMRT | grep -q '^".*\\n' || exit 0
 # Same worktree caveat as 30-docs-gate: `gh-pages` carries `.githooks` and not
 # `.claude`. But an env file staged there is exactly the leak this exists for,
 # so unlike the docs gate this fails closed instead of skipping.

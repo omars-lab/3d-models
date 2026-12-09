@@ -264,14 +264,9 @@ Tests: on 8d7f3d1, the `.mcp.json` token test and the staged stray-character che
   character, a quote or a tab). A path with a space was split into words. The hook and the
   gate now read `-z --diff-filter=ACMRT`, one path a line. A self-test runs the real hook on
   each case in a scratch repo; on master each got through.
-- **Each refusal says how to fix itself.** The closing text no longer says "delete that line"
-  for everything. A committed private key says to rotate it.
-- **Smaller fixes:**
-  - bambu's own `.mcp.json` settings must be strings;
-  - `check-env` passes when there is no `.env` yet, but fails on a named file that is missing;
-  - a plaintext value reading `EMPTY_CIPHERTEXT` is called plaintext;
-  - the slicer's config refusal prints once;
-  - the stray-character message reads the same in the gate and in bambu, checked whole.
+- **Paths the check cannot split are refused by name.** A staged path holding a line break,
+  and a `.env` that is a symlink (git stores where it points, not the file), each get their
+  own refusal rather than a line-by-line one.
 
 ## The rule
 

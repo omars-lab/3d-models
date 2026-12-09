@@ -15,21 +15,24 @@ const CANDIDATES = [
   "/Applications/BambuStudio-beta.app/Contents/MacOS/BambuStudio",
 ];
 
-let configRefusalSaid = false;
+// Each refusal already said this run: a different one (the .env fixed, another line refused) is
+// said too, the same one only once.
+const configRefusalsSaid = new Set<string>();
 
 /** Resolve the BambuStudio binary: SLICER_PATH from config, else the first existing candidate. */
 export function locateStudio(): string | null {
   // Slicing needs no printer: a config that cannot be read (a refused .env line, a key that does
   // not open it) is said on stderr, and the slicer is looked for where it is usually installed.
-  // Said once per run: a command that looks for the slicer several times would otherwise
-  // repeat the same refusal each time.
+  // Each distinct refusal is said once per run: a command that looks for the slicer several times
+  // would otherwise repeat the same one each time.
   let slicerPath: string | undefined;
   try {
     slicerPath = loadConfig().slicerPath;
   } catch (e) {
-    if (!configRefusalSaid) {
-      configRefusalSaid = true;
-      process.stderr.write(`ev=config_unreadable msg="${(e as Error).message.replace(/"/g, "'")}; looking for BambuStudio in /Applications"\n`);
+    const why = (e as Error).message;
+    if (!configRefusalsSaid.has(why)) {
+      configRefusalsSaid.add(why);
+      process.stderr.write(`ev=config_unreadable msg="${why.replace(/"/g, "'")}; looking for BambuStudio in /Applications"\n`);
     }
   }
   if (slicerPath && existsSync(slicerPath)) return slicerPath;
