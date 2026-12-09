@@ -149,16 +149,28 @@ EOF
 # key that was only ever stashed was never committed. An empty file holds no key, so its blob
 # never counts.
 EMPTY_BLOB=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+# Returns 0 committed, 1 not committed, 2 can't tell (git failed, or a shallow clone whose
+# missing history could hold it): the caller then says to rotate, to be safe.
+# Every object reachable from those refs (git rev-list --objects), matched by exact id: a blob
+# that arrived only in a merge commit's tree is found too, which `git log --find-object` (no -m)
+# misses.
 key_committed() {
-  blob=$(git rev-parse -q --verify ":$1" 2>/dev/null) || return 1
+  blob=$(git rev-parse -q --verify ":$1" 2>/dev/null) || return 2
   [ "$blob" != "$EMPTY_BLOB" ] || return 1
-  # HEAD only when there is one: on an unborn branch `git log HEAD` fails and finds nothing.
+  [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = false ] || return 2
+  kobjs=$(mktemp) || return 2
+  # HEAD only when there is one: on an unborn branch it names nothing and rev-list fails.
   if git rev-parse -q --verify HEAD >/dev/null 2>&1; then
-    found=$(git log HEAD --branches --remotes --tags --find-object="$blob" --format=%H -1 2>/dev/null)
+    git rev-list --objects HEAD --branches --remotes --tags >"$kobjs" 2>/dev/null
   else
-    found=$(git log --branches --remotes --tags --find-object="$blob" --format=%H -1 2>/dev/null)
-  fi
-  [ -n "$found" ]
+    git rev-list --objects --branches --remotes --tags >"$kobjs" 2>/dev/null
+  fi || { rm -f "$kobjs"; return 2; }
+  # A line is "<id>" or "<id> <path>": the id is the first field.
+  awk -v b="$blob" '$1 == b { f = 1; exit } END { exit f ? 0 : 1 }' "$kobjs"
+  kr=$?
+  rm -f "$kobjs"
+  [ "$kr" -le 1 ] || return 2
+  return "$kr"
 }
 
 # scan <mode> <paths> [<key paths>] — <key paths>: files whose content holds a private key line
@@ -199,8 +211,13 @@ $f
           # path: a renamed or copied key): every value it opens is out, so rotate. A key that
           # is only staged is not out yet: unstage it.
           --staged|tracked)
-            if key_committed "$f"; then
+            key_committed "$f"
+            kc=$?
+            if [ "$kc" -eq 0 ]; then
               keyfix="It is already committed, so every value it opens is exposed: rotate it (a new keypair, every value set again), then ${CDTOP:-}git rm --cached $qf and add it to .gitignore."
+            elif [ "$kc" -ne 1 ]; then
+              # Never "unstage it" when history could not be read: it may be out already.
+              keyfix="This check can't tell whether this key was committed (git could not read the history, or this is a shallow clone): rotate it to be safe (a new keypair, every value set again), then ${CDTOP:-}git rm --cached $qf and add it to .gitignore."
             elif [ "$mode" = tracked ]; then
               keyfix="It is staged but not committed yet: unstage it (${CDTOP:-}git rm --cached $qf) and add it to .gitignore."
             else
@@ -581,6 +598,37 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   hook_case "a private key committed only under a tag, saying to rotate it" \
     "printf 'K=a\n' > .env.keys && git add .env.keys && git commit -q -m k && git tag t && git reset -q --hard HEAD~1 && printf 'K=a\n' > .env.keys && git add .env.keys && ! git branch --contains t | grep -q ." \
     'already committed, so every value it opens is exposed: rotate it' 'unstage'
+  # A key that arrived only in a merge commit's tree (added while resolving the merge) is in
+  # history too: git log --find-object without -m never looks at a merge's changes.
+  hook_case "a private key that arrived only on a merge commit, saying to rotate it" \
+    "git checkout -q -b side && printf 'x\n' > s && git add s && git commit -q -m s && git checkout -q - && git merge -q --no-ff --no-commit side >/dev/null 2>&1 && printf 'K=a\n' > .env.keys && git add .env.keys && git commit -q -m merge && mkdir -p k && cp .env.keys k/.env.keys && git add k/.env.keys" \
+    'already committed, so every value it opens is exposed: rotate it' 'unstage'
+  # History that can't be read never gives "unstage it": a git that fails reading it, or a
+  # shallow clone, says to rotate to be safe.
+  kfake="$tmp/kfakegit"; mkdir -p "$kfake"
+  printf '#!/bin/sh\ncase "$*" in *"rev-list --objects"*) exit 128 ;; esac\nexec %s "$@"\n' "$(command -v git)" > "$kfake/git"
+  chmod +x "$kfake/git"
+  hook_case "a new private key when git fails to read the history, saying to rotate it to be safe" \
+    "printf 'K=a\n' > .env.keys && git add .env.keys && PATH=\"$kfake:\$PATH\" && export PATH" \
+    "can't tell whether this key was committed (git could not read the history, or this is a shallow clone): rotate it to be safe" 'unstage'
+  ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+    git init -q "$tmp/deep" && cd "$tmp/deep" && printf 'a\n' > a && git add a \
+      && git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -q -m a \
+      && printf 'b\n' > a && git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -q -am b \
+      && git clone -q --depth 1 "file://$tmp/deep" "$tmp/shallow" 2>/dev/null && cd "$tmp/shallow" \
+      && [ "$(git rev-parse --is-shallow-repository)" = true ] \
+      && printf 'K=a\n' > .env.keys && git add .env.keys && ! sh "$gate_src" --staged 2>"$tmp/shallow.out" ) \
+    && grep -q "can't tell whether this key was committed" "$tmp/shallow.out" && ! grep -q 'unstage' "$tmp/shallow.out"
+  if [ $? -eq 0 ]; then
+    echo "  ok    a new private key in a shallow clone says to rotate it to be safe"
+  else
+    echo "  FAIL  a new private key in a shallow clone: $(grep BLOCK "$tmp/shallow.out" 2>/dev/null | head -1)"; failures=$((failures + 1))
+  fi
+  # The hook refuses, saying why, when it cannot make its temp file.
+  mkfake="$tmp/mkfake"; mkdir -p "$mkfake" && printf '#!/bin/sh\nexit 1\n' > "$mkfake/mktemp" && chmod +x "$mkfake/mktemp"
+  hook_case "a staged .env when mktemp fails" \
+    "printf 'A=\n' > .env && git add .env && PATH=\"$mkfake:\$PATH\" && export PATH" \
+    'could not make a temp file to list the staged files (mktemp failed)'
   # From a subfolder, every printed command starts with the cd to the top folder, printed as
   # written: the advice is exact, and running it from the subfolder works.
   HC_SUBDIR=sub
@@ -709,6 +757,14 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   else
     echo "  FAIL  --file on a file that is not an env file passed"; failures=$((failures + 1))
   fi
+  # --file on .env.example says it is a template this check does not read, never "OK".
+  printf 'BAMBU_TOKEN=your-token-here\n' > "$tmp/notenv/.env.example"
+  sh "$gate_src" --file "$tmp/notenv/.env.example" >"$tmp/ex.stdout" 2>"$tmp/ex.out"
+  if [ $? -eq 2 ] && grep -q 'is a template' "$tmp/ex.out" && ! grep -q 'OK' "$tmp/ex.stdout"; then
+    echo "  ok    --file on .env.example says it is a template it does not check"
+  else
+    echo "  FAIL  --file on .env.example printed OK"; failures=$((failures + 1))
+  fi
   msg_case "a plaintext value that reads EMPTY_CIPHERTEXT is called plaintext" 'A=EMPTY_CIPHERTEXT' \
     'is PLAINTEXT' 'with no ciphertext'
   msg_case "a line that is not KEY=value says which line to delete" 'just some words' 'delete line 1'
@@ -832,7 +888,10 @@ $untracked" ;;
             [ -f "$files" ] || [ -L "$files" ] \
               || { printf '%s\n' "  BLOCK $(qpath "$files") — no such file, so it cannot be checked. Fix: check the path." >&2; exit 1; }
             printf '%s\n' "$files" | grep -Eq -e "$ENV_PATTERN" -e "$KEYS_PATTERN" \
-              || { printf '%s\n' "check_env_encrypted: $(qpath "$files") is not an env file (.env, .env.<name> or a .keys file), so this check has nothing to read in it." >&2; exit 2; } ;;
+              || { printf '%s\n' "check_env_encrypted: $(qpath "$files") is not an env file (.env, .env.<name> or a .keys file), so this check has nothing to read in it." >&2; exit 2; }
+            # .env.example is a template of placeholders, exempt by design: say so, never "OK".
+            printf '%s\n' "$files" | grep -Eq "$EXEMPT" \
+              && { printf '%s\n' "check_env_encrypted: $(qpath "$files") is a template (.env.example: placeholders, gitleaks still scans it); this check does not read it, so nothing was checked." >&2; exit 2; } ;;
   *) echo "usage: $0 [--staged | --file <path> | --self-test]" >&2; exit 2 ;;
 esac
 

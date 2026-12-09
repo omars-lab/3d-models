@@ -22,7 +22,7 @@
 KEY_RE="DOTENV_PRIVATE_KEY[A-Z0-9_]*[ ]*=[ ]*[\"']?[0-9a-f]{64}"
 # git's own exit status is checked (no `git … | tr`: sh has no pipefail, so a git that failed
 # would read as "nothing staged"). A git failure refuses.
-staged=$(mktemp) || exit 1
+staged=$(mktemp) || { echo "pre-commit: could not make a temp file to list the staged files (mktemp failed) — refusing" >&2; exit 1; }
 git diff --cached --name-only -z --diff-filter=ACMRT >"$staged" \
   || { rm -f "$staged"; echo "pre-commit: could not list the staged files (git failed) — refusing" >&2; exit 1; }
 keyed=$(git diff --cached --name-only --diff-filter=ACMRT -G"$KEY_RE") \

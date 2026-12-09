@@ -87,10 +87,13 @@ The round-by-round history is in the commits and PRs (#1070, #1072). What holds 
   private key is refused under a `.env` name, any `.keys` name, or any name when a file holds a
   line in the shape dotenvx writes to `.env.keys`. One whose bytes were committed in HEAD's
   history (a detached HEAD included), on a branch, a remote branch or a tag, under any path, gets
-  "rotate it"; a new key staged over an old one, one only
+  "rotate it" (every object those refs reach is searched, so a key that arrived only in a merge
+  commit counts); when git can't read that history, or the clone is shallow, it says it can't
+  tell and to rotate to be safe, never "unstage it"; a new key staged over an old one, one only
   ever stashed, or an empty file gets "unstage it". `make validate-env` also reads env files on
   disk that are changed and not staged, or new and not ignored. `--file` on a missing path
-  refuses, and on a file that is not an env file says so. In git's modes every printed command
+  refuses, and on a file that is not an env file, or on `.env.example` (a template it does not
+  read), says so rather than "OK". In git's modes every printed command
   starts with `cd "$(git rev-parse --show-toplevel)" &&` and names paths from the top folder, so
   it works as printed from any subfolder. git's own exit status is checked
   wherever it lists files, so a git that fails refuses rather than reading as an empty list.
