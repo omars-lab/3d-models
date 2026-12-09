@@ -125,6 +125,7 @@ export interface ManifestItemParts {
   group?: string;
   no_id?: string; // meshes bikar did not make cannot be cut: say why it has none
   filament?: undefined; // refused (checkPartsItem): each part's palette picks its slot
+  object_settings?: Record<string, string>; // slicer settings for this piece alone (OBJECT_SETTINGS), e.g. supports under it
 }
 export type ManifestItem = ManifestItemBkr | ManifestItemIteration | ManifestItemStl | ManifestItemParts;
 export interface PlateManifest {
@@ -648,8 +649,10 @@ export function parseManifest(text: string): PlateManifest {
     const it = raw as Record<string, unknown>;
     const where = `items[${i}]`;
     if (it.object_settings !== undefined) {
-      if (typeof it.bkr !== "string" || it.stl !== undefined || it.iteration !== undefined) {
-        throw new Error(`${where}: only a \`bkr:\` item takes \`object_settings:\` (its id is minted with them)`);
+      // A `bkr:` item mints its id with them; a `parts:` item (slice coaster) folds them into its
+      // iteration key the same way. An `stl:` or `iteration:` item has nowhere to keep them yet.
+      if ((typeof it.bkr !== "string" && it.parts === undefined) || it.stl !== undefined || it.iteration !== undefined) {
+        throw new Error(`${where}: only a \`bkr:\` or \`parts:\` item takes \`object_settings:\``);
       }
       it.object_settings = checkObjectSettings(it.object_settings, where);
     }
@@ -1067,7 +1070,15 @@ function resolvePartsItem(
   const source = `3d-models:${partFiles.map((p) => p.stl).join("+")}`;
   const pins = partFiles.map((p) => `${p.region} ${p.stl} ${p.sha256} ${p.palette ?? "-"} ${p.hex ?? "-"}`).join("\n");
   const sourceSha256 = createHash("sha256").update(pins).digest("hex");
-  const key: IterationKey = { source, source_sha256: sourceSha256, piece: "", params: {}, slice_profile: sliceProfile };
+  const objectSettings = item.object_settings;
+  const key: IterationKey = {
+    source,
+    source_sha256: sourceSha256,
+    piece: "",
+    params: {},
+    ...(objectSettings ? { object_settings: objectSettings } : {}), // absent unless set: ids stay byte-identical
+    slice_profile: sliceProfile,
+  };
   return {
     entry: `c${n}`,
     sourcePath: partFiles[0]!.stl,
@@ -1083,6 +1094,7 @@ function resolvePartsItem(
     group: item.group ?? "",
     filament: 1,
     partFiles,
+    ...(objectSettings ? { objectSettings } : {}),
   };
 }
 

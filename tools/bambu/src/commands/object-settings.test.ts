@@ -94,7 +94,25 @@ profile: { settings: "m;p", filament: "f" }
 items:
   - iteration: it-0123456789ab
     object_settings: { bottom_surface_pattern: concentric }`;
-    expect(() => parseManifest(text)).toThrow(/only a `bkr:` item takes `object_settings:`/);
+    expect(() => parseManifest(text)).toThrow(/only a `bkr:` or `parts:` item takes `object_settings:`/);
+  });
+
+  it("takes it on a parts item (slice coaster), checked against the same list", () => {
+    const parts = (settings: string) => `
+profile: { settings: "m;p", filament: "f" }
+items:
+  - label: TORSO
+    no_id: "the only torso"
+    parts:
+      - { stl: a.stl, sha256: "${"0".repeat(64)}", region: torso }
+    object_settings: ${settings}`;
+    const m = parseManifest(parts('{ enable_support: "1", brim_type: outer_only, brim_width: "5" }'));
+    expect((m.items[0] as { object_settings?: unknown }).object_settings).toEqual({
+      enable_support: "1",
+      brim_type: "outer_only",
+      brim_width: "5",
+    });
+    expect(() => parseManifest(parts('{ enable_support: "0" }'))).toThrow(/enable_support/);
   });
 });
 

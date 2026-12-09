@@ -32,6 +32,7 @@ import {
   resolveManifestItems,
   itemRenderFlags,
   bedMapPathFor,
+  injectObjectSettings,
   type Bed,
   type PartFootprint,
   type PlateManifest,
@@ -452,6 +453,21 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
   let members;
   try {
     members = buildThreeMfMembers(coasters, map, DEFAULT_FILAMENT, appVersion);
+    // An item's `object_settings:` (supports, a brim) go on its objects alone, where Studio writes
+    // them: the same lines `slice compose` adds. Each copy of an item is its own object.
+    const settingsByName = new Map<string, Record<string, string>>();
+    coasters.forEach((c, i) => {
+      const s = objectEntry[i]?.objectSettings;
+      if (s) settingsByName.set(c.name, s);
+    });
+    if (settingsByName.size > 0) {
+      const config = members["Metadata/model_settings.config"];
+      if (config === undefined) throw new Error("the assembled plate has no Metadata/model_settings.config to carry object_settings");
+      members["Metadata/model_settings.config"] = injectObjectSettings(config, settingsByName);
+      for (const [name, set] of settingsByName) {
+        console.log(`object settings: ${name}: ${Object.entries(set).map(([k, v]) => `${k}=${v}`).join(" ")}`);
+      }
+    }
   } catch (err) {
     console.error((err as Error).message);
     process.exitCode = 1;
@@ -613,10 +629,21 @@ export async function verifyGeometry(
   if (existsSync(resultPath)) {
     try {
       const result = JSON.parse(readFileSync(resultPath, "utf8")) as {
-        sliced_plates?: Array<{ objects?: unknown[] }>;
+        sliced_plates?: Array<{ objects?: Array<{ name?: string }> }>;
       };
-      const loaded = result.sliced_plates?.[0]?.objects?.length ?? 0;
+      const objects = result.sliced_plates?.[0]?.objects ?? [];
+      const loaded = objects.length;
       ev("coaster_verify_done", { loaded, expected: coasters.length });
+      // A slice that dropped an object is not a clean slice of this plate: name what is missing.
+      if (loaded !== coasters.length) {
+        const names = new Set(objects.map((o) => o.name ?? ""));
+        const missing = coasters.map((c) => c.name).filter((n) => !names.has(n));
+        console.error(
+          `geometry verify: the slice loaded ${loaded} of ${coasters.length} objects` +
+            (missing.length ? `; not loaded: ${missing.join(", ")}` : `; loaded: ${[...names].join(", ")}`),
+        );
+        return false;
+      }
       console.log(`geometry verify: PASS — sliced clean headless, ${loaded} object(s) loaded (tag-stripped copy; color is a GUI check).`);
       return true;
     } catch {

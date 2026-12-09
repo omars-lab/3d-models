@@ -56,3 +56,81 @@ items:
       - stl:     src/BrickFigures/brick-cap.stl
         sha256:  5753b87f82c934ea95125e4f543d349850700e5457a528c6555a1170049e85f6
         region:  cap
+
+  # The 4x figure (Omar, 2026-12-09: "On this plate, at 4x"; "is the lego man composable like
+  # actual legos"). Ten separate parts from the LDraw library at 4x, repaired in Blender, with a
+  # measured gap cut at every joint and the CTO emblem carved 1 mm into the shirt and the cap
+  # (src/BrickFigures/figure4x/README.md). Each is turned the way it prints (BrickFigure.scad
+  # `printed`): pins upright so their layers run along them. Supports under every part, and a
+  # brim under the three that stand on a thin rim; both are set per piece and wait for a Studio
+  # slice to be read back.
+  - label: FIG-TORSO
+    no_id: "the only torso, the CTO emblem carved on its front"
+    parts:
+      - stl:     src/BrickFigures/figure4x/print/torso.stl
+        sha256:  a5224ec12ec0c374a765bc71a081a89d4b666bc2870ec096ae0e14704ae987e4
+        region:  torso
+    object_settings: { enable_support: "1", support_type: "tree(auto)", brim_type: outer_only, brim_width: "5" }
+  - label: FIG-HEAD
+    no_id: "the only head, the round one with a stud on top"
+    parts:
+      - stl:     src/BrickFigures/figure4x/print/head.stl
+        sha256:  3e9da53bfc99648a678dae1fea1de555659c5aae2b0c7f9a6b99c77f51a51272
+        region:  head
+    object_settings: { enable_support: "1", support_type: "tree(auto)", brim_type: outer_only, brim_width: "5" }
+  - label: FIG-CAP
+    no_id: "the large cap, the CTO emblem carved on its crown"
+    parts:
+      - stl:     src/BrickFigures/figure4x/print/cap.stl
+        sha256:  d3d821b13a3216e4db27da820d7502c3bbda82cff09e083ccc5011d771e392cf
+        region:  cap
+    object_settings: { enable_support: "1", support_type: "tree(auto)" }
+  - label: FIG-HIPS
+    no_id: "the only hips, two pins for the legs"
+    parts:
+      - stl:     src/BrickFigures/figure4x/print/hips.stl
+        sha256:  361913b9e166566dabe0b25f9e2e3e38fe855f39c0255e02d68122da761588ae
+        region:  hips
+    object_settings: { enable_support: "1", support_type: "tree(auto)", brim_type: outer_only, brim_width: "5" }
+  - label: FIG-LEG-R
+    no_id: "a leg: the two legs are mirror images, each fits only its own side of the hips"
+    parts:
+      - stl:     src/BrickFigures/figure4x/print/leg-right.stl
+        sha256:  03676f6c90bfaa65dea5d9f929ce19a65aefee80f85ad88e16c692662dbec27b
+        region:  leg-right
+    object_settings: { enable_support: "1", support_type: "tree(auto)" }
+  - label: FIG-LEG-L
+    no_id: "a leg: the mirror of the right one, fits only the left side of the hips"
+    parts:
+      - stl:     src/BrickFigures/figure4x/print/leg-left.stl
+        sha256:  d0269da73be855dd2a3c64f1d8644fe9eab5ea97ef8ea94ea72422b72c5265dd
+        region:  leg-left
+    object_settings: { enable_support: "1", support_type: "tree(auto)" }
+  - label: FIG-ARM-R
+    no_id: "an arm: the one that bends to the figure's right"
+    parts:
+      - stl:     src/BrickFigures/figure4x/print/arm-right.stl
+        sha256:  a2afd9b8fa1f20e5ad8c43f7b0f5e0fd81df0f666e7355487a7b4ddedaad6359
+        region:  arm-right
+    object_settings: { enable_support: "1", support_type: "tree(auto)" }
+  - label: FIG-ARM-L
+    no_id: "an arm: the mirror of the right one"
+    parts:
+      - stl:     src/BrickFigures/figure4x/print/arm-left.stl
+        sha256:  ce2fcca8530edae49526e3c9a5ccf05ae30aed296d9a01dfac842f7711b3094b
+        region:  arm-left
+    object_settings: { enable_support: "1", support_type: "tree(auto)" }
+  - label: FIG-HAND-R
+    no_id: "a hand: both hands are the same part"
+    parts:
+      - stl:     src/BrickFigures/figure4x/print/hand-right.stl
+        sha256:  e2a7f23c4f0767a1f1949d466610a442252f73be1b7bcb22025cef9941ecdef6
+        region:  hand-right
+    object_settings: { enable_support: "1", support_type: "tree(auto)" }
+  - label: FIG-HAND-L
+    no_id: "a hand: both hands are the same part"
+    parts:
+      - stl:     src/BrickFigures/figure4x/print/hand-left.stl
+        sha256:  6fb32b3fa46cd6fe8c168469a0af96f93fae38c5f5973505a1ea72b255d4223a
+        region:  hand-left
+    object_settings: { enable_support: "1", support_type: "tree(auto)" }

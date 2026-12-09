@@ -42,3 +42,72 @@ module part(p) multmatrix(p[2]) import(str(dir, p[1], ".stl"));
 
 if (show == "assembly")
     for (p = parts) color(p[3]) part(p);
+
+// One part where it sits in the assembly, for fitting: -D 'show="posed"' -D 'name="torso"'
+name = "torso";
+if (show == "posed")
+    for (p = parts) if (p[0] == name) part(p);
+
+// ── The emblem, carved into the shirt and the cap ───────────────────────────────────────────────
+// Omar, 2026-12-09: "a version of the icon where its carved into hat and shirt". Cut into the
+// fitted parts (figure4x/, joint gaps already in), straight in from the front (-y, where the cap's
+// peak points), carve_depth deep measured along y, so the cut keeps its depth on the cap's
+// curved crown: the part minus itself moved back carve_depth is a skin on the front faces, and the
+// emblem's share of that skin is what is removed.
+include <emblems/the-cto.scad>
+
+carve_depth = 1.0;
+// name: emblem mm per emblem unit, centre (x, z) in mm, how far forward (-y, mm) the cut reaches.
+// The torso's emblem is 4x the true-size shirt box (0.3 mm a unit, ShirtTest.scad); the cap's is
+// two thirds of that to sit on the crown, and its cut stops at y = -30, just past the crown's
+// front, so it does not nick the peak's edge (which rises into the emblem's height out front).
+carve = [
+    ["torso", 1.2, [0, -22], 95],
+    ["cap",   0.8, [0, 43],  30],
+];
+fitted = "figure4x/";
+
+module emblem_prism(unit, at, reach)
+    translate([at[0], 0, at[1]]) rotate([90, 0, 0]) translate([0, 0, -5])   // y from +5 out to -reach
+        linear_extrude(reach + 5) scale([unit, unit]) polygon(points = cto_emblem_points, paths = cto_emblem_paths);
+
+// The emblem's shape for one part; tools/ldraw/fit.py `carve` does the cut (OpenSCAD's own boolean
+// fails on these meshes):
+//   OpenSCAD -D 'show="emblem"' -D 'name="torso"' -o prism.stl src/BrickFigures/BrickFigure.scad
+//   blender -b --factory-startup --python tools/ldraw/fit.py -- carve figure4x/torso.stl prism.stl out.stl 1.0
+module emblem_for(n) let(c = [for (e = carve) if (e[0] == n) e][0]) emblem_prism(c[1], c[2], c[3]);
+if (show == "emblem") emblem_for(name);
+
+// ── Print orientation ───────────────────────────────────────────────────────────────────────────
+// Each printed part, taken out of the assembled pose (back to its own frame) and turned the way it
+// prints. Chosen so every pin's layers run along it (a pin printed lying down shears at a layer):
+// torso, head, hips and legs stand as assembled (neck post and hip pins upright, the carved
+// emblem on an upright face, no support on it); each arm stands on its outer side with the
+// shoulder pin up; each hand with its wrist pin up; the cap tilted onto its peak like the
+// true-size cap (BrickCap.scad, 9.8 degrees). fit.py `place` then sets each on z = 0.
+//   OpenSCAD -D 'show="print"' -D 'name="arm-right"' -o out.stl src/BrickFigures/BrickFigure.scad
+cap_tilt = 9.8;
+// name, file in figure4x/, turn applied after the pose is undone
+printed = [
+    ["torso",      "torso-carved", [0, 0, 0]],
+    ["head",       "head",         [0, 0, 0]],
+    ["cap",        "cap-carved",   [cap_tilt, 0, 0]],
+    ["hips",       "hips",         [0, 0, 0]],
+    ["leg-right",  "leg-right",    [0, 0, 0]],
+    ["leg-left",   "leg-left",     [0, 0, 0]],
+    ["arm-right",  "arm-right",    [0, -90, 0]],   // shoulder pin points +x, toward the torso
+    ["arm-left",   "arm-left",     [0, 90, 0]],    // shoulder pin points -x
+    ["hand-right", "hand-right",   [-90, 0, 0]],   // wrist pin points -y in the hand's own frame
+    ["hand-left",  "hand-left",    [-90, 0, 0]],
+];
+
+// Undo a placement: rotation transposed (the library's are rotations to three places), offset back.
+function unplaced(P) = let(R = [[P[0][0], P[1][0], P[2][0]], [P[0][1], P[1][1], P[2][1]], [P[0][2], P[1][2], P[2][2]]],
+    o = -(R * [P[0][3], P[1][3], P[2][3]]))
+    [[R[0][0], R[0][1], R[0][2], o[0]], [R[1][0], R[1][1], R[1][2], o[1]], [R[2][0], R[2][1], R[2][2], o[2]], [0, 0, 0, 1]];
+
+if (show == "print") {
+    pr = [for (q = printed) if (q[0] == name) q][0];
+    p = [for (q = parts) if (q[0] == name) q][0];
+    rotate(pr[2]) multmatrix(unplaced(p[2])) import(str(fitted, pr[1], ".stl"));
+}
