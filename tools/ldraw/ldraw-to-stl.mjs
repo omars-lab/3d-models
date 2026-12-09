@@ -125,27 +125,90 @@ for (let i = 0; i < positions.length; i++) positions[i] += shift[i % 3];
 // Where the part's own origin landed: for a hat, the axis of its socket; for a head, of its stud.
 log("origin", `part=${part} origin_mm="${shift.map((s) => s.toFixed(3)).join(" ")}"`);
 
-// Weld at 0.01 LDU and count edges used by other than two triangles.
+// Weld at 0.01 LDU into shared vertices and triangles.
 const tol = 0.004 * scale;
-const key = (i) => [0, 1, 2].map((k) => Math.round(positions[i * 3 + k] / tol)).join(",");
+const verts = [];
 const ids = new Map();
-const vid = (i) => { const k = key(i); if (!ids.has(k)) ids.set(k, ids.size); return ids.get(k); };
-const edges = new Map();
+const vid = (i) => {
+  const p = [positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]];
+  const k = p.map((x) => Math.round(x / tol)).join(",");
+  if (!ids.has(k)) { ids.set(k, verts.length); verts.push(p); }
+  return ids.get(k);
+};
+let tris = [];
 for (let t = 0; t < positions.length / 9; t++) {
   const a = vid(t * 3), b = vid(t * 3 + 1), c = vid(t * 3 + 2);
-  if (a === b || b === c || a === c) continue;
-  for (const [p, q] of [[a, b], [b, c], [c, a]]) { const e = p < q ? `${p}_${q}` : `${q}_${p}`; edges.set(e, (edges.get(e) ?? 0) + 1); }
+  if (a !== b && b !== c && a !== c) tris.push([a, b, c]);
 }
-const open = [...edges.values()].filter((n) => n !== 2).length;
+
+/** Edges used by other than two triangles. */
+function openEdges() {
+  const count = new Map();
+  for (const [a, b, c] of tris) for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+    const e = p < q ? `${p}_${q}` : `${q}_${p}`;
+    count.set(e, (count.get(e) ?? 0) + 1);
+  }
+  return [...count].filter(([, n]) => n !== 2).map(([e]) => e.split("_").map(Number));
+}
+
+// Repair T-junctions. The library builds a part from smaller pieces, and where one piece's long
+// edge meets two short edges of its neighbour, the corner between the short ones sits on the long
+// edge without being one of its vertices: the surface is closed, but not edge to edge. Split each
+// such long edge at that corner (the triangle becomes a fan), until no open edge has an open
+// edge's end lying on it. Real holes are left, and still fail the check below.
+const before = openEdges().length;
+for (let round = 0; round < 10; round++) {
+  const open = openEdges();
+  if (!open.length) break;
+  const ends = [...new Set(open.flat())];
+  const onEdge = (a, b) => {
+    const A = verts[a], B = verts[b];
+    const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
+    const L2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
+    const hits = [];
+    for (const v of ends) {
+      if (v === a || v === b) continue;
+      const P = verts[v];
+      const t = ((P[0] - A[0]) * d[0] + (P[1] - A[1]) * d[1] + (P[2] - A[2]) * d[2]) / L2;
+      if (t <= 1e-6 || t >= 1 - 1e-6) continue;
+      const dist2 = [0, 1, 2].reduce((s, k) => s + (A[k] + t * d[k] - P[k]) ** 2, 0);
+      if (dist2 < (2 * tol) ** 2) hits.push([t, v]);
+    }
+    return hits.sort((x, y) => x[0] - y[0]).map(([, v]) => v);
+  };
+  const openSet = new Set(open.map(([p, q]) => `${p}_${q}`));
+  const isOpen = (p, q) => openSet.has(p < q ? `${p}_${q}` : `${q}_${p}`);
+  let split = 0;
+  const next = [];
+  for (const tri of tris) {
+    let done = false;
+    for (let k = 0; k < 3 && !done; k++) {
+      const a = tri[k], b = tri[(k + 1) % 3], c = tri[(k + 2) % 3];
+      if (!isOpen(a, b)) continue;
+      const mids = onEdge(a, b);
+      if (!mids.length) continue;
+      const chain = [a, ...mids, b];
+      for (let i = 0; i + 1 < chain.length; i++) next.push([chain[i], chain[i + 1], c]);
+      split++;
+      done = true;
+    }
+    if (!done) next.push(tri);
+  }
+  tris = next;
+  if (!split) break;
+}
+// Holes left are real (faces the library leaves out where parts join). They are repaired in
+// Blender (repair.py), which also merges a part's overlapping pieces; this script only reports them.
+const open = openEdges().length;
 const size = [0, 1, 2].map((k) => (max[k] - min[k]).toFixed(2)).join(" x ");
-log("mesh", `part=${part} triangles=${positions.length / 9} open_edges=${open} size_mm="${size}"`);
+log("mesh", `part=${part} triangles=${tris.length} open_edges=${open} open_before_repair=${before} size_mm="${size}"`);
 if (open > 0 && !allowOpen) {
-  log("open_mesh", `part=${part} open_edges=${open} msg="not a closed solid; repair it first or pass --allow-open"`);
+  log("open_mesh", `part=${part} open_edges=${open} msg="not a closed solid; pass --allow-open and repair it with tools/ldraw/repair.py"`);
   process.exit(1);
 }
 
 const geometry = new THREE.BufferGeometry();
-geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+geometry.setAttribute("position", new THREE.Float32BufferAttribute(tris.flatMap((t) => t.flatMap((v) => verts[v])), 3));
 geometry.computeVertexNormals();
 const stl = new STLExporter().parse(new THREE.Mesh(geometry), { binary: true });
 mkdirSync(dirname(out), { recursive: true });
