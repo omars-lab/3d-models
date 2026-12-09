@@ -27,9 +27,15 @@ git diff --cached --name-only -z --diff-filter=ACMRT >"$staged" \
   || { rm -f "$staged"; echo "pre-commit: could not list the staged files (git failed) — refusing" >&2; exit 1; }
 keyed=$(git diff --cached --name-only --diff-filter=ACMRT -G"$KEY_RE") \
   || { rm -f "$staged"; echo "pre-commit: could not search the staged changes (git failed) — refusing" >&2; exit 1; }
-tr '\n\0' '\001\n' <"$staged" | grep -qE '(^|/)\.env($|\.)|\.keys$'
-named=$?
+# No pipes: tr's status is checked on its own (in `tr | grep` a failed tr hands grep nothing,
+# which reads as "no env path" and skips the check), and grep reads a here-doc.
+names=$(tr '\n\0' '\001\n' <"$staged") \
+  || { rm -f "$staged"; echo "pre-commit: could not read the list of staged files (tr failed) — refusing" >&2; exit 1; }
 rm -f "$staged"
+grep -qE '(^|/)\.env($|\.)|\.keys$' <<EOF
+$names
+EOF
+named=$?
 # grep: 0 an env or key path, 1 none, anything else failed (refuses: the gate runs).
 if [ "$named" -eq 1 ] && [ -z "$keyed" ]; then
   exit 0

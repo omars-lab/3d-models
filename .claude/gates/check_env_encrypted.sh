@@ -60,12 +60,17 @@ EMPTY_CIPHER_RE="${ASSIGN_RE}(\"encrypted:\"|'encrypted:'|encrypted:)${TAIL_RE}"
 # `.env` gives DOTENV_PUBLIC_KEY; otherwise the parts after `.env.` (the first two, joined
 # by `_`; `.env1` reads as `development1`), uppercased. Mirrored by pubkeyName in
 # tools/bambu/src/config.ts.
+# One awk on a here-doc, no pipe: its status is the function's, and a failure gives no name, which
+# never matches a key line, so it refuses.
 pubkey_name() {
-  fname=$(basename "$1" | tr 'A-Z' 'a-z')
-  case "$fname" in .env*.txt) fname=${fname%.txt} ;; esac
-  if [ "$fname" = .env ]; then echo DOTENV_PUBLIC_KEY; return; fi
-  penv=$(printf '%s\n' "$fname" | awk -F. '{ if (NF <= 2) { sub(/\.env/, "development"); print } else if (NF == 3) print $3; else print $3 "_" $4 }')
-  echo "DOTENV_PUBLIC_KEY_$(printf '%s' "$penv" | tr 'a-z' 'A-Z')"
+  awk '{ f = tolower($0); sub(/.*\//, "", f)
+         if (f ~ /^\.env.*\.txt$/) sub(/\.txt$/, "", f)
+         if (f == ".env") { print "DOTENV_PUBLIC_KEY"; exit }
+         n = split(f, p, "[.]")
+         if (n <= 2) { sub(/\.env/, "development", f); pe = f } else if (n == 3) pe = p[3]; else pe = p[3] "_" p[4]
+         print "DOTENV_PUBLIC_KEY_" toupper(pe) }' <<EOF
+$1
+EOF
 }
 
 # fix_hint <file> <line> — what to do about a refused line. Never "run dotenvx on this file"
@@ -120,7 +125,14 @@ PS=$(printf '\342\200\251')
 # shell whatever it holds. One way in every shell (bash and dash alike), and the same as quotePath
 # in tools/bambu/src/config.ts, so the two say a path in the same words. (A path holding a line
 # break or another control character is refused before it gets here.)
-qpath() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+# sed reads a here-doc, no pipe; when it fails the path is not shown rather than shown wrongly.
+qpath() {
+  qp=$(sed "s/'/'\\\\''/g" <<EOF
+$1
+EOF
+) || { printf '%s' "(a path not shown: sed failed)"; return 1; }
+  printf "'%s'" "$qp"
+}
 
 # Every path given to git here is a path, never a pattern: a folder named a*[b] is that folder.
 GIT_LITERAL_PATHSPECS=1; export GIT_LITERAL_PATHSPECS
@@ -140,6 +152,16 @@ EOF
   fr=$?
   [ "$fr" -le 1 ] || return 2
   printf '%s' "$fo"
+}
+
+# fmatch <text> <grep args…> — grep -q on a here-doc, no pipe: 0 a match, 1 none, above 1 grep
+# failed. Callers act only on 0 (`fmatch … && continue`), so a failed grep reads as "no match",
+# which refuses: a helper that dies can only turn a pass into a BLOCK, never the reverse.
+fmatch() {
+  fm=$1; shift
+  grep -q "$@" <<EOF
+$fm
+EOF
 }
 
 # key_committed <path> — true when the bytes git holds for the key at <path> (its blob) were
@@ -186,7 +208,11 @@ scan() {
     echo "  BLOCK — could not list the files to check (a helper process failed); refusing rather than checking nothing. Fix: run the check again." >&2
     rm -f "$work" "$list"; return 1; }
   # Each path once: a .env* file holding a key line is in both lists.
-  printf '%s\n%s\n' "$envs" "$keyfiles" | awk 'NF && !seen[$0]++' >"$list" || {
+  # awk reads a here-doc, no pipe, so its status is the one checked.
+  awk 'NF && !seen[$0]++' >"$list" <<EOF || {
+$envs
+$keyfiles
+EOF
     echo "  BLOCK — could not list the files to check (a helper process failed); refusing rather than checking nothing. Fix: run the check again." >&2
     rm -f "$work" "$list"; return 1; }
   violations=0
@@ -232,9 +258,20 @@ $f
 
     # A symlink: git stores the path it points to, not the file, and dotenvx follows it.
     # Refused with its own fix; the line advice below would point at the link's text. In git's
-    # modes the index says so (mode 120000), whatever is on disk.
-    if { [ "$mode" != "--file" ] && [ "$(git ls-files -s -- "$f" | cut -c1-6)" = 120000 ]; } \
-       || { [ "$mode" = "--file" ] && [ -L "$f" ]; }; then
+    # modes the index says so (mode 120000), whatever is on disk. git's status is checked (no
+    # `git … | cut`): a git that failed must not read as "not a link".
+    islink=0
+    if [ "$mode" = "--file" ]; then
+      [ -L "$f" ] && islink=1
+    else
+      lsm=$(git ls-files -s -- "$f") || {
+        violations=$((violations + 1))
+        printf '%s\n' "  BLOCK $qf — could not read git's entry for it (git failed), so it cannot be checked. Fix: run the check again." >&2
+        continue
+      }
+      case "$lsm" in "120000 "*) islink=1 ;; esac
+    fi
+    if [ "$islink" = 1 ]; then
       violations=$((violations + 1))
       printf '%s\n' "  BLOCK $qf — a symlinked .env isn't allowed (git stores where it points, not the file). Fix: replace it with a real file." >&2
       continue
@@ -278,8 +315,13 @@ $f
     if [ "$sep" -eq 0 ] || [ "$last" = "$CR" ]; then
       violations=$((violations + 1))
       # The first line holding one (a CR that ends a file with no newline: the last line).
-      cline_no=$(LC_ALL=C grep -n -e "$CR." -e "$LS" -e "$PS" "$work" | head -n 1 | cut -d: -f1)
-      [ -n "$cline_no" ] || cline_no=$(( $(wc -l < "$work") + 1 ))
+      # One grep (-m 1), no pipe: a grep that failed gives "?" for the line, never a wrong one.
+      cline=$(LC_ALL=C grep -n -m 1 -e "$CR." -e "$LS" -e "$PS" "$work")
+      case $? in
+        0) cline_no=${cline%%:*} ;;
+        1) cline_no=$(( $(wc -l < "$work") + 1 )) ;;
+        *) cline_no="?" ;;
+      esac
       printf '%s\n' "  BLOCK $qf:$cline_no — holds a bare carriage return, U+2028 or U+2029, which dotenvx reads as a line break. Look at who added line $cline_no. $(fix_hint_char "$f" "$cline_no")" >&2
       continue
     fi
@@ -320,13 +362,21 @@ EOF
             continue
           }
           [ -z "$ckey" ] && continue
-          cline=$(printf '%s' "$line" | sed 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*//')
+          cline=$(sed 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*//' <<EOF
+$line
+EOF
+) || {
+            rc=$?
+            violations=$((violations + 1))
+            printf '%s\n' "  BLOCK $qf:$line_no — could not read this comment line (a helper process failed, exit $rc), so it cannot be shown to hold no setting. Fix: run the check again; if it fails again, see who added line $line_no." >&2
+            continue
+          }
           # An old public key is commented out, not deleted, when a file's key changes:
           # its value is held to the public-key shape (any DOTENV_PUBLIC_KEY* name),
           # so a plaintext secret cannot sit under that name either.
           case "$ckey" in
             DOTENV_PUBLIC_KEY*)
-              printf '%s\n' "$cline" | grep -Eq "$PUB_RE" && continue
+              fmatch "$cline" -E "$PUB_RE" && continue
               violations=$((violations + 1))
               printf '%s\n' "  BLOCK $qf:$line_no — commented-out \`$ckey\` does not hold a public key (02 or 03 and 64 lowercase hex). dotenvx does not encrypt comments. $(fix_hint "$f" "$line_no")" >&2
               continue
@@ -335,14 +385,22 @@ EOF
           # The un-commented line is judged by the same rule as any other: ciphertext
           # or empty, then only a ` # comment` (so `#KEY= # note` and `# OLD=encrypted:BBy
           # # was the token` pass, as they would uncommented).
-          printf '%s\n' "$cline" | grep -Eq "$CIPHER_RE" && continue
+          fmatch "$cline" -E "$CIPHER_RE" && continue
           violations=$((violations + 1))
           printf '%s\n' "  BLOCK $qf:$line_no — commented-out \`$ckey\` carries a PLAINTEXT value. dotenvx does not encrypt comments. $(fix_hint "$f" "$line_no")" >&2
           continue
           ;;
       esac
 
-      key=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p')
+      key=$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p' <<EOF
+$line
+EOF
+) || {
+        rc=$?
+        violations=$((violations + 1))
+        printf '%s\n' "  BLOCK $qf:$line_no — could not read this line (a helper process failed, exit $rc), so it cannot be checked. Fix: run the check again." >&2
+        continue
+      }
 
       # A line this reader cannot classify is an error, not a skip. A checker
       # that silently ignores what it does not understand waves through the
@@ -367,7 +425,7 @@ EOF
         DOTENV_PUBLIC_KEY*)
           # The public half; publishing it is the point. But only the exact line dotenvx
           # writes: any other value under this name is read by dotenvx too.
-          if [ "$key" = "$(pubkey_name "$f")" ] && printf '%s\n' "$line" | grep -Eq "$PUB_RE"; then
+          if [ "$key" = "$(pubkey_name "$f")" ] && fmatch "$line" -E "$PUB_RE"; then
             continue
           fi
           violations=$((violations + 1))
@@ -376,12 +434,16 @@ EOF
           ;;
       esac
 
-      printf '%s\n' "$line" | grep -Eq "$CIPHER_RE" && continue   # ciphertext, or empty
-      value=$(printf '%s' "$line" | sed 's/^[^=]*=[[:space:]]*//; s/^["'\'']//')
+      fmatch "$line" -E "$CIPHER_RE" && continue   # ciphertext, or empty
+      # Only the wording of the refusal below hangs on it: a failed sed gives an empty value.
+      value=$(sed 's/^[^=]*=[[:space:]]*//; s/^["'\'']//' <<EOF
+$line
+EOF
+) || value=""
       violations=$((violations + 1))
       # A flag, not a sentinel value: a plaintext value could itself be any word.
       empty_cipher=0
-      printf '%s\n' "$line" | grep -Eq "$EMPTY_CIPHER_RE" && empty_cipher=1
+      fmatch "$line" -E "$EMPTY_CIPHER_RE" && empty_cipher=1
       if [ "$empty_cipher" = 1 ]; then
         printf '%s\n' "  BLOCK $qf:$line_no — \`$key\` is \`encrypted:\` with no ciphertext after it, which dotenvx never writes. $(fix_hint "$f" "$line_no")" >&2
         continue
@@ -403,6 +465,23 @@ EOF
 self_test() {
   tmp=$(mktemp -d) || exit 2
   failures=0
+  # A scratch HOME whose global config ignores .env and .env.keys, so a case passes only if the
+  # repo's own config wins.
+  hhome="$tmp/home"; mkdir -p "$hhome"
+  printf '.env\n.env.keys\n' > "$hhome/ignore"
+  printf '[core]\n\texcludesFile = %s\n' "$hhome/ignore" > "$hhome/.gitconfig"
+  # iso_env: in a subshell, git sees only the scratch HOME's config (no user or system config, no
+  # outer repo). iso_repo <dir>: a scratch repo there, cd'd into, that commits without signing or
+  # hooks. Every self-test that runs git uses both.
+  iso_env() {
+    unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE ENV_ENCRYPTED_OK GIT_CONFIG_GLOBAL
+    HOME="$hhome"; XDG_CONFIG_HOME="$hhome/.config"; GIT_CONFIG_NOSYSTEM=1
+    export HOME XDG_CONFIG_HOME GIT_CONFIG_NOSYSTEM
+  }
+  iso_repo() {
+    git init -q "$1" && cd "$1" && git config commit.gpgsign false && git config core.hooksPath /dev/null \
+      && git config core.excludesFile /dev/null && git config user.name t && git config user.email t@example.com
+  }
   run_case() {
     label="$1"; name="$2"; body="$3"; must_fail="$4"
     d="$tmp/$(printf '%s' "$label" | tr -c 'A-Za-z0-9' '-')"; mkdir -p "$d"
@@ -485,8 +564,8 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   # --staged names the line number only: a hint that prints the line could print a secret.
   # Run from the hook, git's own GIT_DIR, GIT_INDEX_FILE and GIT_WORK_TREE point at the real
   # repo: unset, so the scratch repo's index is the one read. -f: a global ignore may hold .env.
-  ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
-    cd "$tmp" && git init -q st && cd st && printf 'TOKEN=made-up-secret-1\n' > .env && git add -f .env \
+  ( iso_env
+    iso_repo "$tmp/st" && printf 'TOKEN=made-up-secret-1\n' > .env && git add -f .env \
       && scan --staged .env >/dev/null 2>"$tmp/staged.out"
     printf 'A=\nB=x\342\200\250y\n' > .env && git add -f .env && scan --staged .env >/dev/null 2>"$tmp/staged-char.out" )
   if grep -q 'line 1 when you staged it' "$tmp/staged.out" && ! grep -q 'made-up-secret-1' "$tmp/staged.out" \
@@ -509,17 +588,10 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   # HC_TRACKED set, the gate runs in tracked mode (make validate-env) instead of the hook.
   gate_src="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
   hook_src="$(cd "$(dirname "$0")/../.." && pwd)/.githooks/pre-commit.d/11-env-encrypted"
-  hhome="$tmp/home"; mkdir -p "$hhome"
-  printf '.env\n.env.keys\n' > "$hhome/ignore"
-  printf '[core]\n\texcludesFile = %s\n' "$hhome/ignore" > "$hhome/.gitconfig"
   hook_case() {
     label="$1"; d="$tmp/hook-$(printf '%s' "$label" | tr -c 'A-Za-z0-9' '-')"
-    ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE ENV_ENCRYPTED_OK GIT_CONFIG_GLOBAL
-      HOME="$hhome"; XDG_CONFIG_HOME="$hhome/.config"; GIT_CONFIG_NOSYSTEM=1
-      export HOME XDG_CONFIG_HOME GIT_CONFIG_NOSYSTEM
-      git init -q "$d" && cd "$d" && git config commit.gpgsign false && git config core.hooksPath /dev/null \
-        && git config core.excludesFile /dev/null && git config diff.renames true \
-        && git config user.name t && git config user.email t@example.com \
+    ( iso_env
+      iso_repo "$d" && git config diff.renames true \
         && mkdir -p .claude/gates && cp "$gate_src" .claude/gates/ && git add .claude && git commit -q -m gate \
         && eval "$2" && cd "${HC_SUBDIR:-.}" \
         && if [ -n "${HC_TRACKED:-}" ]; then ! sh "$d/.claude/gates/check_env_encrypted.sh" >/dev/null 2>"$d.out"
@@ -568,10 +640,8 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   for shape in 'foo\new.txt' "$(printf 'a\nb.txt')"; do
     label=$(printf '%s' "$shape" | tr '\n' '|')
     d="$tmp/hook-pass-$(printf '%s' "$shape" | tr -c 'A-Za-z0-9' '-')"
-    ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE ENV_ENCRYPTED_OK GIT_CONFIG_GLOBAL
-      HOME="$hhome"; XDG_CONFIG_HOME="$hhome/.config"; GIT_CONFIG_NOSYSTEM=1
-      export HOME XDG_CONFIG_HOME GIT_CONFIG_NOSYSTEM
-      git init -q "$d" && cd "$d" && git config core.excludesFile /dev/null \
+    ( iso_env
+      iso_repo "$d" \
         && mkdir -p .claude/gates && cp "$gate_src" .claude/gates/ \
         && printf 'x\n' > "$shape" && git add -A && sh "$hook_src" >/dev/null 2>"$d.out" \
         && sh .claude/gates/check_env_encrypted.sh --staged >/dev/null 2>>"$d.out" )
@@ -611,11 +681,11 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   hook_case "a new private key when git fails to read the history, saying to rotate it to be safe" \
     "printf 'K=a\n' > .env.keys && git add .env.keys && PATH=\"$kfake:\$PATH\" && export PATH" \
     "can't tell whether this key was committed (git could not read the history, or this is a shallow clone): rotate it to be safe" 'unstage'
-  ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
-    git init -q "$tmp/deep" && cd "$tmp/deep" && printf 'a\n' > a && git add a \
-      && git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -q -m a \
-      && printf 'b\n' > a && git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -q -am b \
+  ( iso_env
+    iso_repo "$tmp/deep" && printf 'a\n' > a && git add a && git commit -q -m a \
+      && printf 'b\n' > a && git commit -q -am b \
       && git clone -q --depth 1 "file://$tmp/deep" "$tmp/shallow" 2>/dev/null && cd "$tmp/shallow" \
+      && git config core.excludesFile /dev/null \
       && [ "$(git rev-parse --is-shallow-repository)" = true ] \
       && printf 'K=a\n' > .env.keys && git add .env.keys && ! sh "$gate_src" --staged 2>"$tmp/shallow.out" ) \
     && grep -q "can't tell whether this key was committed" "$tmp/shallow.out" && ! grep -q 'unstage' "$tmp/shallow.out"
@@ -641,8 +711,8 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
     "check the rest of the file with \`${cdtop}tools/bambu/bin/bambu setup check-env '.env'\`"
   HC_TRACKED=""
   HC_SUBDIR=""
-  ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
-    git init -q "$tmp/cdrun" && cd "$tmp/cdrun" && mkdir -p sub && printf 'K=a\n' > .env.keys && git add .env.keys \
+  ( iso_env
+    iso_repo "$tmp/cdrun" && mkdir -p sub && printf 'K=a\n' > .env.keys && git add .env.keys \
       && cd sub && ! sh "$gate_src" --staged 2>"$tmp/cdrun.out" \
       && cmd=$(sed -n "s/.*unstage it (\(cd .*\)) and add it.*/\1/p" "$tmp/cdrun.out") && [ -n "$cmd" ] \
       && eval "$cmd" >/dev/null && [ -z "$(git diff --cached --name-only)" ] )
@@ -664,8 +734,8 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   hook_case "a staged plaintext .env when git fails to list the staged files" \
     "printf '%s\n' '$plain' > .env && git add .env && PATH=\"$fakegit:\$PATH\" && export PATH" \
     'could not list the staged files (git failed)'
-  ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
-    git init -q "$tmp/gfail" && cd "$tmp/gfail" && printf '%s\n' "$plain" > .env && git add .env \
+  ( iso_env
+    iso_repo "$tmp/gfail" && printf '%s\n' "$plain" > .env && git add .env \
       && PATH="$fakegit:$PATH" && export PATH && ! sh "$gate_src" --staged 2>"$tmp/gfail.out" ) \
     && grep -q 'could not list the staged files (git or a helper process failed)' "$tmp/gfail.out"
   if [ $? -eq 0 ]; then
@@ -673,6 +743,57 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   else
     echo "  FAIL  the gate passed when git failed to list the staged files"; failures=$((failures + 1))
   fi
+  # No pipe hides a failed left-hand side. The hook's tr: in `tr | grep` a tr that failed handed
+  # grep nothing, read as "no env path", and the commit went through unchecked.
+  trfake="$tmp/trfake"; mkdir -p "$trfake" && printf '#!/bin/sh\nexit 1\n' > "$trfake/tr" && chmod +x "$trfake/tr"
+  hook_case "a staged plaintext .env when tr fails" \
+    "printf '%s\n' '$plain' > .env && git add .env && PATH=\"$trfake:\$PATH\" && export PATH" \
+    'could not read the list of staged files (tr failed)'
+  # The symlink check's git: a git that failed is not "not a link".
+  lsfake="$tmp/lsfake"; mkdir -p "$lsfake"
+  printf '#!/bin/sh\ncase "$*" in *"ls-files -s"*) exit 128 ;; esac\nexec %s "$@"\n' "$(command -v git)" > "$lsfake/git"
+  chmod +x "$lsfake/git"
+  hook_case "a staged .env when git fails to read its entry" \
+    "printf 'x\n' > target && ln -s target .env && git add .env target && PATH=\"$lsfake:\$PATH\" && export PATH" \
+    "could not read git's entry for it (git failed)"
+  # The readers of one line: a sed that dies refuses that line by name.
+  mkdir -p "$tmp/sedcrash" && printf '# A=encrypted:abc\n' > "$tmp/sedcrash/.env" && printf 'A=encrypted:abc\n' > "$tmp/sedcrash/.env.b"
+  ( sed() { case "$*" in *'[[:space:]]*//'*) return 139 ;; esac; command sed "$@"; }
+    ! scan --file "$tmp/sedcrash/.env" 2>"$tmp/sedcrash1.out" ) \
+    && grep -q 'could not read this comment line (a helper process failed' "$tmp/sedcrash1.out" \
+    && ( sed() { case "$*" in *'\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p'*) return 139 ;; esac; command sed "$@"; }
+         ! scan --file "$tmp/sedcrash/.env.b" 2>"$tmp/sedcrash2.out" ) \
+    && grep -q 'could not read this line (a helper process failed' "$tmp/sedcrash2.out"
+  if [ $? -eq 0 ]; then
+    echo "  ok    a sed that dies on a line refuses that line, saying so"
+  else
+    echo "  FAIL  a sed that died on a line: $(cat "$tmp/sedcrash1.out" "$tmp/sedcrash2.out" 2>/dev/null | head -1)"; failures=$((failures + 1))
+  fi
+  # The list of files to check: an awk that dies refuses, never "nothing to check".
+  ( awk() { case "$*" in *'seen[$0]'*) return 139 ;; esac; command awk "$@"; }
+    ! scan --file "$tmp/sedcrash/.env.b" 2>"$tmp/awkcrash.out" ) && grep -q 'could not list the files' "$tmp/awkcrash.out"
+  if [ $? -eq 0 ]; then
+    echo "  ok    an awk that dies while listing the files refuses"
+  else
+    echo "  FAIL  an awk that died while listing the files did not refuse"; failures=$((failures + 1))
+  fi
+  # --file: a grep that fails while telling what kind of file it is refuses on its own line.
+  gfake="$tmp/grepfake"; mkdir -p "$gfake"
+  printf '#!/bin/sh\ncase "$*" in *example*) exit 2 ;; esac\nexec %s "$@"\n' "$(command -v grep)" > "$gfake/grep"
+  chmod +x "$gfake/grep"
+  ( PATH="$gfake:$PATH"; export PATH; ! sh "$gate_src" --file "$tmp/sedcrash/.env.b" 2>"$tmp/fgrep.out" ) \
+    && grep -q 'could not tell what kind of file this is (grep failed)' "$tmp/fgrep.out"
+  if [ $? -eq 0 ]; then
+    echo "  ok    --file refuses, saying so, when grep fails on the file's name"
+  else
+    echo "  FAIL  --file when grep failed on the file's name: $(head -1 "$tmp/fgrep.out")"; failures=$((failures + 1))
+  fi
+  # Tracked mode: a disk copy with unstaged changes is labeled as the disk copy.
+  HC_TRACKED=1
+  hook_case "a committed plaintext .env with unstaged plaintext edits, labeling the disk copy" \
+    "printf '%s\n' '$plain' > .env && git add .env && git commit -q -m e && printf '%s\n' '$plain' 'B=two' > .env" \
+    "The copies on disk (changes not staged yet, or not tracked"
+  HC_TRACKED=""
   hook_case "a new private key, saying to add it to .gitignore" \
     "printf 'K=a\n' > .env.keys && git add .env.keys" \
     "unstage it (${cdtop}git rm --cached '.env.keys') and add it to .gitignore" 'rotate'
@@ -787,8 +908,8 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   else
     echo "  FAIL  a helper that died while listing the files checked nothing and passed"; failures=$((failures + 1))
   fi
-  ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
-    git init -q "$tmp/blob" && cd "$tmp/blob" && ! scan --staged "sub/.env" 2>"$tmp/blob.out" ) \
+  ( iso_env
+    iso_repo "$tmp/blob" && ! scan --staged "sub/.env" 2>"$tmp/blob.out" ) \
     && grep -q 'cannot read the staged blob' "$tmp/blob.out" && grep -qF "git add 'sub/.env'" "$tmp/blob.out"
   if [ $? -eq 0 ]; then
     echo "  ok    a staged copy that cannot be read says to stage it again"
@@ -887,11 +1008,17 @@ $untracked" ;;
   --file)   files="${2:-}"; [ -n "$files" ] || { echo "usage: $0 --file <path>" >&2; exit 2; }
             [ -f "$files" ] || [ -L "$files" ] \
               || { printf '%s\n' "  BLOCK $(qpath "$files") — no such file, so it cannot be checked. Fix: check the path." >&2; exit 1; }
-            printf '%s\n' "$files" | grep -Eq -e "$ENV_PATTERN" -e "$KEYS_PATTERN" \
+            # A grep that failed (above 1) refuses on its own line: never read as "not an env
+            # file" or, worse, as "not the template" (which would scan nothing and print OK).
+            fmatch "$files" -E -e "$ENV_PATTERN" -e "$KEYS_PATTERN"; fr=$?
+            [ "$fr" -le 1 ] || { echo "  BLOCK — could not tell what kind of file this is (grep failed). Fix: run the check again." >&2; exit 1; }
+            [ "$fr" -eq 0 ] \
               || { printf '%s\n' "check_env_encrypted: $(qpath "$files") is not an env file (.env, .env.<name> or a .keys file), so this check has nothing to read in it." >&2; exit 2; }
             # .env.example is a template of placeholders, exempt by design: say so, never "OK".
-            printf '%s\n' "$files" | grep -Eq "$EXEMPT" \
-              && { printf '%s\n' "check_env_encrypted: $(qpath "$files") is a template (.env.example: placeholders, gitleaks still scans it); this check does not read it, so nothing was checked." >&2; exit 2; } ;;
+            fmatch "$files" -E "$EXEMPT"; fr=$?
+            [ "$fr" -le 1 ] || { echo "  BLOCK — could not tell what kind of file this is (grep failed). Fix: run the check again." >&2; exit 1; }
+            [ "$fr" -eq 1 ] \
+              || { printf '%s\n' "check_env_encrypted: $(qpath "$files") is a template (.env.example: placeholders, gitleaks still scans it); this check does not read it, so nothing was checked." >&2; exit 2; } ;;
   *) echo "usage: $0 [--staged | --file <path> | --self-test]" >&2; exit 2 ;;
 esac
 
@@ -907,12 +1034,18 @@ if [ "$MODE" != "--file" ]; then
     exit 1; }
 fi
 if [ -n "$nlpaths" ]; then
-  printf '%s\n' "$nlpaths" | while IFS= read -r p; do
+  # Here-docs, no pipes. Whatever happens here, a path in nlpaths means the check refuses below.
+  while IFS= read -r p; do
     # Printed on one line, as git prints it without -z: in double quotes, a line break as \n, a
-    # tab as \t, any other control character as ?.
-    shown=$(printf '%s' "$p" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$SOH/\\\\n/g" -e "s/$TAB/\\\\t/g" | LC_ALL=C tr '\000-\037\177' '?')
+    # tab as \t, any other control character as ?. One sed; if it fails the path is not shown.
+    shown=$(LC_ALL=C sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$SOH/\\\\n/g" -e "s/$TAB/\\\\t/g" -e 's/[[:cntrl:]]/?/g' <<EOF
+$p
+EOF
+) || shown="(a path not shown: sed failed)"
     printf '%s\n' "  BLOCK \"$shown\" — this path holds a line break or another control character, so it cannot be checked or printed as it is. Fix: rename it (git mv) to a name without one." >&2
-  done
+  done <<EOF
+$nlpaths
+EOF
 fi
 # Key lines by content: staged, the files whose change touched one, kept only when the staged
 # copy still holds one; tracked, every tracked text file that holds one (git grep on the index).
@@ -950,7 +1083,15 @@ scan "$MODE" "$files" "$keyfiles" || ok=0
 if [ -n "$disk" ]; then
   disk=$(LC_ALL=C filt "$disk" -v '[[:cntrl:]]') \
     || { echo "  BLOCK — could not list the files on disk (a helper process failed). Fix: run the check again." >&2; exit 1; }
-  scan --file "$disk" || ok=0
+  # The files on disk with changes not staged yet, and untracked ones. For a tracked file git's
+  # copy was scanned above, so a second refusal for the same path is the disk copy: say so.
+  dout=$(mktemp) || { echo "  BLOCK — could not make a temp file (mktemp failed). Fix: run the check again." >&2; exit 1; }
+  scan --file "$disk" 2>"$dout" || ok=0
+  if [ -s "$dout" ]; then
+    echo "  The copies on disk (changes not staged yet, or not tracked; for a tracked file git's copy is above):" >&2
+    cat "$dout" >&2
+  fi
+  rm -f "$dout"
 fi
 if [ "$ok" = 1 ] && [ -z "$nlpaths" ]; then
   echo "check_env_encrypted: OK (every checked env value is encrypted)."

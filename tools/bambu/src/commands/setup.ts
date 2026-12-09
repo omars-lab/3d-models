@@ -100,11 +100,11 @@ export function runCheckEnv(file: string | undefined, root?: string): number {
     console.error(`${target}: not found. Fix: check the path; with no path, check-env reads this repo's .env.`);
     return 1;
   }
-  // A fresh machine has no .env yet: there is nothing for dotenvx set to re-read, so nothing to
-  // check, and the first `dotenvx set` makes the file.
+  // No .env here yet: nothing was checked, so this is not a pass (a script running check-env
+  // before `dotenvx set` must not read a check that never ran as OK). The reason says what to do.
   if (!existsSync(target)) {
-    console.log(`${target}: not there yet, so there is nothing to check. dotenvx set will create it.`);
-    return 0;
+    console.error(`${target}: no .env here yet, so nothing was checked. On a new machine the first \`dotenvx set\` creates it; otherwise name the file: bambu setup check-env <file>.`);
+    return 1;
   }
   try {
     const n = checkEnvFile(target);

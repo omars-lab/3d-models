@@ -144,14 +144,17 @@ describe("setup check-env", () => {
     }
   });
 
-  it("passes on a fresh machine with no .env yet, saying so", () => {
+  it("fails with no file named and no .env, saying why: nothing was checked", () => {
     const dir = mkdtempSync(join(tmpdir(), "bambu-check-env-"));
     try {
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
       const out = vi.spyOn(console, "log").mockImplementation(() => {});
       try {
-        expect(runCheckEnv(undefined, dir)).toBe(0);
-        expect(String(out.mock.calls[0]?.[0])).toMatch(/not there yet/);
+        expect(runCheckEnv(undefined, dir)).toBe(1);
+        expect(String(err.mock.calls[0]?.[0])).toMatch(/no \.env here yet, so nothing was checked/);
+        expect(out).not.toHaveBeenCalled();
       } finally {
+        err.mockRestore();
         out.mockRestore();
       }
     } finally {
