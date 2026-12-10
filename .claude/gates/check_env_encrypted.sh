@@ -34,6 +34,10 @@ EXEMPT='(^|/)\.env\.example$'
 # .githooks/pre-commit.d/11-env-encrypted, which decides whether to run this check at all.
 KEYS_PATTERN='\.keys$'
 KEY_RE="DOTENV_PRIVATE_KEY[A-Z0-9_]*[ ]*=[ ]*[\"']?[0-9a-f]{64}"
+# KEYLINE_RE: a whole key line as dotenvx writes one (commented out or not), nothing else on it.
+# Only such a line is skipped when the rest of an env file holding a key is read: KEY_RE is
+# unanchored, so a plaintext value merely holding a key-shaped piece must still be named.
+KEYLINE_RE="^[[:blank:]]*(#[[:blank:]]*)?(export[[:blank:]]+)?DOTENV_PRIVATE_KEY[A-Z0-9_]*[ ]*=[ ]*[\"']?[0-9a-f]{64}[\"']?[[:blank:]]*\$"
 
 # The one rule for a value line, mirrored in tools/bambu/src/config.ts (CIPHER_LINE,
 # PUBKEY_LINE) and held to the same cases by .claude/gates/env-line-cases.tsv, which both
@@ -397,7 +401,7 @@ $f
       line_no=$((line_no + 1))
       line=${line%"$CR"}                  # a CRLF line ends in CR here; bambu splits on \r?\n
       # A key line in an env file was refused above, by name; the rest of the file is read.
-      if [ "$skipkeys" = 1 ] && fmatch "$line" -E "$KEY_RE"; then continue; fi
+      if [ "$skipkeys" = 1 ] && fmatch "$line" -E "$KEYLINE_RE"; then continue; fi
       # Leading spaces and tabs dropped, as bambu trims them: a blank or whitespace-only
       # line and an indented comment read the same in both.
       trimmed=${line#"${line%%[! $TAB]*}"}
@@ -887,6 +891,10 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   hook_case "a .env holding a key line and a plaintext value, naming both" \
     "printf '%s\n' '$k1' '$plain' > .env && git add .env" \
     "\`TOKEN\` is PLAINTEXT" "\`DOTENV_PRIVATE_KEY\` is PLAINTEXT"
+  # Only a whole key line is skipped: a plaintext value holding a key-shaped piece is named.
+  hook_case "a plaintext value holding a key-shaped piece beside a key line, naming it" \
+    "printf '%s\n' '$k1' 'API_TOKEN=plain-DOTENV_PRIVATE_KEY_X=$(printf '%064d' 3)' > .env && git add .env" \
+    "\`API_TOKEN\` is PLAINTEXT"
   # Bytes, not characters: a key line or a plaintext value holding a byte that is not valid
   # UTF-8 (a Latin-1 é) is still seen (in a UTF-8 locale grep and sed stopped at it).
   hook_case "a key line after a Latin-1 byte in notes.txt" \
@@ -1011,6 +1019,14 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   else
     echo "  FAIL  --file on a missing path passed"; failures=$((failures + 1))
   fi
+  # --file prints its commands with no prefix, whatever CDTOP the caller's environment holds.
+  mkdir -p "$tmp/cdenv" && printf 'TOKEN=made-up-secret-3\n' > "$tmp/cdenv/.env"
+  if ! CDTOP='STRAY-PREFIX ' sh "$gate_src" --file "$tmp/cdenv/.env" 2>"$tmp/cdenv.out" \
+     && grep -q 'is PLAINTEXT' "$tmp/cdenv.out" && ! grep -q 'STRAY-PREFIX' "$tmp/cdenv.out"; then
+    echo "  ok    --file ignores a CDTOP from the environment"
+  else
+    echo "  FAIL  --file printed a CDTOP from the environment: $(grep -m 1 'STRAY-PREFIX' "$tmp/cdenv.out" | cut -c1-120)"; failures=$((failures + 1))
+  fi
   # --file on a file that is not an env file says so and exits 2: it would pass having read nothing.
   mkdir -p "$tmp/notenv" && printf 'TOKEN=made-up-secret-3\n' > "$tmp/notenv/notes.txt"
   sh "$gate_src" --file "$tmp/notenv/notes.txt" >/dev/null 2>"$tmp/notenv.out"
@@ -1118,6 +1134,7 @@ gitz() {
 
 all=""
 TOPPATHS=""   # never taken from the caller's environment (see fix_hint)
+CDTOP=""      # nor this: set below for git's modes only, so --file prints no stray prefix
 keyfiles=""
 disk=""
 # git's modes work from the top folder: git ls-files lists only what is under the current folder,

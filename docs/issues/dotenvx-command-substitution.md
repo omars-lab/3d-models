@@ -106,7 +106,8 @@ The round-by-round history is in the commits and PRs (#1070, #1072). What holds 
   readers (sed, grep, awk) on file content: a plaintext value holding such a byte was refused
   as "not KEY=value" rather than named. A real `.env.keys` gets the key-file advice (unstage
   it, or rotate), and a `.env` holding a key line has its other lines read too, so a
-  plaintext value beside the key is named in the same run. `make validate-env` also reads env files on
+  plaintext value beside the key is named in the same run. Only a whole key line, as dotenvx
+  writes one, is skipped there: a value that merely holds a key-shaped piece is named. `make validate-env` also reads env files on
   disk that are changed and not staged, or new and not ignored (one whose path holds a control
   character is refused by name, never left unread), under a line saying they are
   the copies on disk (a tracked file's git copy is checked first). `--file` on a missing path
