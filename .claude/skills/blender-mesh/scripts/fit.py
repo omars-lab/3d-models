@@ -154,11 +154,11 @@ def slim(obj):
 # A mesh that is closed in Blender can read back from an STL (float32 points, no links between
 # faces) with a few hairline open edges where points sat a hair apart. Studio slices such a file
 # clean with no repair message (the 3x left leg, 26 such edges; the 3x cap carved with its emblem,
-# 305; both sliced alone, 2026-12-09), while rebuilding it as
+# 305; the 1.5x carved torso 539 and cap 427; each sliced alone, 2026-12-09/10), while rebuilding it as
 # voxels turned it into millions of faces that folded when thinned
 # (docs/issues/brick-figure-folded-faces.md). So a fresh cut may read back with up to HAIRLINES
 # open edges; more than that, or open in memory, is a broken cut.
-HAIRLINES = 400
+HAIRLINES = 1000
 
 
 def written_closed(obj, out, hairlines=0):

@@ -16,7 +16,7 @@
 
 show = "assembly";
 
-k = 3;          // times true size
+k = 1.5;          // times true size
 S = 0.4 * k;    // mm per library unit
 dir = str("ldraw", k, "x/");
 

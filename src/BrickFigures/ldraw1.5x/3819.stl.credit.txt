@@ -1,0 +1,5 @@
+raw-3819.stl: converted from LDraw part 3819.dat "Minifig Arm Left"
+(https://library.ldraw.org/library/official/parts/3819.dat) and the LDraw sub-files and primitives it uses, by Chris Dee [cwdee]; Magnus Forsberg [MagFors]; Philippe Hurbain [Philo]; James Jessiman; Alex Taylor [anathema]; Willy Tschager [Holly-Wood]; Mark Kennedy [mkennedy]; Michael Heidemann [mikeheide]; Steve Bliss [sbliss]; Orion Pobursky [OrionP].
+LDraw.org Parts Library, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Modified: converted to STL, rescaled 1.5x.
+LEGO® is a trademark of the LEGO Group, which does not sponsor or endorse this project.
