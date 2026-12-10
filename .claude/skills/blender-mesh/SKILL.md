@@ -34,6 +34,13 @@ Every script logs one line per step, `ev=<name> key=value`, and ends with a succ
 - **Never trust "closed" in memory.** An STL keeps no links between faces, so a mesh can read back
   with open edges. `fit.py` writes the file and reads it back before it passes.
 - **A fallback is a finding, not a fix.** If `fit.py` logs `fit_fallback`, find out why the boolean did not read back clean before trusting the voxel part; the brick figure's folded faces came from a build re-cutting its own old output (docs/issues/brick-figure-folded-faces.md).
+- **Judge a finished part with Studio's mesh check, not "it sliced".** `BambuStudio --info
+  <file.stl>` reports pieces, open edges and broken edges; Studio slices a broken mesh without a
+  word (the 3x carved cap sliced with 124 broken edges and showed dark patches). Mend with admesh
+  (the standard STL repair tool) before checking. `build-figure.sh` does both on every part.
+- **Never cut with a solid that shares the part's own surface.** Clean in memory, the result
+  writes an STL with hundreds of broken edges; build the cutter so it stands clear of the surface
+  (`fit.py carve`, 2026-12-10).
 - **A file over 100 MB cannot be pushed to GitHub.** Thin it before committing, and keep generated
   in-between meshes out of git (rebuild them instead).
 
@@ -41,6 +48,6 @@ Every script logs one line per step, `ev=<name> key=value`, and ends with a succ
 
 - The brick figure: `tools/ldraw/build-figure.sh <k>` runs `repair.py` on each LDraw part and
   `fit.py` for the joints, the carved emblem and the print turn
-  (`src/BrickFigures/figure3x/README.md`).
+  (`src/BrickFigures/figure1.5x/README.md`).
 - Next: the pins on split coasters and loose pieces (coaster-pipeline backlog, "See where
   Blender can save print time on other plates").

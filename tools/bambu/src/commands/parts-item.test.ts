@@ -129,8 +129,11 @@ describe("layOutCoasters", () => {
     const seats = coasters[0]!.bodies[0]!.mesh;
     const base = coasters[1]!.bodies[0]!.mesh;
     const inlay = coasters[1]!.bodies[1]!.mesh;
-    // Side by side would be 214 mm wide: fits, so one row, 10 mm apart, no overlap.
-    expect(Math.min(...xs(base))).toBeCloseTo(Math.max(...xs(seats)) + 10, 5);
+    // Side by side would be 214 mm wide: fits, so one row, no overlap, the spare room shared out:
+    // 10 to 25 mm apart.
+    const apart = Math.min(...xs(base)) - Math.max(...xs(seats));
+    expect(apart).toBeGreaterThanOrEqual(10);
+    expect(apart).toBeLessThanOrEqual(25);
     // The inlay moved with its base: still 4.3 mm in from the base's left edge.
     expect(Math.min(...xs(inlay)) - Math.min(...xs(base))).toBeCloseTo(4.3, 5);
     expect(Math.min(...ys(inlay)) - Math.min(...ys(base))).toBeCloseTo(12.2, 5);
@@ -148,7 +151,8 @@ describe("layOutCoasters", () => {
     const two = [wide(), wide()];
     const at = layOutCoasters(two, bed);
     const [first, second] = [at[0]!, at[1]!];
-    expect(second.y - first.y).toBeCloseTo(50, 5);
+    // Two 40 mm rows on a 256 mm bed: the spare room spreads them the most allowed, 25 mm apart.
+    expect(second.y - first.y).toBeCloseTo(65, 5);
     expect(second.x).toBeCloseTo(first.x, 5);
     expect(() => layOutCoasters([wide(), wide(), wide(), wide(), wide(), wide()], bed)).toThrow(/the bed has 235.5 × 256 that every nozzle reaches/);
   });

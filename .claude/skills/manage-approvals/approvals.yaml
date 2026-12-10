@@ -29,6 +29,7 @@ brick-figures-1:
   - {iteration: 7, recipe: '240b93e4cfb5', date: '2026-12-09'}
   - {iteration: 8, recipe: 'c0879dd138f4', date: '2026-12-09'}
   - {iteration: 9, recipe: '9181ebce9725', date: '2026-12-10'}
+  - {iteration: 10, recipe: 'b04266b3ac12', date: '2026-12-10'}
 brick-figures-2:
   - {iteration: 1, recipe: 'cf862dc534cf', date: '2026-12-09'}
 cables-1:

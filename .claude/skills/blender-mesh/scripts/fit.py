@@ -152,13 +152,14 @@ def slim(obj):
     return obj
 
 # A mesh that is closed in Blender can read back from an STL (float32 points, no links between
-# faces) with a few hairline open edges where points sat a hair apart. Studio slices such a file
-# clean with no repair message (the 3x left leg, 26 such edges; the 3x cap carved with its emblem,
-# 305; the 1.5x carved torso 539 and cap 427; each sliced alone, 2026-12-09/10), while rebuilding it as
+# faces) with a few hairline open edges where points sat a hair apart, while rebuilding it as
 # voxels turned it into millions of faces that folded when thinned
 # (docs/issues/brick-figure-folded-faces.md). So a fresh cut may read back with up to HAIRLINES
-# open edges; more than that, or open in memory, is a broken cut.
-HAIRLINES = 1000
+# open edges before falling back. This is only the fallback's trigger, not the check that the file
+# is sound: "it sliced" proved nothing (the 3x carved cap sliced, and Studio's mesh check still
+# found 124 broken edges in it, 2026-12-10). The build's last step runs Studio's own mesh check
+# (build-figure.sh, studio_check) on every printed part.
+HAIRLINES = 400
 
 
 def written_closed(obj, out, hairlines=0):
@@ -219,18 +220,19 @@ def mode_cut(args):
 
 def mode_carve(args):
     # carve <part.stl> <emblem.stl> <out.stl> <depth_mm>: cut the emblem depth deep into the
-    # faces that look toward -y (the figure's front). The part minus itself moved depth toward
-    # +y is a skin on those faces; the emblem's share of the skin is removed.
+    # faces that look toward -y (the figure's front). The emblem minus the part moved depth toward
+    # +y is the emblem's share of a depth-deep skin on those faces (plus air in front), and is cut
+    # from the part. It used to be part - ((part - moved part) & emblem): the same solid, but that
+    # cutter shares the part's own outer surface, and the result, clean inside Blender, wrote an
+    # STL that Studio read as 198 broken edges (1.5x cap) and 21 pieces (1.5x torso), 2026-12-10.
     part, emblem, out, depth = load(args[1]), load(args[2]), args[3], float(args[4])
     before = stats(part)[2]
     back = copy(part)
     back.location.y += depth
     bpy.context.view_layer.objects.active = back
     bpy.ops.object.transform_apply(location=True)
-    skin = copy(part)
-    boolean(skin, back, "DIFFERENCE")
-    boolean(skin, emblem, "INTERSECT")
-    boolean(part, skin, "DIFFERENCE")
+    boolean(emblem, back, "DIFFERENCE")
+    boolean(part, emblem, "DIFFERENCE")
     part = drop_slivers(part)
     pieces, open_edges, vol = stats(part)
     method = "boolean"

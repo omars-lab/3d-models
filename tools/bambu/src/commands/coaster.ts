@@ -218,39 +218,66 @@ export function layOutCoasters(coasters: AssemblyCoaster[], bed: Bed, gap = 10):
   // bed.x0: the X2D's second nozzle cannot reach x < 20.5 (its extruder_printable_area), and on a
   // two-color plate Studio may give any piece to it, so a piece left of that is "laid over the
   // boundary of plate" in Studio (brick-figures-1, 2026-12-09).
+  // Rows are filled at `gap` apart, then spread: each row centred on its own, and the spare room
+  // shared out between the pieces and between the rows, up to SPREAD mm. Packed tight and centred
+  // as one block, the figure's row ran to 4 mm from the bed's edge while the front half of the bed
+  // stood empty (Omar, 2026-12-10: "bad placement").
+  const SPREAD = 25;
   const left = bed.x0 ?? 0;
   const room = bed.x - left;
-  const corners: Array<{ x: number; y: number }> = [];
-  let x = 0;
-  let y = 0;
-  let rowDepth = 0;
-  let width = 0;
-  for (const b of boxes) {
-    const w = b.x1 - b.x0;
-    const d = b.y1 - b.y0;
-    if (x > 0 && x + w > room) {
-      y += rowDepth + gap;
-      x = 0;
-      rowDepth = 0;
+  const widthOf = (i: number) => boxes[i]!.x1 - boxes[i]!.x0;
+  const fill = (limit: number) => {
+    const out: number[][] = [];
+    let x = 0;
+    for (const i of boxes.keys()) {
+      if (out.length === 0 || (x > 0 && x + widthOf(i) > limit)) {
+        out.push([]);
+        x = 0;
+      }
+      out[out.length - 1]!.push(i);
+      x += widthOf(i) + gap;
     }
-    corners.push({ x, y });
-    width = Math.max(width, x + w);
-    x += w + gap;
-    rowDepth = Math.max(rowDepth, d);
+    return out;
+  };
+  // Fewest rows that fit, then the narrowest width that still needs no more rows, so the rows come
+  // out even: filled to the bed's edge, nine figure parts ran to its edge and two hands sat alone.
+  let rows = fill(room);
+  for (let limit = Math.max(...boxes.map((_, i) => widthOf(i))); limit < room; limit += 1) {
+    const tried = fill(limit);
+    if (tried.length <= rows.length) {
+      rows = tried;
+      break;
+    }
   }
-  const depth = y + rowDepth;
-  if (width > room || depth > bed.y) {
+  const rowWidths = rows.map((r) => r.reduce((s, i) => s + widthOf(i), 0) + gap * (r.length - 1));
+  const rowDepths = rows.map((r) => Math.max(...r.map((i) => boxes[i]!.y1 - boxes[i]!.y0)));
+  const width = Math.max(...rowWidths);
+  const packedDepth = rowDepths.reduce((s, d) => s + d, 0) + gap * (rows.length - 1);
+  if (width > room || packedDepth > bed.y) {
     throw new Error(
-      `the pieces need ${width.toFixed(1)} × ${depth.toFixed(1)} mm laid out ${gap} mm apart; the bed has ${room} × ${bed.y} that every nozzle reaches`,
+      `the pieces need ${width.toFixed(1)} × ${packedDepth.toFixed(1)} mm laid out ${gap} mm apart; the bed has ${room} × ${bed.y} that every nozzle reaches`,
     );
   }
-  const ox = left + (room - width) / 2;
-  const oy = (bed.y - depth) / 2;
+  const spread = (spare: number, n: number) => Math.min(SPREAD, Math.max(gap, spare / (n + 1)));
+  const gy = spread(bed.y - rowDepths.reduce((s, d) => s + d, 0), rows.length);
+  const depth = rowDepths.reduce((s, d) => s + d, 0) + gy * (rows.length - 1);
+  const corners: Array<{ x: number; y: number }> = [];
+  let y = (bed.y - depth) / 2;
+  for (const [r, row] of rows.entries()) {
+    const sum = row.reduce((s, i) => s + widthOf(i), 0);
+    const gx = spread(room - sum, row.length);
+    let cx = left + (room - (sum + gx * (row.length - 1))) / 2;
+    for (const i of row) {
+      corners[i] = { x: cx, y };
+      cx += widthOf(i) + gx;
+    }
+    y += rowDepths[r]! + gy;
+  }
   return coasters.map((c, i) => {
     const b = boxes[i]!;
     const corner = corners[i]!;
-    const dx = ox + corner.x - b.x0;
-    const dy = oy + corner.y - b.y0;
+    const dx = corner.x - b.x0;
+    const dy = corner.y - b.y0;
     const dz = -b.z0;
     for (const body of c.bodies) {
       body.mesh.vertices = body.mesh.vertices.map((value, k) => value + (k % 3 === 0 ? dx : k % 3 === 1 ? dy : dz));

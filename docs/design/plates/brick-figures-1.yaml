@@ -72,59 +72,59 @@ items:
     no_id: "the only torso, the CTO emblem carved on its front"
     parts:
       - stl:     src/BrickFigures/figure1.5x/print/torso.stl
-        sha256:  04cc1cd58797e6d7db63cb08ea39b44ce31b9e312735f40bf9a5703bcda9a9c8
+        sha256:  c86b8c8f83b68c1ff608cfb0ece2b28368a2b6aa9d16676c4b121d245e98020d
         region:  torso
   - label: FIG-HEAD
     no_id: "the only head, the round one with a stud on top"
     parts:
       - stl:     src/BrickFigures/figure1.5x/print/head.stl
-        sha256:  d5cb5c872a0044eabdcd9b18b0a71ec426b2cf4af6d7f0c9c2e208d43e02593d
+        sha256:  a869dedb879fe1b1efb3bfdf36a04d17e366e02a1a0d49630ffb968a728d3baa
         region:  head
   - label: FIG-CAP
     no_id: "the large cap, the CTO emblem carved on its crown"
     parts:
       - stl:     src/BrickFigures/figure1.5x/print/cap.stl
-        sha256:  ebbe97f37e984cc941f38c8615d4522890feab8ce1216d760adfb54053e8fa42
+        sha256:  f6295008c9a67fab5b3572ba33a11fa8493342716ea40edccc0c9b4260e0e4a8
         region:  cap
   - label: FIG-HIPS
     no_id: "the only hips, two pins for the legs"
     parts:
       - stl:     src/BrickFigures/figure1.5x/print/hips.stl
-        sha256:  725408536d6b710646f6725b06ced79b682155124f29c13ce5e79ac8b2564985
+        sha256:  8ddb55aa3a5850566268f2592284b5e10fa64a120eb3357b2aed999f3d1cd3bb
         region:  hips
   - label: FIG-LEG-R
     no_id: "a leg: the two legs are mirror images, each fits only its own side of the hips"
     parts:
       - stl:     src/BrickFigures/figure1.5x/print/leg-right.stl
-        sha256:  9030e6ea07c9547be8e10b2f16e4318da2fa0b0f8fd15225cf7888881a250c3e
+        sha256:  619a578f1c96686d5a3aede07293fdf0c9514b406094cd65defb807ac661538d
         region:  leg-right
   - label: FIG-LEG-L
     no_id: "a leg: the mirror of the right one, fits only the left side of the hips"
     parts:
       - stl:     src/BrickFigures/figure1.5x/print/leg-left.stl
-        sha256:  b2127999ef338d5ceb29505a490b5cc6173db58b0f183d54229c08a3c657d8cd
+        sha256:  98d6a212029839a0a437b88b228ef6d865e7b8527706c45ee250d051ada9a46e
         region:  leg-left
   - label: FIG-ARM-R
     no_id: "an arm: the one that bends to the figure's right"
     parts:
       - stl:     src/BrickFigures/figure1.5x/print/arm-right.stl
-        sha256:  ee0a849f14459acc586d1b987fddecab2a165cf095e6a2438ccc5eab75ac24c1
+        sha256:  990927db82614a2cc0f1293fc00021b655909239a6d68285d487b8663978eb04
         region:  arm-right
   - label: FIG-ARM-L
     no_id: "an arm: the mirror of the right one"
     parts:
       - stl:     src/BrickFigures/figure1.5x/print/arm-left.stl
-        sha256:  dd300521fb17f956e282c60cda082ad1a0c82d5f0d1b6aaf832ed6e2f1720fcd
+        sha256:  4d3636453459fe49a7a1ea0f986e4f4c67fe384a5ade1e4945260550024d6a05
         region:  arm-left
   - label: FIG-HAND-R
     no_id: "a hand: both hands are the same part"
     parts:
       - stl:     src/BrickFigures/figure1.5x/print/hand-right.stl
-        sha256:  67b6ce50a7c385f54e4f28e3182b64bfa10ca2f5798130e82f407479f8305662
+        sha256:  73982156f4aa9d5b64ed79f9052bf461bdd12a54bb66398d88a1a589e5741056
         region:  hand-right
   - label: FIG-HAND-L
     no_id: "a hand: both hands are the same part"
     parts:
       - stl:     src/BrickFigures/figure1.5x/print/hand-left.stl
-        sha256:  c3cdd65b61be678896cfcc41d896b09c02b01af78f91cd5b948d35c0ca41b066
+        sha256:  9b181437bb3e47b20430b6c6171963a947694c84bc8ada06c8df5d5421f75e40
         region:  hand-left

@@ -38,7 +38,6 @@ nozzle widths, so they may come out soft; the shirt test on the same plate shows
 `print/<part>.stl` is each part turned the way it prints and set on the bed (`BrickFigure.scad`
 `printed`): pins upright so their layers run along them.
 
-Every part is a plain boolean cut, a few thousand faces. A cut may read back from the STL with up
-to 1,000 hairline open edges, which Studio slices clean; past that `fit.py` falls back to a voxel
-rebuild, and that is a finding to look into, not a result to trust
-(`docs/issues/brick-figure-folded-faces.md`).
+Every part is a plain boolean cut, then mended by admesh and checked with Studio's own mesh check
+(one piece, no open edges, at most 20 edges where surfaces touch); the build stops on a part that
+fails. Why, and what was tried: `docs/issues/brick-figure-folded-faces.md`.

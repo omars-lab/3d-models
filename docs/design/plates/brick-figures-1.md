@@ -1,7 +1,7 @@
 ---
 plate: brick-figures-1
 recipe: brick-figures-1.yaml
-iteration: 9
+iteration: 10
 stage: proposed
 times_printed: 0
 runs: []
@@ -10,7 +10,7 @@ kind: new
 maturity: experiment
 bets: []
 unblocks: []
-minutes: 245
+minutes: 243
 grams: 60
 bed_plates: 1
 risk: ok
@@ -35,7 +35,9 @@ The recipe is [`brick-figures-1.yaml`](brick-figures-1.yaml), the sources are
 [`HatSeatTest.scad`](../../../src/BrickFigures/HatSeatTest.scad) and
 [`ShirtTest.scad`](../../../src/BrickFigures/ShirtTest.scad), and the design is
 [brick-figure-design.md](../pieces/brick-figure-design.md). Minutes are the headless slice's estimate (2026-12-10,
-all 13 pieces on one bed plate, about 4 hours). It loads one filament,
+all 13 pieces on one bed plate, about 4 hours). Studio opens the file on a stand-in printer
+with a smaller bed and may flag pieces as over the edge: pick "Bambu Lab X2D 0.4 nozzle" in its
+printer list, where every piece fits ([the note](../../issues/brick-figure-folded-faces.md)). It loads one filament,
 so the shirt's color changes come on top. Grams are a guess until a Studio slice.
 
 It is a two-color plate: slot 1 is any light filament, slot 2 black. It goes through
@@ -143,3 +145,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-09 | changed: the figure made 3x (iterations 6 and 7: supports moved from per piece to the whole plate, from the bed only), on Omar's "make smaller, one plate" after the headless slice put the 4x figure at about 18 hours | this page |
 | 2026-12-09 | changed: the figure's cap, torso and legs rebuilt (iteration 8), on Omar's "hat seems wrong" in Studio: they had thousands of faces folded through each other. The build had been re-cutting its own old output, which pushed them onto a voxel rebuild whose thinning folded them; now every part is a plain cut, a few thousand faces each | [the write-up](../../issues/brick-figure-folded-faces.md) |
 | 2026-12-10 | changed: the figure made 1.5x, 6 cm tall (iteration 9), on Omar's "the lego man is too big .. and the hats" and "can we do 1.5x in size instead of 3/4x", after the 3x plate overflowed Studio's bed; pieces also kept right of x = 20.5 mm, which the X2D's second nozzle cannot reach. Headless about 245 min | [`figure1.5x/README.md`](../../../src/BrickFigures/figure1.5x/README.md) |
+| 2026-12-10 | changed: the hat and shirt carve left broken edges that Studio drew as dark patches (the 3x cap had 124); the carve cut changed, admesh mends every part, and the build now runs Studio's own mesh check. Rows balanced and spread over the bed, on Omar's "bad placement" (iteration 10). Headless about 243 min | [the note](../../issues/brick-figure-folded-faces.md) |

@@ -48,3 +48,43 @@ existed, and the old file always did.
   show in its log.
 - `thin.py` stays in the skill for a mesh that truly needs thinning, but it is not the fix, and
   its crossing count is not a gate.
+
+## Second round: the carve, and a check that proves the file (2026-12-10)
+
+The hat still looked wrong in Studio after the first fix, and Studio's own panel said why: the 3x
+cap had 124 broken edges (edges shared by more than two faces) and reversed faces. The build had
+called it good because the read-back counted only open edges, allowed up to 1,000 of them, and
+"it sliced alone" was taken as proof. It isn't: Studio slices a broken mesh without complaint.
+
+What was tried, each judged by Studio's mesh check (`BambuStudio --info <file.stl>`):
+
+| Try | 1.5x cap after it | Kept? |
+|---|---|---|
+| Carve shallower (0.6, 0.4 mm instead of 1) | 189 broken edges | no: depth was not the cause |
+| Nudge the shifted copy 0.01 mm sideways | 190 | no |
+| Blender's exact solver instead of Manifold | fell back to voxels | no |
+| Merge points closer than 0.0001 or 0.001 mm | 138 | no |
+| **Cut with (emblem minus the part moved 1 mm back), not (part minus its skin)** | **1** | **yes** |
+| admesh on every printed part | 1 (open edges 0, faces turned outward) | yes |
+| MeshLab split of the shared edges | torso broke into 7 pieces | no |
+
+Logging each step inside Blender showed every stage clean in memory; the break came when the
+result was written. The old carve's last cut subtracted a solid whose outer face *was* the part's
+own surface, and the file written from that came back with hundreds of broken edges. The new
+cutter is the same material, built so it shares no surface with the part.
+
+What replaced it:
+
+- `fit.py carve` cuts with the emblem minus the moved part.
+- `build-figure.sh` mends every printed part with admesh (the standard STL repair tool), then runs
+  Studio's mesh check on each: one piece, no open edges, at most 20 shared edges, else the build
+  stops. The 1.5x parts pass with 0 to 13 shared edges, the volume unchanged by the mend (the cap
+  1206.14 mm³ before and after), so those edges are places where two surfaces touch, not holes.
+  Splitting them broke the parts apart; 20 is far under the 124 of the cap that looked wrong.
+- `HAIRLINES` is back to 400 and is only the trigger for the voxel fallback, not a quality check.
+
+Still open: the plate file names no printer, so Studio opens it on a stand-in printer with a bed
+about 200 mm wide and flags pieces past that as "over the boundary". On Studio's own X2D printer
+every piece fits. Three tries at writing the X2D settings into the file were each refused as
+"invalid config"; Studio's log is encrypted, so the reason is unknown. Until then, pick
+"Bambu Lab X2D 0.4 nozzle" in Studio's printer list after opening.
