@@ -1,8 +1,9 @@
 ---
 plate: brick-figures-1
+print_log: '[[print-logs/brick-figures-1|print log]]'
 recipe: brick-figures-1.yaml
 iteration: 11
-stage: approved
+stage: sent
 times_printed: 0
 runs: []
 answers: "Which hole size lets a printed hat grip a real brick figure's head, how small can a role emblem print on a figure's shirt and still read, and do the parts of a 1.5x figure snap together and hold?"
@@ -131,7 +132,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
-| 2026-12-10 | approved | Omar, in chat after his Studio slice ("sklice ok", 1h32m, 31 g): "i want to send the plate in black" | iteration 11 @ 0f73d36aa9 in #000000 | |
+| 2026-12-10 | approved | Omar, in chat after his Studio slice ("sklice ok", 1h32m, 31 g): "i want to send the plate in black" | iteration 11 @ 0f73d36aa9 in #000000 | sent 2026-12-10 |
 
 ## Timeline
 
@@ -146,3 +147,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-09 | changed: the figure's cap, torso and legs rebuilt (iteration 8), on Omar's "hat seems wrong" in Studio: they had thousands of faces folded through each other. The build had been re-cutting its own old output, which pushed them onto a voxel rebuild whose thinning folded them; now every part is a plain cut, a few thousand faces each | [the write-up](../../issues/brick-figure-folded-faces.md) |
 | 2026-12-10 | changed: the figure made 1.5x, 6 cm tall (iteration 9), on Omar's "the lego man is too big .. and the hats" and "can we do 1.5x in size instead of 3/4x", after the 3x plate overflowed Studio's bed; pieces also kept right of x = 20.5 mm, which the X2D's second nozzle cannot reach. Headless about 245 min | [`figure1.5x/README.md`](../../../src/BrickFigures/figure1.5x/README.md) |
 | 2026-12-10 | changed: the hat and shirt carve left broken edges that Studio drew as dark patches (the 3x cap had 124); the carve cut changed, admesh mends every part, and the build now runs Studio's own mesh check. Rows balanced and spread over the bed, on Omar's "bad placement" (iteration 10). Headless about 243 min | [the note](../../issues/brick-figure-folded-faces.md) |
+| 2026-12-10 | sent — by `bambu print send`; spends the approval of 2026-12-10, iteration 11 @ 0f73d36aa9 in #000000 | this page |

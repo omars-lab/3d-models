@@ -44,18 +44,17 @@ Written by `python3 .claude/gates/plates_gate.py --write` from the plate pages a
 | 22 | [theme-midnight-blue-13903](theme-midnight-blue-13903.md) | waiting | 1 | 0.7 | 1.39 | ok | Midnight blue, one of its 2 plates: do its Middle ×1, Kite ×10, Hex ×10, Star ×10, Outer ×10 come out as the theme draws them, in PLA Silk Neon City (13903)? |
 | 23 | [sheets-02](sheets-02.md) | waiting | 3 | 2.7 | 1.11 | ok | Should star points stay sharp or be softened, and by how much? |
 | 24 | [sheets-03](sheets-03.md) | waiting | 3 | 2.7 | 1.11 | ok | How much soft weld at the crossings looks right: none, light or strong? |
-| 25 | [brick-figures-1](brick-figures-1.md) | approved | 2 | 1.8 | 1.08 | ok | Which hole size lets a printed hat grip a real brick figure's head, how small can a role emblem print on a figure's shirt and still read, and do the parts of a 1.5x figure snap together and hold? |
-| 26 | [brick-figures-2](brick-figures-2.md) | proposed | 2 | 2.0 | 0.98 | ok | Is there a printed cap that grips a real figure's head whichever hole the seat strip picks, and do other roles' emblems read at the size the CTO emblem picks? |
-| 27 | [theme-iznik-tile-10100](theme-iznik-tile-10100.md) | waiting | 1 | 1.1 | 0.90 | ok | Iznik tile, one of its 4 plates: does its frame ×1 come out as the theme draws it, in PLA Basic Jade White (10100)? |
-| 28 | [theme-midnight-blue-10101](theme-midnight-blue-10101.md) | waiting | 1 | 1.1 | 0.90 | ok | Midnight blue, one of its 2 plates: does its frame ×1 come out as the theme draws it, in PLA Basic Black (10101)? |
-| 29 | [theme-terracotta-souk-10101](theme-terracotta-souk-10101.md) | waiting | 1 | 1.1 | 0.90 | ok | Terracotta souk, one of its 4 plates: does its frame ×1 come out as the theme draws it, in PLA Basic Black (10101)? |
-| 30 | [theme-night-sky-13101](theme-night-sky-13101.md) | waiting | 1 | 1.1 | 0.89 | ok | Night sky, one of its 4 plates: does its frame ×1 come out as the theme draws it, in PLA Sparkle Onyx Black Sparkle (13101)? |
+| 25 | [brick-figures-2](brick-figures-2.md) | proposed | 2 | 2.0 | 0.98 | ok | Is there a printed cap that grips a real figure's head whichever hole the seat strip picks, and do other roles' emblems read at the size the CTO emblem picks? |
+| 26 | [theme-iznik-tile-10100](theme-iznik-tile-10100.md) | waiting | 1 | 1.1 | 0.90 | ok | Iznik tile, one of its 4 plates: does its frame ×1 come out as the theme draws it, in PLA Basic Jade White (10100)? |
+| 27 | [theme-midnight-blue-10101](theme-midnight-blue-10101.md) | waiting | 1 | 1.1 | 0.90 | ok | Midnight blue, one of its 2 plates: does its frame ×1 come out as the theme draws it, in PLA Basic Black (10101)? |
+| 28 | [theme-terracotta-souk-10101](theme-terracotta-souk-10101.md) | waiting | 1 | 1.1 | 0.90 | ok | Terracotta souk, one of its 4 plates: does its frame ×1 come out as the theme draws it, in PLA Basic Black (10101)? |
+| 29 | [theme-night-sky-13101](theme-night-sky-13101.md) | waiting | 1 | 1.1 | 0.89 | ok | Night sky, one of its 4 plates: does its frame ×1 come out as the theme draws it, in PLA Sparkle Onyx Black Sparkle (13101)? |
 
 **Waiting on a build** (no recipe or slice yet, so no hours; highest value first): [pkt-2](pkt-2.md) (value 6), [sheets-05](sheets-05.md) (value 5).
 
 **Held for hardware risk:** none.
 
-**Went to the printer, no record yet:** [closeout-1](closeout-1.md), [minis-01](minis-01.md), [minis-02](minis-02.md), [toys-1](toys-1.md).
+**Went to the printer, no record yet:** [brick-figures-1](brick-figures-1.md), [closeout-1](closeout-1.md), [minis-01](minis-01.md), [minis-02](minis-02.md), [toys-1](toys-1.md).
 
 **Printed:** [ball-1](ball-1.md) ×1, [bedface-1](bedface-1.md) ×1, [bedface-2](bedface-2.md) ×1, [bedface-3](bedface-3.md) ×1, [bedface-4](bedface-4.md) ×1, [bedface-5](bedface-5.md) ×1, [cedar-stencil-1](cedar-stencil-1.md) ×1, [dragon-egg-1](dragon-egg-1.md) ×1, [fidget-star-1](fidget-star-1.md) ×1, [hexfit-1](hexfit-1.md) ×1, [hexfit-2](hexfit-2.md) ×1, [minis-03](minis-03.md) ×1, [minis-04](minis-04.md) ×1, [phones-01](phones-01.md) ×1, [phones-02](phones-02.md) ×1, [pkt-1](pkt-1.md) ×1, [sheets-04](sheets-04.md) ×1, [sheets-04b](sheets-04b.md) ×1, [sheets-04c](sheets-04c.md) ×1, [sheets-04g-fit](sheets-04g-fit.md) ×1, [sheets-04g-fit2](sheets-04g-fit2.md) ×1, [sheets-04g](sheets-04g.md) ×1, [sld-1](sld-1.md) ×1, [spl-1](spl-1.md) ×1, [spl-2](spl-2.md) ×1, [split-02](split-02.md) ×1, [split-03](split-03.md) ×0, [split-04](split-04.md) ×1, [split-05](split-05.md) ×1, [split-06](split-06.md) ×1, [split-07](split-07.md) ×1, [split-08](split-08.md) ×1, [split-10](split-10.md) ×1, [star-1](star-1.md) ×1, [star-2](star-2.md) ×1, [star-3](star-3.md) ×1.
 <!-- queue:end -->
