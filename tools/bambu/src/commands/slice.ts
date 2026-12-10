@@ -45,7 +45,7 @@ import {
 import { resolveSlicePlateType, studioSavedPlateType, type PlateType } from "../plate-type.js";
 import { repoRoot } from "../paths.js";
 import { recipeHashOf } from "../send-gate.js";
-import { registerCompose } from "./compose.js";
+import { primeTowerDroppedByStudio, registerCompose } from "./compose.js";
 import { registerCoaster } from "./coaster.js";
 import { registerSheet } from "./sheet.js";
 
@@ -221,6 +221,16 @@ export async function checkSliceCarriesPresets(
   const raw = await readMember(threemf, "Metadata/project_settings.config");
   if (!raw) return null;
   return compareSliceToPresets(JSON.parse(raw) as PresetConfig, presets);
+}
+
+/** The AMS drying keys, which X2D filament presets list per nozzle variant and Studio writes as the
+ *  first value only, in files it writes itself too (phones-02's project settings). They set how the
+ *  AMS dries a spool, not how the plate prints. Only those keys, only when the slice holds the
+ *  preset's first value; anything else still fails. PURE. (brick-figures-1, 2026-12-10.) */
+export function amsDryingCollapsedByStudio(m: SettingMismatch): boolean {
+  if (!/^filament_dev_(ams_)?drying_/.test(m.key) || !Array.isArray(m.expected)) return false;
+  const actual = Array.isArray(m.actual) ? m.actual : [m.actual];
+  return actual.length === 1 && String(actual[0]) === String(m.expected[0]);
 }
 
 /** Report the check; on any mismatch move the plate aside (so nothing sends it) and return false.
@@ -518,7 +528,11 @@ async function runSlice(input: string, opts: SliceOpts, raw: string[]): Promise<
       return;
     }
     const kb = Math.round(statSync(outPath).size / 1024);
-    if (!(await enforceSliceCarriesPresets(outPath, presets))) {
+    const studioLog = `${res.stdout}\n${res.stderr}`;
+    const filaments = (opts.filament ?? "").split(";").filter(Boolean).length;
+    const allowed = (m: SettingMismatch) =>
+      primeTowerDroppedByStudio(m, filaments, studioLog) || amsDryingCollapsedByStudio(m);
+    if (!(await enforceSliceCarriesPresets(outPath, presets, allowed))) {
       process.exitCode = 1;
       return;
     }

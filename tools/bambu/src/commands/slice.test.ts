@@ -2,7 +2,19 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { filamentMapModeEnum, filamentCount, injectFilamentMapMode, resolvePresetList } from "./slice.js";
+import { amsDryingCollapsedByStudio, filamentMapModeEnum, filamentCount, injectFilamentMapMode, resolvePresetList } from "./slice.js";
+
+describe("amsDryingCollapsedByStudio — Studio writes the per-variant drying list as its first value", () => {
+  const m = (key: string, actual: unknown, expected: unknown) => ({ key, actual, expected }) as never;
+  it("allows the drying keys holding the preset's first value", () => {
+    expect(amsDryingCollapsedByStudio(m("filament_dev_ams_drying_heat_distortion_temperature", "45", ["45", "45", "60", "60"]))).toBe(true);
+    expect(amsDryingCollapsedByStudio(m("filament_dev_drying_softening_temperature", ["50"], ["50", "50", "65", "65"]))).toBe(true);
+  });
+  it("refuses another value, or any other key", () => {
+    expect(amsDryingCollapsedByStudio(m("filament_dev_drying_softening_temperature", "65", ["50", "50", "65", "65"]))).toBe(false);
+    expect(amsDryingCollapsedByStudio(m("nozzle_temperature", "220", ["220", "220"]))).toBe(false);
+  });
+});
 
 // These lock in the X2D filament-grouping mechanism measured 2026-09-17 (see
 // docs/issues/x2d-filament-grouping-mode.md). The live-slice acceptance (Studio honours the merged

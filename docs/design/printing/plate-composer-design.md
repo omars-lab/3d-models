@@ -180,6 +180,31 @@ iPhone mini and a gummy bear beside its coaster).
   scale as its params, so the same file at another size is another recipe. The draft record
   keeps that source and hash as given, since there is no bikar blob to look up.
 
+A fourth spelling, for `bambu slice coaster` only, is ready-made meshes that print as **one
+object**, each part in its own color (added 2026-12-08 for [brick-figures-1](../plates/brick-figures-1.md),
+D-133): a base with pockets and the inlay that fills them, modelled in place. The example below is
+the shirt test's first version; since 2026-12-10 the brick-figure emblems are engraved in one
+color instead, and those two meshes are gone. The spelling stays for any two-color piece.
+
+```yaml
+  - label: SHIRT
+    no_id: "why it carries no id"
+    parts:
+      - { stl: src/BrickFigures/shirt-test-base.stl,  sha256: dda477d8…, region: plate }
+      - { stl: src/BrickFigures/shirt-test-inlay.stl, sha256: 4cf485c5…, region: emblem,
+          palette: Black, hex: "#000000" }
+```
+
+- **Each part keeps its own coordinates,** so the inlay stays in its pockets. A part with no
+  `palette:` prints in slot 1; one with `palette:` and `hex:` takes a color slot, as a bikar
+  region does.
+- **Every file is pinned by its hash.** The iteration key names all the parts
+  (`3d-models:<a>+<b>`), with a hash over each part's file, hash, region and color, so changing
+  any of them is another recipe.
+- **`slice compose` refuses it,** since it places each mesh on its own. There is no bikar drawing
+  of it, so the coaster's plate picture skips it with a note: look at its colors in Studio.
+- **The prints gate gap in §4.1 applies to it too:** its source is a `3d-models:` one.
+
 A `bkr` item may also carry slicer settings for that piece alone, added for
 [bedface-2](../plates/bedface-2.md) (2026-10-11):
 
@@ -425,7 +450,11 @@ baked into the *input* 3MF (BambuStudio#9666). So a **separate** verb (sibling t
 not folded into it: a color plate cannot hand loose STLs to `--arrange`, K10 below) renders each
 item with `bikar render --format parts`, maps palettes to slots (part 4b-i), and assembles one 3MF
 per plate — each coaster one **object** with its region bodies as **parts** in a shared coordinate
-frame (so `--arrange` packs whole coasters, not loose bodies), each part carrying
+frame (so `--arrange` packs whole coasters, not loose bodies; since 2026-12-08 the verb also lays
+the objects out itself, in rows 10 mm apart and centred, and writes a `.bedmap.json` beside the
+plate in `slice compose`'s shape, so `print_review.py bed` and `footprints` draw the bed from the
+file — before that every object kept its own frame and ready-made parts that all start at 0,0
+sat on top of each other in the file), each part carrying
 `<metadata key="extruder" value="K"/>` for its slot, root Application metadata `BambuStudio-<ver>`.
 It reuses `compose`'s manifest parse + item resolution (the D-072 iteration key, so a coaster reprinted
 from either verb derives the same `it-<sha12>`), the bed-fit pre-check, and the record scaffolder. It

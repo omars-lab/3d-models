@@ -1,0 +1,4 @@
+# Built by tools/ldraw/build-figure.sh 3; only print/ (what the plate pins) and this list are kept.
+*.stl
+!print/
+!print/*.stl

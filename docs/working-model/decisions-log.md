@@ -7125,3 +7125,72 @@ still not something we sell, because that is a settled answer, not an open quest
 **What would reverse it:** a lawyer's answer, or a complaint, that one of the assumptions is
 wrong. That answer reopens the one question it touches, as a change to the work (pull a listing,
 redraw a design), not as a gate in code.
+
+## D-133 — Brick figures and their hats are a product of their own, beside Lego Lab
+
+Omar, 2026-12-07, in the personalbook session that built his roles' trophy case: show each role
+"as lego people ... where the icon is in the shirt", make "our hats ... lego hats as well", and
+"see how we can incorporate into the lego hub / 3d-print hub ... to actually print these hats ...
+and lego men". Then: "can we print the hats separate from the lego pieces? standardized tools to
+build official 3d print models of lego people we can build on?" The design is
+[brick-figure-design.md](../design/pieces/brick-figure-design.md).
+
+### The options on the table
+
+- **Where it lives:** inside Lego Lab, which lists "minifig-scale anything" and color as
+  non-goals ([lego-lab-design.md](../design/pieces/lego-lab-design.md) §1), so its rules would
+  have to change; or a product of its own beside it, reusing its fit work (the pick).
+- **What the shapes start from:** our own measurements and drawings; downloads from model sites,
+  whose licences were not checked; or the LDraw parts library, the community's exact model of
+  every part, under Creative Commons with credit (the pick, to be proven on three parts first).
+- **Hats:** printed with the head; or as their own prints (the pick), so a hat fits a real,
+  bought figure as well as our own larger one.
+
+### What was picked
+
+A product of its own, beside Lego Lab: brick figures and hats, built on the LDraw parts library,
+hats printed on their own plates. Lego Lab's non-goals stand unchanged. Two cheap test prints come
+first and ride on Plate 2 with the Lego clutch ladder: the shirt test picks the figure's scale (how
+small the emblem can print and still read), and the hat seat test picks the hole size for hats on
+real figures. The figures are for Omar's own shelf and are not sold (RAID A10). The backlog is in
+the [parked backlog](../tasks/parked/backlog.md), "Brick figures and hats", and item 6 of the
+[coaster-pipeline backlog](../tasks/coaster-pipeline/backlog.md).
+
+The research that backs the library as the base (two independent passes and a checker who re-ran
+the conversion) is [ldraw-figure-base-consolidated.md](../research/ldraw-figure-base-consolidated.md):
+the head, legs and cap convert to closed solids, the other parts need a repair step, and whether
+display-size figures use library meshes or our own CAD waits on a 4x test print.
+
+**What would reverse it:** no repair step on a Mac closing the seams in the torso, hips and arms,
+which moves those parts to our own drawings; or Omar wanting figures in the store, which reopens
+RAID A10.
+
+## D-134 — Every plate file is checked for placement when it is built and before it is sent
+
+Omar, 2026-12-10, after brick-figures-1 opened in Studio with pieces past the bed's edge a second
+time: "still have stuff off plate ... how do we add hooks to validate placement on a plate / run
+after plate creation modification ... forces the fixing of these issues", then "create a proper
+design.md for this hook". The design is
+[plate-placement-check-design.md](../design/printing/plate-placement-check-design.md).
+
+### The options on the table
+
+- Rely on Studio's own slice, which refuses a piece "partly inside" the bed: needs a slice (which
+  crashes headless on our two-color plates) and judges against whatever printer the file names.
+- A Claude Code hook after each `bambu slice` command: fires only inside Claude sessions.
+- A git pre-commit check: plate files are build output and never committed.
+- Our own check, read from the file, run by the tool that builds the plate and again by the send
+  (the pick).
+
+### What was picked
+
+`bambu plate-checks placement` reads the plate file alone: the printer it names, that printer's
+bed and nozzle reach from Studio's own profile, every piece's box, and the prime tower. It runs as
+the last step of `slice compose` and `slice coaster` (a failure stops the build) and as the
+`placement` entry of the send's check list; no flag skips it. The cause it found (`slice coaster`
+wrote no printer, so Studio used a 200 mm stand-in bed) is fixed by writing Studio's own X2D
+profile into the file, widened to the plate's filament count, and placing the prime tower where
+both nozzles reach.
+
+**What would reverse it:** Studio's command line slicing our two-color plates reliably with the
+printer named, so its own boundary check sees everything this one does.

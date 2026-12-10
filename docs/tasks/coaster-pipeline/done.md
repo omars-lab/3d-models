@@ -2,6 +2,7 @@
 
 Newest first: date, what shipped, PR. Backlog: [`backlog.md`](backlog.md).
 
+- 2026-12-09 — A `blender-mesh` skill holds the Blender scripts written for the brick figure (Omar: "is there a skill we can create / use in this regards as well in the right repo?"): `repair.py` (one closed solid from a broken mesh) and `fit.py` (measure, cut a joint gap, carve, place on the bed, thin), with a table of when to use each; `print-model` and `bambu` point to it. Branch brick-figures, PR #1071
 - 2026-11-10 — The lopsided bigger kites (Omar on split-08: "the bigger kites are still not eymetric") come off the backlog: Omar closed that question with no photo on 2026-11-06, when he closed split-07 (3d-models #915), and the backlog still listed it as open. As drawn the pieces are mirror-symmetric. It comes back only if the next whole coaster shows lopsided kites, and then the sliced walls get read against the drawing (`tools/fit_gap.py walls`)
 - 2026-11-09 — closeout-1 printed a second time, as is, in green, on Omar's yes: recorded, sent, watched to the finish, with the reprint's timelapse on the page beside the first print's. Judging it waits on Omar (3d-models #988, #989, #990)
 - 2026-11-09 — ball-1, the ping-pong ball from toys-1 on its own: supports from the bed only, with a blocker in the hollow so none print inside; Omar's yes in green, sent, printed, judged ("Ball good.") and graded repeatable (3d-models #977, #978, #980, #982, #983, #984)

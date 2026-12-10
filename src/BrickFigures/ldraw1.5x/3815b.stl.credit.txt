@@ -1,0 +1,5 @@
+raw-3815b.stl: converted from LDraw part 3815b.dat "Minifig Hips"
+(https://library.ldraw.org/library/official/parts/3815b.dat) and the LDraw sub-files and primitives it uses, by Nils Schmidt [BlackBrick89]; Philippe Hurbain [Philo]; Magnus Forsberg [MagFors]; James Jessiman; Donald Sutter [technog]; Steffen [Steffen]; Max Martin Richter [MMR1988]; Alex Taylor [anathema]; Mark Kennedy [mkennedy].
+LDraw.org Parts Library, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Modified: converted to STL, rescaled 1.5x.
+LEGO® is a trademark of the LEGO Group, which does not sponsor or endorse this project.

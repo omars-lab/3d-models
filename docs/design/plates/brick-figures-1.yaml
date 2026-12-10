@@ -1,0 +1,127 @@
+# brick-figures-1 — both brick-figure tests on one bed (D-133)
+#
+# Omar, 2026-12-07: print his roles as brick figures, with hats printed "separate from the lego
+# pieces"; 2026-12-08: "can we not test multiple things on same plate". Two tests, one print:
+#
+#   SEATS   the hat seat strip: seven short crowns with holes from 4.80 to 5.10 mm across, 0.05
+#           apart, the size engraved under each, printed hole side up. The hole that grips a real
+#           figure's head stud is the hat seat size. About 91 x 16 mm, 4 mm tall at the crowns.
+#   SHIRT   the shirt test: a 2.4 mm plate with the CTO emblem engraved 1 mm deep, as on the
+#           figure, at 1, 2, 3 and 4 times its size on a true-size figure's shirt, the size engraved
+#           under each. The smallest size whose lines come out clean picks the figures' print scale.
+#
+# One color: emblems are engravings, not a second color (Omar, 2026-12-10: "i want to do icons as
+# engravings not a different color .. expecting single color on plate").
+#   CAP     one real hat at true size, for a real figure (Omar on the hub's plate page, 2026-12-08:
+#           "add the cap"): the LDraw library's cap 4485b, its stud socket opened to 4.95 mm, the
+#           hole the seat strip is expected to pick, and laid on its rim and peak. 12 x 18 x 7 mm.
+#           Source: src/BrickFigures/BrickCap.scad. If the strip picks another hole, it is reprinted.
+#
+# Sources and how to rebuild the STLs: src/BrickFigures/HatSeatTest.scad and ShirtTest.scad.
+# Design: docs/design/pieces/brick-figure-design.md.
+#
+# Both are `parts:` items, so this plate goes through `slice coaster`, which keeps each object's
+# parts in one frame (the emblem stays in its pockets); `slice compose` places every mesh on its own
+# and refuses the kind.
+#
+# Validate (no hardware; slicing is local):
+#   bambu slice coaster docs/design/plates/brick-figures-1.yaml --dry-run
+
+bed: x2d
+profile:
+  settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/supports-bed-only-0.20.json"
+  filament: "Bambu PLA Basic @BBL X2D 0.4 nozzle"
+
+id_code: BFG
+
+items:
+  - label: SEATS
+    no_id: "each crown's size is engraved under it, which is what tells the pieces apart"
+    parts:
+      - stl:     src/BrickFigures/hat-seat-test.stl
+        sha256:  4d23f394db305a3378a978b9559d5db61012d5cc8cc88be50349ef00340da523
+        region:  seats
+  - label: SHIRT
+    no_id: "each emblem's size is engraved under it"
+    parts:
+      - stl:     src/BrickFigures/shirt-test.stl
+        sha256:  a5311d23859aa39e7fa90cc1ee6a0747304c22ecb9bd3f154326e10d008e3016
+        region:  plate
+  - label: CAP
+    no_id: "the only hat-shaped piece on the bed"
+    parts:
+      - stl:     src/BrickFigures/brick-cap.stl
+        sha256:  5753b87f82c934ea95125e4f543d349850700e5457a528c6555a1170049e85f6
+        region:  cap
+
+  # The 1.5x figure (Omar, 2026-12-09: "is the lego man composable like actual legos"; first at 4x,
+  # then "make smaller, one plate" when 4x came to 18 hours, then 3x overflowed Studio's bed and he
+  # asked for 1.5x, 2026-12-10). Ten separate parts from the LDraw library at 1.5x, built by
+  # tools/ldraw/build-figure.sh 1.5, repaired in Blender, with a
+  # measured gap cut at every joint and the CTO emblem carved 1 mm into the shirt and the cap
+  # (src/BrickFigures/figure3x/README.md). Each is turned the way it prints (BrickFigure.scad
+  # `printed`): pins upright so their layers run along them. Supports come from the plate's
+  # preset, from the bed only (supports-bed-only-0.20.json): they cannot start inside a joint
+  # socket and scar its fit, and with them all 13 pieces slice on one bed plate. With supports
+  # anywhere (per piece or plate-wide), Studio's headless slice put some pieces on a second bed
+  # plate; why is not known (docs/issues/brick-figures-1-second-bed-plate.md).
+  - label: FIG-TORSO
+    no_id: "the only torso, the CTO emblem carved on its front"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x/print/torso.stl
+        sha256:  c86b8c8f83b68c1ff608cfb0ece2b28368a2b6aa9d16676c4b121d245e98020d
+        region:  torso
+  - label: FIG-HEAD
+    no_id: "the only head, the round one with a stud on top"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x/print/head.stl
+        sha256:  a869dedb879fe1b1efb3bfdf36a04d17e366e02a1a0d49630ffb968a728d3baa
+        region:  head
+  - label: FIG-CAP
+    no_id: "the large cap, the CTO emblem carved on its crown"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x/print/cap.stl
+        sha256:  f6295008c9a67fab5b3572ba33a11fa8493342716ea40edccc0c9b4260e0e4a8
+        region:  cap
+  - label: FIG-HIPS
+    no_id: "the only hips, two pins for the legs"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x/print/hips.stl
+        sha256:  8ddb55aa3a5850566268f2592284b5e10fa64a120eb3357b2aed999f3d1cd3bb
+        region:  hips
+  - label: FIG-LEG-R
+    no_id: "a leg: the two legs are mirror images, each fits only its own side of the hips"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x/print/leg-right.stl
+        sha256:  619a578f1c96686d5a3aede07293fdf0c9514b406094cd65defb807ac661538d
+        region:  leg-right
+  - label: FIG-LEG-L
+    no_id: "a leg: the mirror of the right one, fits only the left side of the hips"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x/print/leg-left.stl
+        sha256:  98d6a212029839a0a437b88b228ef6d865e7b8527706c45ee250d051ada9a46e
+        region:  leg-left
+  - label: FIG-ARM-R
+    no_id: "an arm: the one that bends to the figure's right"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x/print/arm-right.stl
+        sha256:  990927db82614a2cc0f1293fc00021b655909239a6d68285d487b8663978eb04
+        region:  arm-right
+  - label: FIG-ARM-L
+    no_id: "an arm: the mirror of the right one"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x/print/arm-left.stl
+        sha256:  4d3636453459fe49a7a1ea0f986e4f4c67fe384a5ade1e4945260550024d6a05
+        region:  arm-left
+  - label: FIG-HAND-R
+    no_id: "a hand: both hands are the same part"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x/print/hand-right.stl
+        sha256:  73982156f4aa9d5b64ed79f9052bf461bdd12a54bb66398d88a1a589e5741056
+        region:  hand-right
+  - label: FIG-HAND-L
+    no_id: "a hand: both hands are the same part"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x/print/hand-left.stl
+        sha256:  9b181437bb3e47b20430b6c6171963a947694c84bc8ada06c8df5d5421f75e40
+        region:  hand-left

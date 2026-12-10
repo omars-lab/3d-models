@@ -19,9 +19,9 @@
 // the bed-fit pre-check, and the record scaffolder. It NEVER dispatches — that is `print send`, owner-gated.
 
 import { Command } from "commander";
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, isAbsolute, join, resolve } from "node:path";
 import { runWithTimeout, ev } from "../log.js";
 import { locateStudio, probeStudio } from "../backends/studio-cli.js";
 import { locateBikarCli, bikarDir, bikarHead } from "../backends/bikar.js";
@@ -31,6 +31,8 @@ import {
   bedFitPrecheck,
   resolveManifestItems,
   itemRenderFlags,
+  bedMapPathFor,
+  injectObjectSettings,
   type Bed,
   type PartFootprint,
   type PlateManifest,
@@ -53,7 +55,32 @@ import {
 import { stlToIndexedMesh, stlBounds, footprint, type Bounds, type IndexedMesh } from "../mesh.js";
 import { prepareSlicePresets } from "./slice.js";
 import { scaffoldRecord, type ScaffoldObject } from "../records.js";
-import { platesDir } from "../paths.js";
+import { platesDir, repoRoot } from "../paths.js";
+import { applyRecipePresets, loadProjectTemplate, widenProjectSettings, type RecipePreset } from "../project-settings.js";
+import { flattenPreset, studioPresetLookup } from "../preset-chain.js";
+import { resolvePresetList } from "./slice.js";
+
+/** The recipe's presets with their chains and each level's own keys, for `applyRecipePresets`. */
+function recipePresets(settings: string, filament: string, studioBin: string): RecipePreset[] {
+  const root = profilesRootFor(studioBin);
+  if (!root) throw new Error("Bambu Studio's profiles were not found");
+  const lookup = studioPresetLookup(root);
+  const out: RecipePreset[] = [];
+  for (const [value, kind] of [[settings, "settings"], [filament, "filament"]] as const) {
+    for (const path of resolvePresetList(value, kind, studioBin).split(";").filter(Boolean)) {
+      const flat = flattenPreset(path, lookup);
+      const levels = flat.chain.map((name, i) => {
+        const file = i === 0 ? path : lookup(name, flat.type);
+        if (!file) throw new Error(`preset "${name}" in ${flat.chain[0]}'s chain was not found`);
+        return JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+      });
+      out.push({ type: flat.type, chain: flat.chain, levels });
+    }
+  }
+  return out;
+}
+import { reportPlacement } from "./plate-checks.js";
+import { loadPrinterBed, pieceBoxes, profilesRootFor, towerSpot } from "../placement.js";
 import { previewPathFor } from "../threemf.js";
 import { svgRenderArgs, composeColorPreview, checkDrawing } from "../color-preview.js";
 
@@ -130,6 +157,21 @@ async function renderParts(
   return sidecar;
 }
 
+/** A `parts:` item needs no render: copy its checked meshes into the item's dir under their region
+ *  names and write the sidecar bikar would have, so the slot map and the assembly treat it as a coaster
+ *  whose regions are the parts. Coordinates are kept as modelled (the bodies share one frame). */
+export function stagePartsItem(r: ResolvedItem, scratch: string): CoasterPartsSidecar {
+  if (!r.partFiles) throw new Error(`${r.entry}: not a \`parts:\` item`);
+  const outDir = join(scratch, r.iteration);
+  mkdirSync(outDir, { recursive: true });
+  const parts = r.partFiles.map((p) => {
+    const stl = `${p.region}.stl`;
+    copyFileSync(p.file, join(outDir, stl));
+    return { region: p.region, stl, triangles: 0, paletteName: p.palette, hex: p.hex };
+  });
+  return { coaster: r.label || r.entry, pinch: "none", parts };
+}
+
 /** The single `*.parts.json` sidecar in a render dir (bikar writes exactly one per coaster source). */
 function findSidecar(dir: string): string | null {
   return readdirSync(dir).find((f) => f.endsWith(".parts.json")) ?? null;
@@ -166,6 +208,107 @@ export function assembleCoasters(inputs: CoasterAssemblyInput[], map: AmsSlotMap
     }
   }
   return coasters;
+}
+
+/** Where one plate object landed: its centre on the bed, in mm from the front-left corner. */
+export interface CoasterPlacement {
+  x: number;
+  y: number;
+}
+
+/** Lay the plate's objects out on the bed so none overlaps: left to right in recipe order, a new row
+ *  when the next would run off the bed, `gap` mm apart, the whole group centred. It moves each
+ *  object's meshes (all bodies of one object move together, so an inlay stays in its pocket) and
+ *  puts each object's lowest point on the bed. Without it every object kept its STL's own frame,
+ *  and ready-made parts that all start at 0,0 sat on top of each other in the file: Studio spread
+ *  them on open, but a picture drawn from the file showed one heap (brick-figures-1, 2026-12-08).
+ *  Throws when the objects cannot fit. Mutates `coasters`' meshes; returns each object's centre. */
+export function layOutCoasters(coasters: AssemblyCoaster[], bed: Bed, gap = 10): CoasterPlacement[] {
+  const boxes = coasters.map((c) => {
+    const b = { x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity };
+    for (const body of c.bodies) {
+      const v = body.mesh.vertices;
+      for (let i = 0; i + 2 < v.length; i += 3) {
+        const [vx, vy, vz] = [v[i]!, v[i + 1]!, v[i + 2]!];
+        b.x0 = Math.min(b.x0, vx);
+        b.x1 = Math.max(b.x1, vx);
+        b.y0 = Math.min(b.y0, vy);
+        b.y1 = Math.max(b.y1, vy);
+        b.z0 = Math.min(b.z0, vz);
+      }
+    }
+    return b;
+  });
+  // Rows, in recipe order: each slot is the min corner of an object's box. Rows stay right of
+  // bed.x0: the X2D's second nozzle cannot reach x < 20.5 (its extruder_printable_area), and on a
+  // two-color plate Studio may give any piece to it, so a piece left of that is "laid over the
+  // boundary of plate" in Studio (brick-figures-1, 2026-12-09).
+  // Rows are filled at `gap` apart, then spread: each row centred on its own, and the spare room
+  // shared out between the pieces and between the rows, up to SPREAD mm. Packed tight and centred
+  // as one block, the figure's row ran to 4 mm from the bed's edge while the front half of the bed
+  // stood empty (Omar, 2026-12-10: "bad placement").
+  const SPREAD = 25;
+  const left = bed.x0 ?? 0;
+  const room = bed.x - left;
+  const widthOf = (i: number) => boxes[i]!.x1 - boxes[i]!.x0;
+  const fill = (limit: number) => {
+    const out: number[][] = [];
+    let x = 0;
+    for (const i of boxes.keys()) {
+      if (out.length === 0 || (x > 0 && x + widthOf(i) > limit)) {
+        out.push([]);
+        x = 0;
+      }
+      out[out.length - 1]!.push(i);
+      x += widthOf(i) + gap;
+    }
+    return out;
+  };
+  // Fewest rows that fit, then the narrowest width that still needs no more rows, so the rows come
+  // out even: filled to the bed's edge, nine figure parts ran to its edge and two hands sat alone.
+  let rows = fill(room);
+  for (let limit = Math.max(...boxes.map((_, i) => widthOf(i))); limit < room; limit += 1) {
+    const tried = fill(limit);
+    if (tried.length <= rows.length) {
+      rows = tried;
+      break;
+    }
+  }
+  const rowWidths = rows.map((r) => r.reduce((s, i) => s + widthOf(i), 0) + gap * (r.length - 1));
+  const rowDepths = rows.map((r) => Math.max(...r.map((i) => boxes[i]!.y1 - boxes[i]!.y0)));
+  const width = Math.max(...rowWidths);
+  const packedDepth = rowDepths.reduce((s, d) => s + d, 0) + gap * (rows.length - 1);
+  if (width > room || packedDepth > bed.y) {
+    throw new Error(
+      `the pieces need ${width.toFixed(1)} × ${packedDepth.toFixed(1)} mm laid out ${gap} mm apart; the bed has ${room} × ${bed.y} that every nozzle reaches`,
+    );
+  }
+  const spread = (spare: number, n: number) => Math.min(SPREAD, Math.max(gap, spare / (n + 1)));
+  const gy = spread(bed.y - rowDepths.reduce((s, d) => s + d, 0), rows.length);
+  const depth = rowDepths.reduce((s, d) => s + d, 0) + gy * (rows.length - 1);
+  const corners: Array<{ x: number; y: number }> = [];
+  let y = (bed.y - depth) / 2;
+  for (const [r, row] of rows.entries()) {
+    const sum = row.reduce((s, i) => s + widthOf(i), 0);
+    const gx = spread(room - sum, row.length);
+    let cx = left + (room - (sum + gx * (row.length - 1))) / 2;
+    for (const i of row) {
+      corners[i] = { x: cx, y };
+      cx += widthOf(i) + gx;
+    }
+    y += rowDepths[r]! + gy;
+  }
+  return coasters.map((c, i) => {
+    const b = boxes[i]!;
+    const corner = corners[i]!;
+    const dx = corner.x - b.x0;
+    const dy = corner.y - b.y0;
+    const dz = -b.z0;
+    for (const body of c.bodies) {
+      body.mesh.vertices = body.mesh.vertices.map((value, k) => value + (k % 3 === 0 ? dx : k % 3 === 1 ? dy : dz));
+    }
+    return { x: (b.x0 + b.x1) / 2 + dx, y: (b.y0 + b.y1) / 2 + dy };
+  });
 }
 
 async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void> {
@@ -242,7 +385,7 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
   try {
     for (const r of resolved) {
       if (rendered.has(r.iteration)) continue;
-      const sidecar = await renderParts(r, bikarCli, opts.pinch, scratch);
+      const sidecar = r.partFiles ? stagePartsItem(r, scratch) : await renderParts(r, bikarCli, opts.pinch, scratch);
       rendered.set(r.iteration, { item: r, sidecar, dir: join(scratch, r.iteration) });
     }
   } catch (err) {
@@ -299,12 +442,44 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
     map,
   );
 
+  // 7b. Lay the objects out on the bed, apart, so the file itself is the layout (and a picture drawn
+  //     from it, or the hub's bed outlines, match what prints). The bed map names each object.
+  let placements: CoasterPlacement[];
+  try {
+    placements = layOutCoasters(coasters, bed);
+  } catch (err) {
+    console.error(`bed layout: ${(err as Error).message}`);
+    process.exitCode = 1;
+    return;
+  }
+  const bodyCount = coasters.reduce((n, c) => n + c.bodies.length, 0);
+  const objectEntry: ResolvedItem[] = resolved.flatMap((r) => Array.from({ length: r.count }, () => r));
+  const bedRows = placements.map((p, i) => {
+    const r = objectEntry[i];
+    if (!r) throw new Error(`bed map: object ${i + 1} has no recipe item (${objectEntry.length} items for ${placements.length} objects)`);
+    const round = (v: number) => Math.round(v * 10) / 10;
+    return {
+      object: String(bodyCount + i + 1), // threemf-assemble numbers objects after the last mesh id
+      entry: r.entry,
+      label: r.label || r.entry,
+      ...(r.group ? { group: r.group } : {}),
+      piece: r.piece,
+      params: r.params,
+      iteration: r.iteration,
+      filament: 1,
+      x: round(p.x),
+      y: round(p.y),
+      turn_deg: 0,
+    };
+  });
+
   // 8. The output paths + the Application version tag (the shipped artifact keeps the versioned tag).
   // build/plates, like `slice compose`: the current dir put a stray 3MF in the repo root, untracked and
   // one `git add` from being committed (a scratch color plate, 2026-09-26).
   const outDir = opts.outputdir ? resolve(opts.outputdir) : platesDir();
   const outFile = opts.out ?? `${basename(absManifest).replace(/\.ya?ml$/i, "")}.plate.3mf`;
-  const outPath = join(outDir, outFile);
+  // An absolute -o is taken as given: joined, `-o /tmp/x.3mf` landed in build/plates/tmp/x.3mf.
+  const outPath = isAbsolute(outFile) ? outFile : join(outDir, outFile);
   const probe = await probeStudio();
   const studioVersion = probe.version?.match(/(\d+\.\d+\.\d+\.\d+)/)?.[1] ?? "02.08.02.61";
   const appVersion = `BambuStudio-${studioVersion}`;
@@ -316,7 +491,7 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
     console.log(`color plate: ${resolved.length} coaster variant(s), ${coasters.length} object(s), bed ${bed.label}`);
     console.log("AMS logical slots (palette name → slot; physical spool bound at print time by color):");
     for (const line of slotTable) console.log(line);
-    console.log(`bed-fit pre-check: ${check.ok ? "PASS (necessary only — --arrange decides tiling)" : "FAIL"}`);
+    console.log(`bed-fit pre-check: ${check.ok ? "PASS (the pieces are then laid out in rows, 10 mm apart)" : "FAIL"}`);
     for (const f of check.failures) console.log(`  ✗ ${f}`);
     console.log(`would assemble → ${outPath} (Application=${appVersion}; ${coasters.length} objects)`);
     console.log(opts.verifyGeometry ? "would then verify geometry headless on a tag-stripped copy." : "geometry verify: skipped (--no-verify-geometry).");
@@ -335,6 +510,52 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
   let members;
   try {
     members = buildThreeMfMembers(coasters, map, DEFAULT_FILAMENT, appVersion);
+    // The printer's whole profile, as Studio writes it, widened to this plate's slots: with only the
+    // filament keys, Studio opened the plate on a 200 mm stand-in bed (plate-placement-check-design.md).
+    const slotCfg = JSON.parse(members["Metadata/project_settings.config"] ?? "{}") as Record<string, string[]>;
+    const studioForProfile = locateStudio();
+    if (!studioForProfile) throw new Error("cannot write the printer profile: no Bambu Studio found for its presets");
+    const project = applyRecipePresets(
+      widenProjectSettings(loadProjectTemplate(repoRoot() ?? process.cwd()), {
+        filament_colour: slotCfg.filament_colour ?? [],
+        filament_type: slotCfg.filament_type ?? [],
+        filament_ids: slotCfg.filament_ids,
+      }),
+      recipePresets(settingsName, filamentName, studioForProfile),
+    );
+    console.log(`printer profile: ${project.printer_settings_id}, ${project.print_settings_id}, ${(project.filament_settings_id as string[])[0]} × ${(project.filament_colour as string[]).length}`);
+    // A two-color plate's prime tower: where both nozzles reach and clear of the pieces, not the
+    // template's corner (which only the left nozzle reaches).
+    if ((project.filament_colour as string[]).length > 1) {
+      const studio = locateStudio();
+      const profiles = studio ? profilesRootFor(studio) : null;
+      const printer = String(project.printer_settings_id);
+      const printerBed = profiles ? loadPrinterBed(printer, profiles) : null;
+      if (!printerBed) throw new Error(`cannot place the prime tower: no Studio profile found for "${printer}"`);
+      const models = new Map(Object.entries(members).filter(([k]) => k.endsWith(".model")).map(([k, v]) => [`/${k}`, v]));
+      const pieces = pieceBoxes(models, members["Metadata/model_settings.config"] ?? "");
+      const spot = towerSpot(pieces, printerBed, Number(project.prime_tower_width ?? 35));
+      if (!spot) throw new Error("no room for the prime tower where both nozzles reach: take a piece off, or lay them out tighter");
+      project.wipe_tower_x = [spot.x.toFixed(3)];
+      project.wipe_tower_y = [spot.y.toFixed(3)];
+      console.log(`prime tower: x ${spot.x}, y ${spot.y} (${spot.width} × about ${spot.depth} mm, where both nozzles reach)`);
+    }
+    members["Metadata/project_settings.config"] = JSON.stringify(project, null, 4) + "\n";
+    // An item's `object_settings:` (supports, a brim) go on its objects alone, where Studio writes
+    // them: the same lines `slice compose` adds. Each copy of an item is its own object.
+    const settingsByName = new Map<string, Record<string, string>>();
+    coasters.forEach((c, i) => {
+      const s = objectEntry[i]?.objectSettings;
+      if (s) settingsByName.set(c.name, s);
+    });
+    if (settingsByName.size > 0) {
+      const config = members["Metadata/model_settings.config"];
+      if (config === undefined) throw new Error("the assembled plate has no Metadata/model_settings.config to carry object_settings");
+      members["Metadata/model_settings.config"] = injectObjectSettings(config, settingsByName);
+      for (const [name, set] of settingsByName) {
+        console.log(`object settings: ${name}: ${Object.entries(set).map(([k, v]) => `${k}=${v}`).join(" ")}`);
+      }
+    }
   } catch (err) {
     console.error((err as Error).message);
     process.exitCode = 1;
@@ -348,10 +569,22 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
     process.exitCode = 1;
     return;
   }
+  const bedMapPath = bedMapPathFor(outPath);
+  // The same shape `slice compose` writes, so print_review.py's `bed` and `footprints` read either.
+  writeFileSync(bedMapPath, JSON.stringify({ plate: basename(outPath), bed: bed.name, objects: bedRows }, null, 2) + "\n");
+  console.log(`bed map → ${bedMapPath} (each object laid out apart; draw it with \`python3 tools/print_review.py bed\`)`);
   const kb = Math.round(statSync(outPath).size / 1024);
   console.log(`assembled → ${outPath} (${kb} KB, ${coasters.length} coaster object(s), ${map.slots.length} AMS slot(s))`);
   console.log("AMS logical slots (load the physical AMS to match — logical ≠ physical, K1):");
   for (const line of slotTable) console.log(line);
+
+  // 9a. Read the file back: every piece inside the bed of the printer it names. A failure stops here,
+  //     the file kept so it can be opened to see the problem (plate-placement-check-design.md).
+  if (!(await reportPlacement(outPath))) {
+    console.error(`placement FAILED — fix the layout or the printer in the file before opening or sending ${basename(outPath)}.`);
+    process.exitCode = 1;
+    return;
+  }
 
   // 9b. The plate picture Studio cannot draw headless: bikar's SVG of each distinct coaster, whose region
   //     fills are the sidecar hexes the slot map reports. A drawing that misses a slot color is named, and
@@ -371,7 +604,7 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
     if (!studioBin) {
       console.log("geometry verify: skipped — no headless BambuStudio found (install it or --no-verify-geometry).");
     } else {
-      const ok = await verifyGeometry(studioBin, members, coasters, settingsName, filamentName, opts.timeout, scratch);
+      const ok = await verifyGeometry(studioBin, members, coasters, settingsName, filamentName, opts.timeout, scratch, outPath.replace(/\.3mf$/i, ".verify.json"));
       if (!ok) {
         console.error("geometry verify FAILED — the assembled plate did not slice clean headless (tag-stripped).");
         process.exitCode = 1;
@@ -419,6 +652,10 @@ async function writeColorPreview(
   for (const r of resolved) {
     if (seen.has(r.iteration)) continue;
     seen.add(r.iteration);
+    if (r.partFiles) {
+      missing.push(`item ${r.entry}: ready-made parts, so bikar has no drawing of it — look at its colors in Studio (\`bambu slice open\`)`);
+      continue;
+    }
     const svg = join(scratch, `${r.iteration}.svg`);
     const args = svgRenderArgs(bikarCli, resolve(bikarDir(), r.sourcePath), r.piece || undefined, r.params, svg);
     const res = await runWithTimeout("node", args, { timeoutMs: 180_000, label: "bikar_render_svg" });
@@ -429,6 +666,10 @@ async function writeColorPreview(
       missing.push(`item ${r.entry}: the drawing does not show region ${m}`);
     }
     svgs.push(svg);
+  }
+  if (svgs.length === 0) {
+    for (const m of missing) console.log(`  ⚠ ${m}`);
+    throw new Error("every item is ready-made parts, so there is no bikar drawing to compose");
   }
   const path = previewPathFor(outPath);
   await composeColorPreview(svgs, path);
@@ -446,6 +687,7 @@ export async function verifyGeometry(
   filamentName: string,
   timeout: string,
   scratch: string,
+  keepResultAs?: string,
 ): Promise<boolean> {
   const strippedPath = join(scratch, "verify.3mf");
   writeThreeMf(stripApplicationTag(members), strippedPath, join(scratch, "verify-asm"));
@@ -484,10 +726,29 @@ export async function verifyGeometry(
   if (existsSync(resultPath)) {
     try {
       const result = JSON.parse(readFileSync(resultPath, "utf8")) as {
-        sliced_plates?: Array<{ objects?: unknown[] }>;
+        sliced_plates?: Array<{ objects?: Array<{ name?: string }>; total_predication?: number; warning_message?: string }>;
       };
-      const loaded = result.sliced_plates?.[0]?.objects?.length ?? 0;
+      // Keep Studio's own account beside the plate, and say what each bed plate holds: a plate that
+      // Studio splits in two is otherwise invisible once the scratch dir is gone.
+      if (keepResultAs) copyFileSync(resultPath, keepResultAs);
+      (result.sliced_plates ?? []).forEach((p, i) => {
+        const mins = Math.round((p.total_predication ?? 0) / 60);
+        console.log(`geometry verify: bed plate ${i + 1}: ${p.objects?.length ?? 0} object(s), about ${mins} min (headless estimate)`);
+        if (p.warning_message) console.log(`  warning: ${p.warning_message.replace(/\n/g, " ")}`);
+      });
+      const objects = result.sliced_plates?.[0]?.objects ?? [];
+      const loaded = objects.length;
       ev("coaster_verify_done", { loaded, expected: coasters.length });
+      // A slice that dropped an object is not a clean slice of this plate: name what is missing.
+      if (loaded !== coasters.length) {
+        const names = new Set(objects.map((o) => o.name ?? ""));
+        const missing = coasters.map((c) => c.name).filter((n) => !names.has(n));
+        console.error(
+          `geometry verify: the slice loaded ${loaded} of ${coasters.length} objects` +
+            (missing.length ? `; not loaded: ${missing.join(", ")}` : `; loaded: ${[...names].join(", ")}`),
+        );
+        return false;
+      }
       console.log(`geometry verify: PASS — sliced clean headless, ${loaded} object(s) loaded (tag-stripped copy; color is a GUI check).`);
       return true;
     } catch {

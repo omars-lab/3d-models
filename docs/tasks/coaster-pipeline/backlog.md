@@ -90,6 +90,29 @@ could share the bed if both wait at once.
      Studio while the request topic is read. Until then, plates go out from Bambu Studio.
      Found by the minis-01 run, 2026-09-25.
 5. **Standard-size plate (P5.2)** — only after item 2 settles the CAL-CST numbers (board #6).
+6. **Two small brick-figure test prints (D-133), on one plate.** Both are cheap and share one bed
+   (Omar, 2026-12-08: "can we not test multiple things on same plate"). The Lego clutch ladder
+   (Plate 2 below) stays off it: its rung count is still an open question (§ "How many LG-F1
+   rungs") and its pieces are one-color bikar renders; it can join once that is settled.
+   - **Shirt test:** one flat plate with the CTO emblem inlaid in a second color at 1, 2, 3 and 4
+     times true shirt size (true size is about 13 mm tall), flush fill 1.2 mm deep (D-126). Decides
+     the scale of our printed figures: the smallest size where the emblem still reads.
+   - **Hat seat test:** a strip of hat-seat holes from 4.8 to 5.1 mm across in 0.05 steps, each
+     pressed onto a real figure's head stud. Decides the hole size for hats printed to fit real
+     figures. Hats are their own prints, separate from figure parts.
+   Plate: [brick-figures-1](../../design/plates/brick-figures-1.md) (both tests, two colors,
+   sliced clean with `slice coaster`, which now takes ready-made color parts). Sources: `src/BrickFigures/`. Design:
+   [brick-figure-design.md](../../design/pieces/brick-figure-design.md). Found by the
+   personalbook trophy-case plan, 2026-12-07.
+- **See where Blender can save print time on other plates, starting with coaster pins.** Blender
+  is now installed and runs without a window (`blender -b`); the [blender-mesh skill](../../../.claude/skills/blender-mesh/SKILL.md) already uses
+  it to merge overlapping pieces into one closed solid and fill holes (the brick figure, 2026-12-09).
+  Find what else it can do for our plates, ranked by print time saved (fewer failed prints first,
+  then less support and plastic): pins on split coasters and loose pieces (chamfered or rounded
+  pin tips that go in on the first try, measured fits), checking every mesh is closed before a
+  slice, and smoothing faceted curves. Output: a short list with one tried example, and a backlog
+  row for each idea worth doing. Omar, 2026-12-09: "track a task to see how we can use blender for
+  other plates, especially the pins on our coasters"; print time is what to optimize for.
 
 ## Owner-gated
 

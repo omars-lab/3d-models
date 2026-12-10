@@ -25,6 +25,7 @@ import {
   renameSync,
   rmSync,
 } from "node:fs";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
@@ -49,6 +50,7 @@ import { stlBounds, footprint, scaledCenteredStl } from "../mesh.js";
 import { scaffoldRecord, type ScaffoldObject } from "../records.js";
 import { recordProfileFrom } from "../header.js";
 import { platesDir, recordsDir, repoRoot } from "../paths.js";
+import { reportPlacement } from "./plate-checks.js";
 import { recipeHashOf, recipeIterationOf } from "../send-gate.js";
 import { footprintCentres, layoutGroups, writePlacements, type GroupLayout, type LayoutPiece, type PlacedPiece } from "../group-layout.js";
 import { checkSupportBlocker, injectSupportBlockers, blockersByName, blockersMissing, type SupportBlocker } from "../support-blocker.js";
@@ -103,7 +105,30 @@ export interface ManifestItemStl {
   no_id?: string; // a file bikar did not make cannot be cut: say why it has none
   support_blocker?: SupportBlocker; // a sphere inside the piece where Studio builds no support (support-blocker.ts)
 }
-export type ManifestItem = ManifestItemBkr | ManifestItemIteration | ManifestItemStl;
+/** One ready-made mesh of a `parts:` item. Every part keeps its own coordinates, so a flush inlay
+ *  modelled in place sits in its pockets. A part with no `palette:` prints in the plate's default
+ *  filament (slot 1); one with `palette:` + `hex:` takes a color slot, as a bikar color region does. */
+export interface ManifestPart {
+  stl: string; // repo-relative mesh path
+  sha256: string; // the file's sha256: a different file under the same path is refused
+  region?: string; // its name in the slicer tree (default part1, part2, …); unique within the item
+  palette?: string; // a color name, as a bikar region's palette name
+  hex?: string; // "#RRGGBB", required with palette
+}
+/** Ready-made meshes printed as ONE object, each part in its own color (print-infrastructure backlog
+ *  item 1, D-133): what `slice coaster` does for a bikar coaster's regions, for meshes bikar did not
+ *  make (an OpenSCAD base and its inlay). Only `slice coaster` takes it; `slice compose` places each
+ *  mesh on its own and refuses it. */
+export interface ManifestItemParts {
+  parts: ManifestPart[];
+  count?: number;
+  label?: string;
+  group?: string;
+  no_id?: string; // meshes bikar did not make cannot be cut: say why it has none
+  filament?: undefined; // refused (checkPartsItem): each part's palette picks its slot
+  object_settings?: Record<string, string>; // slicer settings for this piece alone (OBJECT_SETTINGS), e.g. supports under it
+}
+export type ManifestItem = ManifestItemBkr | ManifestItemIteration | ManifestItemStl | ManifestItemParts;
 export interface PlateManifest {
   bed?: string; // bed footprint name (default x2d)
   beds?: number; // the most beds the arrange may use (default 1); a spill past it is refused
@@ -138,6 +163,54 @@ function isIterationItem(it: ManifestItem): it is ManifestItemIteration {
 
 function isStlItem(it: ManifestItem): it is ManifestItemStl {
   return typeof (it as ManifestItemStl).stl === "string";
+}
+
+export function isPartsItem(it: ManifestItem): it is ManifestItemParts {
+  return Array.isArray((it as ManifestItemParts).parts);
+}
+
+/** Check a `parts:` item: a non-empty list of repo meshes, each pinned by sha256, region names unique,
+ *  `palette:` and `hex:` given together. The item carries nothing that renders or scales. */
+export function checkPartsItem(it: Record<string, unknown>, where: string): void {
+  const parts = it.parts;
+  if (!Array.isArray(parts) || parts.length === 0) {
+    throw new Error(`${where}: \`parts:\` must be a non-empty list of { stl, sha256, region?, palette?, hex? }`);
+  }
+  for (const k of ["bkr", "piece", "params", "window", "iteration", "stl", "sha256", "scale", "filament", "id", "id_form"]) {
+    if (it[k] !== undefined) {
+      throw new Error(`${where}: a \`parts:\` item cannot also carry \`${k}:\` — each part names its own file and color`);
+    }
+  }
+  const regions = new Set<string>();
+  parts.forEach((raw, j) => {
+    const at = `${where}.parts[${j}]`;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(`${at} is not a mapping`);
+    const p = raw as Record<string, unknown>;
+    if (typeof p.stl !== "string" || !p.stl.trim() || p.stl.startsWith("/") || p.stl.split("/").includes("..")) {
+      throw new Error(`${at}: \`stl:\` must be a path inside this repo`);
+    }
+    if (typeof p.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(p.sha256)) {
+      throw new Error(`${at}: needs \`sha256:\` (64 lowercase hex) so a changed file is refused`);
+    }
+    const region = p.region ?? `part${j + 1}`;
+    if (typeof region !== "string" || !/^[A-Za-z0-9_-]+$/.test(region)) {
+      throw new Error(`${at}: \`region:\` must be letters, digits, - or _, got ${JSON.stringify(p.region)}`);
+    }
+    if (regions.has(region)) throw new Error(`${at}: region \`${region}\` is already another part's`);
+    regions.add(region);
+    if ((p.palette === undefined) !== (p.hex === undefined)) {
+      throw new Error(`${at}: give \`palette:\` and \`hex:\` together (a named color), or neither (the plate's default filament)`);
+    }
+    if (p.palette !== undefined && (typeof p.palette !== "string" || !p.palette.trim())) {
+      throw new Error(`${at}: \`palette:\` must be a non-empty color name`);
+    }
+    if (p.hex !== undefined && (typeof p.hex !== "string" || !/^#[0-9A-Fa-f]{6}$/.test(p.hex))) {
+      throw new Error(`${at}: \`hex:\` must be "#RRGGBB", got ${JSON.stringify(p.hex)}`);
+    }
+    for (const k of Object.keys(p)) {
+      if (!["stl", "sha256", "region", "palette", "hex"].includes(k)) throw new Error(`${at}: unknown key \`${k}:\``);
+    }
+  });
 }
 
 /** Check a local-file item's own fields. Same path and hash rules as a sheet's vendored cell. */
@@ -577,8 +650,10 @@ export function parseManifest(text: string): PlateManifest {
     const it = raw as Record<string, unknown>;
     const where = `items[${i}]`;
     if (it.object_settings !== undefined) {
-      if (typeof it.bkr !== "string" || it.stl !== undefined || it.iteration !== undefined) {
-        throw new Error(`${where}: only a \`bkr:\` item takes \`object_settings:\` (its id is minted with them)`);
+      // A `bkr:` item mints its id with them; a `parts:` item (slice coaster) folds them into its
+      // iteration key the same way. An `stl:` or `iteration:` item has nowhere to keep them yet.
+      if ((typeof it.bkr !== "string" && it.parts === undefined) || it.stl !== undefined || it.iteration !== undefined) {
+        throw new Error(`${where}: only a \`bkr:\` or \`parts:\` item takes \`object_settings:\``);
       }
       it.object_settings = checkObjectSettings(it.object_settings, where);
     }
@@ -586,7 +661,9 @@ export function parseManifest(text: string): PlateManifest {
       if (it.stl === undefined) throw new Error(`${where}: only an \`stl:\` item takes \`support_blocker:\` so far`);
       it.support_blocker = checkSupportBlocker(it.support_blocker, where);
     }
-    if (it.stl !== undefined) {
+    if (it.parts !== undefined) {
+      checkPartsItem(it, where);
+    } else if (it.stl !== undefined) {
       checkStlItem(it, where);
     } else if (typeof it.iteration === "string") {
       if (it.bkr || it.piece) throw new Error(`${where}: an \`iteration:\` item cannot also carry bkr/piece`);
@@ -702,9 +779,10 @@ export interface Bed {
   x: number; // mm
   y: number; // mm
   label: string;
+  x0?: number; // mm: leftmost x every nozzle reaches (X2D's second nozzle starts at 20.5)
 }
 export const BEDS: Record<string, Bed> = {
-  x2d: { name: "x2d", x: 256, y: 256, label: "X2D single-nozzle build area 256×256 mm (D-053)" },
+  x2d: { name: "x2d", x: 256, y: 256, x0: 20.5, label: "X2D single-nozzle build area 256×256 mm (D-053)" },
 };
 export function resolveBed(name: string): Bed {
   const bed = BEDS[name.toLowerCase()];
@@ -851,6 +929,7 @@ export interface ResolvedItem {
   group: string; // the manifest's `group:`, "" when the plate names none; not part of the iteration key
   filament: number; // the 1-based filament slot (1 when the item names none)
   file?: string; // an `stl:` item's absolute path: copied (scaled by its scale params) instead of rendered
+  partFiles?: ResolvedPart[]; // a `parts:` item's meshes, checked against their sha256 (slice coaster only)
   objectSettings?: Record<string, string>; // the item's `object_settings:`, absent when it has none
   supportBlocker?: SupportBlocker; // the item's `support_blocker:`, absent when it has none
 }
@@ -962,6 +1041,65 @@ function resolveStlItem(
   };
 }
 
+/** One checked part of a resolved `parts:` item. */
+export interface ResolvedPart {
+  region: string;
+  stl: string; // repo-relative, as the recipe names it
+  file: string; // absolute path
+  sha256: string;
+  palette: string | null;
+  hex: string | null;
+}
+
+/** A `parts:` item's pins: every file there and hashing to its sha256. Its iteration key names every
+ *  part's file, hash, region and color, so changing any of them is another recipe. */
+function resolvePartsItem(
+  item: ManifestItemParts,
+  n: number,
+  root: string,
+  sliceProfile: { settings: string; filament: string },
+): ResolvedItem {
+  const where = `items[${n - 1}]`;
+  const partFiles: ResolvedPart[] = item.parts.map((p, j) => {
+    const file = join(root, p.stl);
+    if (!existsSync(file)) throw new Error(`${where}.parts[${j}]: no such file ${p.stl} under ${root}`);
+    const sha = hashFile(file);
+    if (sha !== p.sha256) {
+      throw new Error(`${where}.parts[${j}]: ${p.stl} has sha256 ${sha}, not the ${p.sha256} the recipe was written with`);
+    }
+    return { region: p.region ?? `part${j + 1}`, stl: p.stl, file, sha256: p.sha256, palette: p.palette ?? null, hex: p.hex ?? null };
+  });
+  const source = `3d-models:${partFiles.map((p) => p.stl).join("+")}`;
+  const pins = partFiles.map((p) => `${p.region} ${p.stl} ${p.sha256} ${p.palette ?? "-"} ${p.hex ?? "-"}`).join("\n");
+  const sourceSha256 = createHash("sha256").update(pins).digest("hex");
+  const objectSettings = item.object_settings;
+  const key: IterationKey = {
+    source,
+    source_sha256: sourceSha256,
+    piece: "",
+    params: {},
+    ...(objectSettings ? { object_settings: objectSettings } : {}), // absent unless set: ids stay byte-identical
+    slice_profile: sliceProfile,
+  };
+  return {
+    entry: `c${n}`,
+    sourcePath: partFiles[0]!.stl,
+    sourceAtRef: source,
+    piece: "",
+    params: {},
+    window: "",
+    bottomId: "",
+    count: item.count ?? 1,
+    sourceSha256,
+    iteration: iterationId(key),
+    label: item.label ?? "",
+    group: item.group ?? "",
+    filament: 1,
+    partFiles,
+    ...(objectSettings ? { objectSettings } : {}),
+  };
+}
+
 /** The slice profile that completes one item's iteration key. An item with a `filament:` slot is
  *  printed in that slot's preset, so its key names that preset alone; an item without one keeps the
  *  plate's whole filament string, so every id minted before slots existed stays the same. */
@@ -997,6 +1135,10 @@ export async function resolveManifestItems(
   let n = 0;
   for (const item of items) {
     n += 1;
+    if (isPartsItem(item)) {
+      resolved.push(resolvePartsItem(item, n, root, sliceProfile));
+      continue;
+    }
     if (isStlItem(item)) {
       resolved.push(resolveStlItem(item, n, root, sliceProfile));
       continue;
@@ -1079,6 +1221,13 @@ async function runCompose(manifestPath: string, opts: ComposeOpts, raw: string[]
   let manifest: PlateManifest;
   try {
     manifest = parseManifest(readFileSync(absManifest, "utf8"));
+    const multi = manifest.items.findIndex((it) => isPartsItem(it));
+    if (multi >= 0) {
+      throw new Error(
+        `items[${multi}]: a \`parts:\` item is one object of several meshes, and \`slice compose\` places each mesh ` +
+          `on its own, so an inlay would leave its pockets — use \`bambu slice coaster\` for this plate`,
+      );
+    }
   } catch (err) {
     console.error((err as Error).message);
     process.exitCode = 2;
@@ -1467,6 +1616,14 @@ async function runCompose(manifestPath: string, opts: ComposeOpts, raw: string[]
     );
     for (const s of spilled) console.error(`  ✗ ${s}`);
     console.error(`take items off, or set \`beds: ${beds.length}\` in the manifest if the spill is meant. (${outPath})`);
+    process.exitCode = 1;
+    return;
+  }
+
+  // Read the file back: every piece inside the bed of the printer it names. Refused like a spill: no
+  // sidecar, no record; the .3mf stays for a look (docs/design/printing/plate-placement-check-design.md).
+  if (!(await reportPlacement(outPath))) {
+    console.error(`placement FAILED — fix the layout before opening or sending. (${outPath})`);
     process.exitCode = 1;
     return;
   }

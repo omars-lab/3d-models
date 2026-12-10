@@ -12,7 +12,25 @@ look at, and a failure that names its cause.
 Order within the list: a check that passes wrongly first, then a step done by hand on every
 plate, then anything you can't see before sending, then config ergonomics.
 
-1. **A plate-packing skill: try layouts, measure the empty bed, keep the best.** Lay a plate's
+1. **A `slice coaster` plate gets no minutes or grams.** The scripted full slice crashes on
+   color plates, so minutes and grams only come from slicing in the Studio window by hand. (The
+   bed picture is solved: since 2026-12-08 the command lays its pieces out apart and writes a
+   bed map, so `print_review.py bed` and `footprints` draw it.) Find a headless route, for
+   example slicing the tag-stripped copy the geometry check already slices and reading its
+   `result.json`, and say on the page that the purge for the second color is not in it. Found on
+   [brick-figures-1](../../design/plates/brick-figures-1.md), 2026-12-08, after Omar asked on the
+   plate page why it had no picture.
+2. **Studio says every `slice coaster` plate "has invalid config, load geometry data only".**
+   Seen 2026-12-08 opening both [brick-figures-1](../../design/plates/brick-figures-1.md) and
+   minis-01 with `bambu slice open` (Bambu Studio 2.8). The parts still load in their slot colors,
+   so nothing prints wrong, but the plate's own settings are thrown away on open and Studio's
+   are used instead. Find which member of the assembled 3MF (`threemf-assemble.ts`,
+   `project_settings.config`) Studio rejects, and fix it so the plate opens with its settings.
+3. **minis-04 no longer builds.** `bambu slice coaster docs/design/plates/minis-04.yaml` stops at
+   bikar: "--format parts supports a flat slab with emboss relief only", because its frame coaster
+   now carries a clause the color split refuses. Either drop the clause in the bikar source or
+   move the plate to `slice compose` one color at a time. Found 2026-12-08.
+4. **A plate-packing skill: try layouts, measure the empty bed, keep the best.** Lay a plate's
    pieces out several ways, measure each with `python3 tools/plate_grade.py --fill`, and keep
    the fullest that still slices clean. Worth less since D-098 (2026-10-04): the fill bar is 0,
    so packing no longer decides whether a plate is production; it now saves time and filament

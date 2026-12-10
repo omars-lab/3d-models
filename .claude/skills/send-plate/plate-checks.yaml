@@ -30,6 +30,14 @@ checks:
     pass: "every loose piece's ledge reaches its full width round every corner; or, on a recipe with `ledge_bitten_by_design:` (a plate testing the bite, split-08), a piece is bitten as it says"
     fail: "a piece's ledge falls short at a corner, so a pin disc bit it: move the pins; or a by-design recipe whose pieces are not bitten, so the test is not what it says (exit 2 means the plate could not be read)"
 
+  - id: placement
+    mistake: "brick-figures-1, 2026-12-10: the plate file named no printer, so Studio opened it on a 200 mm stand-in bed and showed the head, torso and hands off the plate"
+    source: docs/design/printing/plate-placement-check-design.md
+    applies: always
+    command: "tools/bambu/bin/bambu plate-checks placement {plate3mf}"
+    pass: "the file names a printer with a Studio profile, and every piece sits inside its bed, under its height, on the floor, and (on a multi-filament plate) where both nozzles reach"
+    fail: "a line per problem names the piece and the distance, or says the file names no printer; also run as the last step of `slice compose` and `slice coaster`"
+
   - id: sliced
     mistake: "minis-05, 2026-09-30: the plate spilled onto a second bed, and a send prints only the first"
     source: docs/design/plates/minis-05.md

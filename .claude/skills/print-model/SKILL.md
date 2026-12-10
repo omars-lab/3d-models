@@ -93,7 +93,8 @@ orchestrating the ones that already exist. So:
   `print send`, `validate record`); geometry via bikar; the record schema via
   [`prints-tab-design.md`](../../../docs/design/printing/prints-tab-design.md) and
   [`prints_gate.py`](../../../.claude/gates/prints_gate.py); the calibration bench-sheet truth via
-  [`prototype`](../prototype/SKILL.md).
+  [`prototype`](../prototype/SKILL.md); mesh repair, joint gaps, carving and thinning a mesh that is
+  not one closed solid or too large to slice via [`blender-mesh`](../blender-mesh/SKILL.md).
 - **Refuses:** dispatch. The skill stops at the owner gate — it produces the plate and the plan; it
   does not upload or start a print. The send is the [`send-plate`](../send-plate/SKILL.md) skill's, on
   Omar's live approval on the plate page (D-093). Why dispatch is

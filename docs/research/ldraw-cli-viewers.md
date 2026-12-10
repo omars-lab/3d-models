@@ -1001,8 +1001,10 @@ resolution into a loud failure instead of a silent fallback to disk.
 ```js
 // The instrument. fetchData is the loader's only external-I/O method
 // (LDrawLoader.js:574; the sole call site is in ensureDataLoaded).
+// Corrected 2026-12-07 (ldraw-figure-base-consolidated.md, open risk 7): fetchData
+// lives on partsCache.parseCache, not on partsCache itself.
 const fetchAttempts = [];
-loader.partsCache.fetchData = async (fileName) => {
+loader.partsCache.parseCache.fetchData = async (fileName) => {
   fetchAttempts.push(fileName);
   throw new Error(`external fetch attempted for "${fileName}"`);
 };
