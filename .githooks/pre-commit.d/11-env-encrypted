@@ -32,7 +32,9 @@ git diff --cached --name-only -z --diff-filter=ACMRT >"$staged" \
 added=$(mktemp) || { rm -f "$staged"; echo "pre-commit: could not make a temp file (mktemp failed) — refusing" >&2; exit 1; }
 git diff --cached -U0 --no-color --no-ext-diff --no-textconv --output-indicator-new='>' --diff-filter=ACMRT >"$added" \
   || { rm -f "$staged" "$added"; echo "pre-commit: could not search the staged changes (git failed) — refusing" >&2; exit 1; }
-grep -qE "^>.*$KEY_RE" "$added"
+# Bytes (LC_ALL=C, -a): in a UTF-8 locale `.*` stops at a byte that is not valid UTF-8, so a key
+# line after one (or in a file holding one) was not seen.
+LC_ALL=C grep -a -qE "^>.*$KEY_RE" "$added"
 keyed=$?
 rm -f "$added"
 # No pipes: tr's status is checked on its own (in `tr | grep` a failed tr hands grep nothing,

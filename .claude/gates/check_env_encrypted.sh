@@ -180,15 +180,15 @@ EOF
 # over an old one at the same path is not out yet. Never --all, which also reads refs/stash: a
 # key that was only ever stashed was never committed. An empty file holds no key, so its blob
 # never counts.
-# SHA-1 only: this id, and the 40-character ids `substr($0, 42)` skips in key_committed, are
-# what a SHA-1 repository writes. A SHA-256 repository (git init --object-format=sha256) has
-# 64-character ids and another empty-blob id, and both would need changing.
+# SHA-1 only: this is the empty blob's id in a SHA-1 repository. A SHA-256 repository (git init
+# --object-format=sha256) has another, so an empty key file there would read as "committed"
+# (rotate): a refusal, never a pass.
 EMPTY_BLOB=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 # Returns 0 committed, 1 not committed, 2 can't tell (git failed, or a shallow clone whose
 # missing history could hold it): the caller then says to rotate, to be safe.
-# Every object reachable from those refs (git rev-list --objects), matched by exact id: a blob
-# that arrived only in a merge commit's tree is found too, which `git log --find-object` (no -m)
-# misses.
+# First the blob itself, among every object reachable from those refs (git rev-list --objects),
+# matched by exact id: a blob that arrived only in a merge commit's tree is found too, which
+# `git log --find-object` (no -m) misses. Then the keys in it, by their text (below).
 key_committed() {
   blob=$(git rev-parse -q --verify ":$1" 2>/dev/null) || return 2
   [ "$blob" != "$EMPTY_BLOB" ] || return 1
@@ -201,29 +201,34 @@ key_committed() {
     git rev-list --objects --branches --remotes --tags >"$kobjs" 2>/dev/null
   fi || { rm -f "$kobjs"; return 2; }
   # A line is "<id>" or "<id> <path>": the id is the first field.
-  awk -v b="$blob" '$1 == b { f = 1; exit } END { exit f ? 0 : 1 }' "$kobjs"
+  LC_ALL=C awk -v b="$blob" '$1 == b { f = 1; exit } END { exit f ? 0 : 1 }' "$kobjs"
   kr=$?
   [ "$kr" -le 1 ] || { rm -f "$kobjs"; return 2; }
-  [ "$kr" -eq 1 ] || { rm -f "$kobjs"; return 0; }
-  # A new blob can still hold a committed key: a second key added to a .env.keys already in
-  # history keeps the first, which is out. So each key line of the staged copy is looked for in
-  # every committed copy of the same path; one found means committed (rotate). A copy holding
-  # none of them (a new key staged over an old one) stays "not committed".
-  kd=$(mktemp -d) || { rm -f "$kobjs"; return 2; }
-  KC_PATH=$1 LC_ALL=C awk 'length($0) > 41 && substr($0, 42) == ENVIRON["KC_PATH"] { print $1 }' "$kobjs" >"$kd/ids" \
-    || { rm -rf "$kd" "$kobjs"; return 2; }
   rm -f "$kobjs"
+  [ "$kr" -eq 1 ] || return 0
+  # A new blob can still hold a committed key: a second key added to a .env.keys already in
+  # history, the same key copied under another path or into another file, under another name.
+  # rev-list --objects names each blob once, with the first path it was seen under, so neither
+  # a path nor a blob can settle it. Each key's 64 hex digits are looked for in every change on
+  # those refs (git log -S; -m reads merges too, --text binary files); found anywhere means
+  # committed (rotate). Only a key found nowhere is "not committed". A git that fails, or a key
+  # line this cannot read, is "can't tell" (rotate to be safe), never "not out".
+  kd=$(mktemp -d) || return 2
   git show ":$1" >"$kd/staged" 2>/dev/null || { rm -rf "$kd"; return 2; }
-  # Bytes (LC_ALL=C, -a): a key file holding a stray non-UTF-8 byte must still print its lines.
-  LC_ALL=C grep -a -E "$KEY_RE" "$kd/staged" >"$kd/keys"
+  # Bytes (LC_ALL=C, -a): a key file holding a stray non-UTF-8 byte must still give its lines.
+  LC_ALL=C grep -a -oE "$KEY_RE" "$kd/staged" >"$kd/keys"
   kr=$?
   if [ "$kr" -ne 0 ]; then rm -rf "$kd"; [ "$kr" -eq 1 ] && return 1; return 2; fi
+  LC_ALL=C grep -a -oE '[0-9a-f]{64}$' "$kd/keys" >"$kd/hex" || { rm -rf "$kd"; return 2; }
   kr=1
-  while IFS= read -r kid; do
-    git cat-file blob "$kid" >"$kd/old" 2>/dev/null || { kr=2; break; }
-    LC_ALL=C grep -a -qFxf "$kd/keys" "$kd/old"
-    case $? in 0) kr=0; break ;; 1) ;; *) kr=2; break ;; esac
-  done <"$kd/ids"
+  while IFS= read -r hex; do
+    if git rev-parse -q --verify HEAD >/dev/null 2>&1; then
+      hit=$(LC_ALL=C git log -m --text --format=%H -1 -S"$hex" HEAD --branches --remotes --tags 2>/dev/null)
+    else
+      hit=$(LC_ALL=C git log -m --text --format=%H -1 -S"$hex" --branches --remotes --tags 2>/dev/null)
+    fi || { kr=2; break; }
+    [ -z "$hit" ] || { kr=0; break; }
+  done <"$kd/hex"
   rm -rf "$kd"
   return "$kr"
 }
@@ -256,19 +261,24 @@ EOF
     # The private key. Never committed, under any name — this is the one file
     # whose leak makes every encrypted value in the repo readable: a .keys path, or a file
     # the caller found holding a key line.
-    iskey=$f
+    # kfile: the file is a key file by its own name. haskey: it is one, or the caller found a key
+    # line in it. (Not one test on "$f.keys", which never equals "$f": a real .env.keys holding a
+    # key line got the advice for an ordinary file.)
+    case "$f" in *.keys|*.keys.*) kfile=1 ;; *) kfile=0 ;; esac
+    haskey=$kfile
     case "
 $keyfiles
 " in *"
 $f
-"*) iskey="$f.keys" ;; esac
-    case "$iskey" in
-      *.keys|*.keys.*)
+"*) haskey=1 ;; esac
+    skipkeys=0
+    case "$haskey" in
+      1)
         violations=$((violations + 1))
         # What to do with the file: a key file comes out of git whole; any other file holding a
         # key line (a .env, notes.txt, tracked or not) keeps its other lines, so only the key
         # line goes. Unstaging or ignoring the whole file would be wrong for it.
-        if [ "$iskey" = "$f" ]; then
+        if [ "$kfile" = 1 ]; then
           kact="${CDTOP:-}git rm --cached $qf and add it to .gitignore"
           kwhat="this is the dotenvx PRIVATE KEY"
         else
@@ -287,18 +297,25 @@ $f
             elif [ "$kc" -ne 1 ]; then
               # Never "unstage it" when history could not be read: it may be out already.
               keyfix="This check can't tell whether this key was committed (git could not read the history, or this is a shallow clone): rotate it to be safe (a new keypair, every value set again), then $kact."
-            elif [ "$iskey" != "$f" ]; then
+            elif [ "$kfile" = 0 ]; then
               keyfix="It is staged but not committed yet, so it is not out: $kact."
             elif [ "$mode" = tracked ]; then
               keyfix="It is staged but not committed yet: unstage it (${CDTOP:-}git rm --cached $qf) and add it to .gitignore."
             else
               keyfix="Fix: unstage it (${CDTOP:-}git rm --cached $qf) and add it to .gitignore."
             fi ;;
-          *) if [ "$iskey" = "$f" ]; then keyfix="Keep it out of git: add it to .gitignore."
+          *) if [ "$kfile" = 1 ]; then keyfix="Keep it out of git: add it to .gitignore."
              else keyfix="Fix: delete the key line from $qf (a key belongs only in .env.keys, which stays out of git)."; fi ;;
         esac
         printf '%s\n' "  BLOCK $qf — $kwhat. It must never be committed. $keyfix" >&2
-        continue
+        # A key file is refused whole. An env file holding a key line still has its other lines
+        # read (a plaintext value beside the key would otherwise go unreported until the key
+        # line is gone), with the key lines skipped: they are refused above. Any other file
+        # (notes) is not an env file, so its other lines are not settings.
+        [ "$kfile" = 0 ] || continue
+        fmatch "$f" -E "$ENV_PATTERN" || continue
+        fmatch "$f" -E "$EXEMPT"; [ $? -eq 1 ] || continue
+        skipkeys=1
         ;;
     esac
 
@@ -379,6 +396,8 @@ $f
     while IFS= read -r line || [ -n "$line" ]; do
       line_no=$((line_no + 1))
       line=${line%"$CR"}                  # a CRLF line ends in CR here; bambu splits on \r?\n
+      # A key line in an env file was refused above, by name; the rest of the file is read.
+      if [ "$skipkeys" = 1 ] && fmatch "$line" -E "$KEY_RE"; then continue; fi
       # Leading spaces and tabs dropped, as bambu trims them: a blank or whitespace-only
       # line and an indented comment read the same in both.
       trimmed=${line#"${line%%[! $TAB]*}"}
@@ -398,7 +417,7 @@ $f
           # pass for one: sed reads a here-doc, not a pipe (a crashed left-hand side would hand it
           # nothing and exit 0), and a non-zero exit refuses the line. macOS's /bin/dash crashes a
           # forked child now and then (SIGSEGV); this let a commented plaintext line through.
-          ckey=$(sed -n 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p' <<EOF
+          ckey=$(LC_ALL=C sed -n 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p' <<EOF
 $line
 EOF
 ) || {
@@ -408,7 +427,7 @@ EOF
             continue
           }
           [ -z "$ckey" ] && continue
-          cline=$(sed 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*//' <<EOF
+          cline=$(LC_ALL=C sed 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*//' <<EOF
 $line
 EOF
 ) || {
@@ -438,7 +457,11 @@ EOF
           ;;
       esac
 
-      key=$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p' <<EOF
+      # Bytes (LC_ALL=C), as every sed, grep and awk here that reads a line or a path: in a UTF-8
+      # locale `.*` does not match a byte that is not valid UTF-8 (macOS's sed stops with
+      # "illegal byte sequence"), so a plaintext value holding one was refused as "not
+      # KEY=value", not named as plaintext.
+      key=$(LC_ALL=C sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p' <<EOF
 $line
 EOF
 ) || {
@@ -482,7 +505,7 @@ EOF
 
       fmatch "$line" -E "$CIPHER_RE" && continue   # ciphertext, or empty
       # Only the wording of the refusal below hangs on it: a failed sed gives an empty value.
-      value=$(sed 's/^[^=]*=[[:space:]]*//; s/^["'\'']//' <<EOF
+      value=$(LC_ALL=C sed 's/^[^=]*=[[:space:]]*//; s/^["'\'']//' <<EOF
 $line
 EOF
 ) || value=""
@@ -847,6 +870,37 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   hook_case "a second private key added to a committed .env.keys, saying to rotate it" \
     "printf '%s\n' '$k1' > .env.keys && git add .env.keys && git commit -q -m k && printf '%s\n' '$k1' '$k2' > .env.keys && git add .env.keys" \
     'already committed, so every value it opens is exposed: rotate it' 'unstage'
+  # The same key committed under another path, or in another file under another name, is out:
+  # rotate. (rev-list --objects names a blob once, by its first path, so a path never settles it.)
+  hook_case "a key already committed under another path, saying to rotate it" \
+    "mkdir -p backup && printf '%s\n' '# old' '$k1' > backup/old.keys && git add backup && git commit -q -m b && printf '%s\n' '$k1' > .env.keys && git add .env.keys" \
+    'already committed, so every value it opens is exposed: rotate it' 'not committed yet'
+  hook_case "a key already committed in another file under another name, saying to rotate it" \
+    "printf '%s\n' 'DOTENV_PRIVATE_KEY_OLD=$(printf '%064d' 1)' > notes.txt && git add notes.txt && git commit -q -m n && printf '%s\n' '$k1' > .env.keys && git add .env.keys" \
+    'already committed, so every value it opens is exposed: rotate it' 'not committed yet'
+  # A real .env.keys holding a key line is a key file: out of git whole, not "delete the line".
+  hook_case "a new .env.keys holding a key line, saying to unstage it" \
+    "printf '%s\n' '$k1' > .env.keys && git add .env.keys" \
+    "BLOCK '.env.keys' — this is the dotenvx PRIVATE KEY. It must never be committed. Fix: unstage it" \
+    'delete the key line'
+  # A .env holding a key line still has its other lines read; the key line is not named twice.
+  hook_case "a .env holding a key line and a plaintext value, naming both" \
+    "printf '%s\n' '$k1' '$plain' > .env && git add .env" \
+    "\`TOKEN\` is PLAINTEXT" "\`DOTENV_PRIVATE_KEY\` is PLAINTEXT"
+  # Bytes, not characters: a key line or a plaintext value holding a byte that is not valid
+  # UTF-8 (a Latin-1 é) is still seen (in a UTF-8 locale grep and sed stopped at it).
+  hook_case "a key line after a Latin-1 byte in notes.txt" \
+    "printf '\351 %s\n' '$k1' > notes.txt && git add notes.txt" \
+    "BLOCK 'notes.txt' — it holds a dotenvx PRIVATE KEY line"
+  hook_case "a plaintext value holding a Latin-1 byte, named as plaintext" \
+    "printf 'TOKEN=caf\351\n' > .env && git add .env"
+  # Tracked mode: an env file on disk under a name holding a control character is refused by
+  # name, never left unread with OK printed.
+  HC_TRACKED=1
+  hook_case "an untracked plaintext .env under a folder name holding a tab (tracked mode)" \
+    "mkdir \"\$(printf 'a\tb')\" && printf '%s\n' '$plain' > \"\$(printf 'a\tb')/.env\"" \
+    'holds a line break or another control character'
+  HC_TRACKED=""
   # Only an added key line counts: a commit that removes one (in a worktree with no gate, as
   # gh-pages is) passes, and one that adds one is still refused there.
   ( iso_env
@@ -1051,7 +1105,9 @@ one_a_line() { LC_ALL=C tr '\n\0' '\001\n'; }
 gitz() {
   gmax=$1; shift
   gz=$(mktemp) || return 2
-  git "$@" >"$gz"
+  # Bytes (LC_ALL=C): git's own regex (diff -G, git grep -E) follows the locale too, and in a
+  # UTF-8 one it does not match a line holding a byte that is not valid UTF-8.
+  LC_ALL=C git "$@" >"$gz"
   gr=$?
   if [ "$gr" -gt "$gmax" ]; then rm -f "$gz"; return 2; fi
   one_a_line <"$gz"
@@ -1117,9 +1173,16 @@ esac
 # by name when it is an env path (ENV_PATTERN first, so such a character in any other file's
 # name passes): it cannot be printed or pasted as it is, and a line break splits it. Every other
 # path goes to the scan.
+# In tracked mode the copies on disk (changed, or untracked) are in the same list, deduplicated:
+# the disk scan below drops any path holding such a character, so one left out here was never
+# read at all, and a plaintext .env on disk under such a name passed as OK.
 nlpaths=""
 if [ "$MODE" != "--file" ]; then
-  { nlpaths=$(LC_ALL=C filt "$all" '[[:cntrl:]]') && nlpaths=$(filt "$nlpaths" -E "$ENV_PATTERN") \
+  { nlsrc=$(LC_ALL=C awk 'NF && !seen[$0]++' <<EOF
+$all
+$disk
+EOF
+) && nlpaths=$(LC_ALL=C filt "$nlsrc" '[[:cntrl:]]') && nlpaths=$(filt "$nlpaths" -E "$ENV_PATTERN") \
     && nlpaths=$(filt "$nlpaths" -vE "$EXEMPT") && files=$(LC_ALL=C filt "$all" -v '[[:cntrl:]]'); } || {
     echo "  BLOCK — could not list the files to check (a helper process failed); refusing rather than checking nothing. Fix: run the check again." >&2
     exit 1; }
@@ -1148,7 +1211,7 @@ case "$MODE" in
       # Kept unless grep says "no key line" (1) about a copy git did give: a git show or a grep
       # that failed keeps it, so it is refused.
       if kb=$(git show ":$k" 2>/dev/null); then
-        grep -Eq "$KEY_RE" <<KB
+        LC_ALL=C grep -a -Eq "$KEY_RE" <<KB
 $kb
 KB
         [ $? -eq 1 ] || kept="$kept$k
