@@ -55,7 +55,10 @@ import {
 import { stlToIndexedMesh, stlBounds, footprint, type Bounds, type IndexedMesh } from "../mesh.js";
 import { prepareSlicePresets } from "./slice.js";
 import { scaffoldRecord, type ScaffoldObject } from "../records.js";
-import { platesDir } from "../paths.js";
+import { platesDir, repoRoot } from "../paths.js";
+import { loadProjectTemplate, widenProjectSettings } from "../project-settings.js";
+import { reportPlacement } from "./plate-checks.js";
+import { loadPrinterBed, pieceBoxes, profilesRootFor, towerSpot } from "../placement.js";
 import { previewPathFor } from "../threemf.js";
 import { svgRenderArgs, composeColorPreview, checkDrawing } from "../color-preview.js";
 
@@ -485,6 +488,31 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
   let members;
   try {
     members = buildThreeMfMembers(coasters, map, DEFAULT_FILAMENT, appVersion);
+    // The printer's whole profile, as Studio writes it, widened to this plate's slots: with only the
+    // filament keys, Studio opened the plate on a 200 mm stand-in bed (plate-placement-check-design.md).
+    const slotCfg = JSON.parse(members["Metadata/project_settings.config"] ?? "{}") as Record<string, string[]>;
+    const project = widenProjectSettings(loadProjectTemplate(repoRoot() ?? process.cwd()), {
+      filament_colour: slotCfg.filament_colour ?? [],
+      filament_type: slotCfg.filament_type ?? [],
+      filament_ids: slotCfg.filament_ids,
+    });
+    // A two-color plate's prime tower: where both nozzles reach and clear of the pieces, not the
+    // template's corner (which only the left nozzle reaches).
+    if ((project.filament_colour as string[]).length > 1) {
+      const studio = locateStudio();
+      const profiles = studio ? profilesRootFor(studio) : null;
+      const printer = String(project.printer_settings_id);
+      const printerBed = profiles ? loadPrinterBed(printer, profiles) : null;
+      if (!printerBed) throw new Error(`cannot place the prime tower: no Studio profile found for "${printer}"`);
+      const models = new Map(Object.entries(members).filter(([k]) => k.endsWith(".model")).map(([k, v]) => [`/${k}`, v]));
+      const pieces = pieceBoxes(models, members["Metadata/model_settings.config"] ?? "");
+      const spot = towerSpot(pieces, printerBed, Number(project.prime_tower_width ?? 35));
+      if (!spot) throw new Error("no room for the prime tower where both nozzles reach: take a piece off, or lay them out tighter");
+      project.wipe_tower_x = [spot.x.toFixed(3)];
+      project.wipe_tower_y = [spot.y.toFixed(3)];
+      console.log(`prime tower: x ${spot.x}, y ${spot.y} (${spot.width} × about ${spot.depth} mm, where both nozzles reach)`);
+    }
+    members["Metadata/project_settings.config"] = JSON.stringify(project, null, 4) + "\n";
     // An item's `object_settings:` (supports, a brim) go on its objects alone, where Studio writes
     // them: the same lines `slice compose` adds. Each copy of an item is its own object.
     const settingsByName = new Map<string, Record<string, string>>();
@@ -521,6 +549,14 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
   console.log(`assembled → ${outPath} (${kb} KB, ${coasters.length} coaster object(s), ${map.slots.length} AMS slot(s))`);
   console.log("AMS logical slots (load the physical AMS to match — logical ≠ physical, K1):");
   for (const line of slotTable) console.log(line);
+
+  // 9a. Read the file back: every piece inside the bed of the printer it names. A failure stops here,
+  //     the file kept so it can be opened to see the problem (plate-placement-check-design.md).
+  if (!(await reportPlacement(outPath))) {
+    console.error(`placement FAILED — fix the layout or the printer in the file before opening or sending ${basename(outPath)}.`);
+    process.exitCode = 1;
+    return;
+  }
 
   // 9b. The plate picture Studio cannot draw headless: bikar's SVG of each distinct coaster, whose region
   //     fills are the sidecar hexes the slot map reports. A drawing that misses a slot color is named, and

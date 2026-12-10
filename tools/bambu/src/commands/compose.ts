@@ -50,6 +50,7 @@ import { stlBounds, footprint, scaledCenteredStl } from "../mesh.js";
 import { scaffoldRecord, type ScaffoldObject } from "../records.js";
 import { recordProfileFrom } from "../header.js";
 import { platesDir, recordsDir, repoRoot } from "../paths.js";
+import { reportPlacement } from "./plate-checks.js";
 import { recipeHashOf, recipeIterationOf } from "../send-gate.js";
 import { footprintCentres, layoutGroups, writePlacements, type GroupLayout, type LayoutPiece, type PlacedPiece } from "../group-layout.js";
 import { checkSupportBlocker, injectSupportBlockers, blockersByName, blockersMissing, type SupportBlocker } from "../support-blocker.js";
@@ -1615,6 +1616,14 @@ async function runCompose(manifestPath: string, opts: ComposeOpts, raw: string[]
     );
     for (const s of spilled) console.error(`  ✗ ${s}`);
     console.error(`take items off, or set \`beds: ${beds.length}\` in the manifest if the spill is meant. (${outPath})`);
+    process.exitCode = 1;
+    return;
+  }
+
+  // Read the file back: every piece inside the bed of the printer it names. Refused like a spill: no
+  // sidecar, no record; the .3mf stays for a look (docs/design/printing/plate-placement-check-design.md).
+  if (!(await reportPlacement(outPath))) {
+    console.error(`placement FAILED — fix the layout before opening or sending. (${outPath})`);
     process.exitCode = 1;
     return;
   }

@@ -560,6 +560,14 @@ run every check that applies to one sliced plate, as the send does
 |---|---|---|
 | `plate3mf` | yes |  |
 
+### `bambu plate-checks placement`
+
+every piece inside the bed of the printer the file names (docs/design/printing/plate-placement-check-design.md)
+
+| Argument | Required | Description |
+|---|---|---|
+| `plate3mf` | yes |  |
+
 ### `bambu plate-checks verify`
 
 check the list itself: every entry reads, every file it names is in the repo

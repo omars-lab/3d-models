@@ -83,8 +83,9 @@ What replaced it:
   Splitting them broke the parts apart; 20 is far under the 124 of the cap that looked wrong.
 - `HAIRLINES` is back to 400 and is only the trigger for the voxel fallback, not a quality check.
 
-Still open: the plate file names no printer, so Studio opens it on a stand-in printer with a bed
-about 200 mm wide and flags pieces past that as "over the boundary". On Studio's own X2D printer
-every piece fits. Three tries at writing the X2D settings into the file were each refused as
-"invalid config"; Studio's log is encrypted, so the reason is unknown. Until then, pick
-"Bambu Lab X2D 0.4 nozzle" in Studio's printer list after opening.
+The plate file named no printer, so Studio opened it on a 200 mm stand-in printer and flagged
+pieces past that as "over the boundary". On Studio's own X2D printer every piece fits. Three tries
+at writing a few X2D settings into the file were each refused as "invalid config". Fixed the same
+day by writing Studio's whole profile, widened to the plate's filament count, and guarded by a
+placement check that runs after every plate is built and before every send:
+docs/design/printing/plate-placement-check-design.md.

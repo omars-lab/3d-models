@@ -7164,3 +7164,33 @@ display-size figures use library meshes or our own CAD waits on a 4x test print.
 **What would reverse it:** no repair step on a Mac closing the seams in the torso, hips and arms,
 which moves those parts to our own drawings; or Omar wanting figures in the store, which reopens
 RAID A10.
+
+## D-134 — Every plate file is checked for placement when it is built and before it is sent
+
+Omar, 2026-12-10, after brick-figures-1 opened in Studio with pieces past the bed's edge a second
+time: "still have stuff off plate ... how do we add hooks to validate placement on a plate / run
+after plate creation modification ... forces the fixing of these issues", then "create a proper
+design.md for this hook". The design is
+[plate-placement-check-design.md](../design/printing/plate-placement-check-design.md).
+
+### The options on the table
+
+- Rely on Studio's own slice, which refuses a piece "partly inside" the bed: needs a slice (which
+  crashes headless on our two-color plates) and judges against whatever printer the file names.
+- A Claude Code hook after each `bambu slice` command: fires only inside Claude sessions.
+- A git pre-commit check: plate files are build output and never committed.
+- Our own check, read from the file, run by the tool that builds the plate and again by the send
+  (the pick).
+
+### What was picked
+
+`bambu plate-checks placement` reads the plate file alone: the printer it names, that printer's
+bed and nozzle reach from Studio's own profile, every piece's box, and the prime tower. It runs as
+the last step of `slice compose` and `slice coaster` (a failure stops the build) and as the
+`placement` entry of the send's check list; no flag skips it. The cause it found (`slice coaster`
+wrote no printer, so Studio used a 200 mm stand-in bed) is fixed by writing Studio's own X2D
+profile into the file, widened to the plate's filament count, and placing the prime tower where
+both nozzles reach.
+
+**What would reverse it:** Studio's command line slicing our two-color plates reliably with the
+printer named, so its own boundary check sees everything this one does.

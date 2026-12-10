@@ -35,10 +35,10 @@ The recipe is [`brick-figures-1.yaml`](brick-figures-1.yaml), the sources are
 [`HatSeatTest.scad`](../../../src/BrickFigures/HatSeatTest.scad) and
 [`ShirtTest.scad`](../../../src/BrickFigures/ShirtTest.scad), and the design is
 [brick-figure-design.md](../pieces/brick-figure-design.md). Minutes are the headless slice's estimate (2026-12-10,
-all 13 pieces on one bed plate, about 4 hours). Studio opens the file on a stand-in printer
-with a smaller bed and may flag pieces as over the edge: pick "Bambu Lab X2D 0.4 nozzle" in its
-printer list, where every piece fits ([the note](../../issues/brick-figure-folded-faces.md)). It loads one filament,
-so the shirt's color changes come on top. Grams are a guess until a Studio slice.
+all 13 pieces on one bed plate, about 4 hours). The file carries the X2D's whole printer profile,
+so Studio opens it on the X2D's bed with every piece on it, the prime tower at the back right
+([placement check](../../design/printing/plate-placement-check-design.md)). The headless estimate
+loads one filament, so the shirt's color changes come on top. Grams are a guess until a Studio slice.
 
 It is a two-color plate: slot 1 is any light filament, slot 2 black. It goes through
 `bambu slice coaster`, which keeps the emblem inside its pockets; `slice compose` would lay the two
