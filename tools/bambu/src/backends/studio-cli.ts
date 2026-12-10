@@ -17,8 +17,15 @@ const CANDIDATES = [
 
 /** Resolve the BambuStudio binary: SLICER_PATH from config, else the first existing candidate. */
 export function locateStudio(): string | null {
-  const cfg = loadConfig();
-  if (cfg.slicerPath && existsSync(cfg.slicerPath)) return cfg.slicerPath;
+  // Slicing needs no printer: a config that cannot be read (a refused .env line, a key that does
+  // not open it) is said on stderr, and the slicer is looked for where it is usually installed.
+  let slicerPath: string | undefined;
+  try {
+    slicerPath = loadConfig().slicerPath;
+  } catch (e) {
+    process.stderr.write(`ev=config_unreadable msg="${(e as Error).message.replace(/"/g, "'")}; looking for BambuStudio in /Applications"\n`);
+  }
+  if (slicerPath && existsSync(slicerPath)) return slicerPath;
   return CANDIDATES.find((p) => existsSync(p)) ?? null;
 }
 

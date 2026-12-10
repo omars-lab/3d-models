@@ -19,7 +19,7 @@ in coffee-house-storefront", "under git coffeehouse", then "rmeeber fhis and fin
 - **It already has decisions.** Its `DESIGN.md` (2026-10-04, status "decided, nothing built yet")
   records Omar's calls: a native Shopify Horizon theme with the Coaster Lab in an iframe on a
   product page (Lab on its own Cloudflare Pages host, design handed over by `postMessage`, added
-  with `/cart/add.js`), and the `naqshop` CLI (a fork of EarlBear's `ebshop`). Its own memory lives
+  with `/cart/add.js`), and the `naqshop` CLI (a fork of the influence project's `ebshop`). Its own memory lives
   in its `.claude/memory/`. It also names a blocker 3d-models' storefront design missed: selling
   rights per design (GeoGebra-sourced designs are CC BY-NC-SA, Broug's book is under copyright).
 - **How to apply:** read its `DESIGN.md` before changing 3d-models'

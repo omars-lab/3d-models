@@ -30,6 +30,77 @@ MODE="${1:-tracked}"
 ENV_PATTERN='(^|/)\.env($|\.)'
 EXEMPT='(^|/)\.env\.example$'
 
+# The one rule for a value line, mirrored in tools/bambu/src/config.ts (CIPHER_LINE,
+# PUBKEY_LINE) and held to the same cases by .claude/gates/env-line-cases.tsv, which both
+# test suites read. A value is dotenvx ciphertext (base64 only after `encrypted:`, which
+# may be empty) or empty, in matching quotes or none, and only a ` # comment` may follow.
+# A $(command) or a backtick after `encrypted:` is refused: dotenvx would run it after
+# decrypting (docs/issues/dotenvx-command-substitution.md). Spaces and tabs only, as in
+# config.ts: [[:space:]] would also take a form feed, which bambu refuses.
+TAB=$(printf '\t')
+ASSIGN_RE="^[ $TAB]*(export[ $TAB]+)?[A-Za-z_][A-Za-z0-9_]*[ $TAB]*=[ $TAB]*"
+TAIL_RE="([ $TAB]+#.*)?[ $TAB]*\$"
+CIPHER_RE="${ASSIGN_RE}(\"encrypted:[A-Za-z0-9+/=]+\"|'encrypted:[A-Za-z0-9+/=]+'|encrypted:[A-Za-z0-9+/=]+|\"\"|'')?${TAIL_RE}"
+# A public key: the exact name dotenvx writes for this file, and 02 or 03 plus 64
+# lowercase hex, which is the only thing dotenvx ever puts there.
+PUB_RE="${ASSIGN_RE}(\"0[23][0-9a-f]{64}\"|'0[23][0-9a-f]{64}'|0[23][0-9a-f]{64})${TAIL_RE}"
+# `encrypted:` with an empty body, bare or quoted, then only a ` # comment`: the one shape
+# called "no ciphertext". Anything else after `encrypted:` (a planted `"encrypted:"$(…)`) is
+# "not plain ciphertext". The same split as singleQuotedSource in tools/bambu/src/config.ts.
+EMPTY_CIPHER_RE="${ASSIGN_RE}(\"encrypted:\"|'encrypted:'|encrypted:)${TAIL_RE}"
+
+# pubkey_name <file> — the public key's name dotenvx writes in a new <file>, as dotenvx
+# 2.30.0 works it out (src/lib/conventions/keynames.js, environment.js,
+# helpers/canonicalEnvFilename.js): the name lowercased, a `.txt` after `.env…` dropped;
+# `.env` gives DOTENV_PUBLIC_KEY; otherwise the parts after `.env.` (the first two, joined
+# by `_`; `.env1` reads as `development1`), uppercased. Mirrored by pubkeyName in
+# tools/bambu/src/config.ts.
+pubkey_name() {
+  fname=$(basename "$1" | tr 'A-Z' 'a-z')
+  case "$fname" in .env*.txt) fname=${fname%.txt} ;; esac
+  if [ "$fname" = .env ]; then echo DOTENV_PUBLIC_KEY; return; fi
+  penv=$(printf '%s\n' "$fname" | awk -F. '{ if (NF <= 2) { sub(/\.env/, "development"); print } else if (NF == 3) print $3; else print $3 "_" $4 }')
+  echo "DOTENV_PUBLIC_KEY_$(printf '%s' "$penv" | tr 'a-z' 'A-Z')"
+}
+
+# fix_hint <file> <line> — what to do about a refused line. Never "run dotenvx on this file"
+# straight away: dotenvx set, encrypt, get and run all re-read every value in it and run a
+# $(command) hidden in any of them, and another encrypted line could still decrypt to one.
+# So: delete the line by hand, check what is left with bambu's safe reader (`setup
+# check-env`), and only then set the value again. One wording, mirrored by fixHint in
+# tools/bambu/src/config.ts. With --staged the line number is the staged copy's.
+fix_hint() {
+  if [ "$mode" = "--staged" ]; then
+    # The line number only, never a command that prints the line: it may be a secret.
+    echo "Fix: open $1 in an editor and delete the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
+  else
+    echo "Fix: open $1 in an editor and delete line $2. $(check_then_set "$1")"
+  fi
+}
+
+# fix_hint_char <file> <line> — the same, for a stray line-break character rather than a whole
+# line. One wording, mirrored by fixHintChar in tools/bambu/src/config.ts. With --staged it
+# carries fix_hint's "when you staged it" note (bambu never reads a staged copy, so it has none).
+# config.test.ts renders both functions and holds them to bambu's words.
+fix_hint_char() {
+  if [ "$mode" = "--staged" ]; then
+    echo "Fix: open $1 in an editor that shows invisible characters and remove the stray character from the line that was line $2 when you staged it (if you have edited the file since, the number may have moved), then stage it again. $(check_then_set "$1")"
+  else
+    echo "Fix: open $1 in an editor that shows invisible characters and remove the stray character from line $2. $(check_then_set "$1")"
+  fi
+}
+
+check_then_set() {
+  echo "Then check the rest of the file with \`tools/bambu/bin/bambu setup check-env $1\`, which decrypts every value safely and refuses one holding \$(. Only when it passes, set the value again, typed at a hidden prompt rather than on the command line: \`read -rs v && dotenvx set KEY \"\$v\" -f $1; unset v\`. That keeps it out of your shell history; dotenvx set takes no value on stdin, so it is in dotenvx's arguments while it runs (docs/issues/dotenvx-command-substitution.md)."
+}
+
+# A bare carriage return, U+2028 or U+2029 is a line break to dotenvx (JavaScript) but not
+# to `read`, so a line that looks whole here would hide a second, unchecked line. Refused
+# anywhere in a file, as tools/bambu/src/config.ts refuses them.
+CR=$(printf '\r')
+LS=$(printf '\342\200\250')
+PS=$(printf '\342\200\251')
+
 scan() {
   mode="$1"; files="$2"
   candidates=$(printf '%s\n' "$files" | grep -E "$ENV_PATTERN" | grep -vE "$EXEMPT" || true)
@@ -61,32 +132,65 @@ scan() {
       cat "$f" >"$work"
     fi
 
+    # "$CR." finds a CR inside a line; the last byte catches one ending a file that has
+    # no newline after it.
+    if LC_ALL=C grep -q "$CR." "$work" || LC_ALL=C grep -q "$LS" "$work" || LC_ALL=C grep -q "$PS" "$work" \
+       || [ "$(tail -c 1 "$work")" = "$CR" ]; then
+      violations=$((violations + 1))
+      # The first line holding one (a CR that ends a file with no newline: the last line).
+      cline_no=$(LC_ALL=C grep -n -e "$CR." -e "$LS" -e "$PS" "$work" | head -n 1 | cut -d: -f1)
+      [ -n "$cline_no" ] || cline_no=$(( $(wc -l < "$work") + 1 ))
+      echo "  BLOCK $f:$cline_no — holds a bare carriage return, U+2028 or U+2029, which dotenvx reads as a line break. Look at who added it. $(fix_hint_char "$f" "$cline_no")" >&2
+      continue
+    fi
+
     line_no=0
+    seen_keys=" "
     # Redirected, not piped: a `while` on the right of a pipe runs in a subshell
     # and its count of what it found dies with it.
     while IFS= read -r line || [ -n "$line" ]; do
       line_no=$((line_no + 1))
-      case "$line" in
-        ''|'#/'*) continue ;;             # blank, or dotenvx's own `#/…` banner
+      line=${line%"$CR"}                  # a CRLF line ends in CR here; bambu splits on \r?\n
+      # Leading spaces and tabs dropped, as bambu trims them: a blank or whitespace-only
+      # line and an indented comment read the same in both.
+      trimmed=${line#"${line%%[! $TAB]*}"}
+      case "$trimmed" in
+        '') continue ;;                   # blank or whitespace-only
         '#'*)
           # A commented-out KEY=value is where a plaintext secret hides in plain
-          # sight: dotenvx leaves comments untouched when it encrypts. Only a
-          # comment that un-comments to KEY=<plaintext> is blocked; prose
-          # comments and commented ciphertext/empty values pass.
-          ckey=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*#[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)=.*$/\2/p')
+          # sight: dotenvx leaves comments untouched when it encrypts. Any comment,
+          # indented or starting `#/` like dotenvx's banner, that un-comments to
+          # KEY=<plaintext> is blocked, any KEY a setting could have (lowercase too, as an
+          # uncommented line is read), so `# word = text` is blocked as well: write prose
+          # without ` = `. The banner has no KEY= and passes. Spaces around `=` allowed.
+          # A different character straight after the `#` is not chased: only someone
+          # hiding a value on purpose writes one (the global rule "A check catches honest
+          # mistakes, not someone set on getting past it", in ~/.claude/CLAUDE.md).
+          ckey=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p')
           [ -z "$ckey" ] && continue
-          case "$ckey" in DOTENV_PUBLIC_KEY*) continue ;; esac
-          cval=$(printf '%s' "$line" | sed 's/^[[:space:]]*#[[:space:]]*//; s/^[^=]*=//; s/^["'\'']//; s/["'\'']$//')
-          case "$cval" in
-            encrypted:*|'') continue ;;
-            *) violations=$((violations + 1))
-               echo "  BLOCK $f:$line_no — commented-out \`$ckey\` carries a PLAINTEXT value. dotenvx does not encrypt comments; delete the line." >&2 ;;
+          cline=$(printf '%s' "$line" | sed 's/^[[:space:]]*#\/\{0,1\}[[:space:]]*//')
+          # An old public key is commented out, not deleted, when a file's key changes:
+          # its value is held to the public-key shape (any DOTENV_PUBLIC_KEY* name),
+          # so a plaintext secret cannot sit under that name either.
+          case "$ckey" in
+            DOTENV_PUBLIC_KEY*)
+              printf '%s\n' "$cline" | grep -Eq "$PUB_RE" && continue
+              violations=$((violations + 1))
+              echo "  BLOCK $f:$line_no — commented-out \`$ckey\` does not hold a public key (02 or 03 and 64 lowercase hex). dotenvx does not encrypt comments. $(fix_hint "$f" "$line_no")" >&2
+              continue
+              ;;
           esac
+          # The un-commented line is judged by the same rule as any other: ciphertext
+          # or empty, then only a ` # comment` (so `#KEY= # note` and `# OLD=encrypted:BBy
+          # # was the token` pass, as they would uncommented).
+          printf '%s\n' "$cline" | grep -Eq "$CIPHER_RE" && continue
+          violations=$((violations + 1))
+          echo "  BLOCK $f:$line_no — commented-out \`$ckey\` carries a PLAINTEXT value. dotenvx does not encrypt comments. $(fix_hint "$f" "$line_no")" >&2
           continue
           ;;
       esac
 
-      key=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)=.*$/\2/p')
+      key=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*$/\2/p')
 
       # A line this reader cannot classify is an error, not a skip. A checker
       # that silently ignores what it does not understand waves through the
@@ -97,16 +201,37 @@ scan() {
         continue
       fi
 
+      # A key set twice: dotenvx keeps the last, so a second line can quietly replace a
+      # reviewed one. Refused, as bambu's reader refuses it.
+      case "$seen_keys" in
+        *" $key "*)
+          violations=$((violations + 1))
+          echo "  BLOCK $f:$line_no — sets \`$key\` again (a line above set it first); dotenvx would keep the later one. Look at who added line $line_no. $(fix_hint "$f" "$line_no")" >&2
+          continue
+          ;;
+      esac
+      seen_keys="$seen_keys$key "
       case "$key" in
-        DOTENV_PUBLIC_KEY*) continue ;;   # the public half; publishing it is the point
+        DOTENV_PUBLIC_KEY*)
+          # The public half; publishing it is the point. But only the exact line dotenvx
+          # writes: any other value under this name is read by dotenvx too.
+          if [ "$key" = "$(pubkey_name "$f")" ] && printf '%s\n' "$line" | grep -Eq "$PUB_RE"; then
+            continue
+          fi
+          violations=$((violations + 1))
+          echo "  BLOCK $f:$line_no — \`$key\` is not the public key dotenvx writes here ($(pubkey_name "$f"), 02 or 03 and 64 lowercase hex). $(fix_hint "$f" "$line_no")" >&2
+          continue
+          ;;
       esac
 
-      value=$(printf '%s' "$line" | sed 's/^[^=]*=//; s/^["'\'']//; s/["'\'']$//')
+      printf '%s\n' "$line" | grep -Eq "$CIPHER_RE" && continue   # ciphertext, or empty
+      value=$(printf '%s' "$line" | sed 's/^[^=]*=[[:space:]]*//; s/^["'\'']//')
+      violations=$((violations + 1))
+      if printf '%s\n' "$line" | grep -Eq "$EMPTY_CIPHER_RE"; then value=EMPTY_CIPHERTEXT; fi
       case "$value" in
-        encrypted:*) ;;                   # good
-        '') ;;                            # an empty value discloses nothing
-        *) violations=$((violations + 1))
-           echo "  BLOCK $f:$line_no — \`$key\` is PLAINTEXT. Run: dotenvx encrypt -f $f" >&2 ;;
+        EMPTY_CIPHERTEXT) echo "  BLOCK $f:$line_no — \`$key\` is \`encrypted:\` with no ciphertext after it, which dotenvx never writes. $(fix_hint "$f" "$line_no")" >&2 ;;
+        encrypted:*) echo "  BLOCK $f:$line_no — \`$key\` is not plain dotenvx ciphertext: something other than base64 or a \` # comment\` follows \`encrypted:\`. Look at who added line $line_no. $(fix_hint "$f" "$line_no")" >&2 ;;
+        *) echo "  BLOCK $f:$line_no — \`$key\` is PLAINTEXT. $(fix_hint "$f" "$line_no")" >&2 ;;
       esac
     done <"$work"
   done
@@ -135,12 +260,29 @@ self_test() {
 '  1
   run_case "a commented-out plaintext value"          .env      '# TOKEN=abc123
 '  1
+  run_case "a commented-out value with spaces round =" .env     '# TOKEN = abc123
+'  1
+  run_case "the same, exported and quoted"            .env      '#   export TOKEN = "abc123"
+'  1
+  run_case "commented ciphertext with spaces round =" .env      '# OLD = encrypted:BBy
+'  0
+  run_case "a commented-out value after #/"           .env      '#/TOKEN=abc123
+'  1
+  run_case "an indented #/ commented-out value"       .env      '   #/ export TOKEN = abc123
+'  1
+  run_case "dotenvx's own #/ banner"                  .env      '#/-------------------[DOTENV_PUBLIC_KEY]--------------------/
+#/            public-key encryption for .env files          /
+#/       [how it works](https://dotenvx.com/encryption)     /
+#/----------------------------------------------------------/
+'  0
+  run_case "a commented empty value with a # note"    .env      '#KEY= # note
+'  0
   run_case "a line that is neither comment nor KEY=v" .env      'export
 '  1
   run_case "a plaintext value in .env.production"     .env.production 'A=1
 '  1
   run_case "an encrypted .env with the public key"    .env      '#/---[DOTENV_PUBLIC_KEY]---/
-DOTENV_PUBLIC_KEY="02abc"
+DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababababab"
 # .env
 BAMBU_TOKEN="encrypted:BBx"
 EMPTY=
@@ -150,6 +292,75 @@ EMPTY=
 '  0
   run_case ".env.example placeholders are exempt"     .env.example 'BAMBU_TOKEN=your-token-here
 '  0
+  run_case "a commented lowercase key, as uncommented" .env      '# token = abc123
+'  1
+  run_case "prose without a KEY= passes"              .env      '# the token: see LastPass
+'  0
+  run_case "a key set twice"                          .env      'A="encrypted:QUJD"
+A="encrypted:RUZH"
+'  1
+  run_case "the public key set twice"                 .env      'DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababababab"
+DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababababab"
+'  1
+  run_case "commented ciphertext with a trailing note" .env     '# OLD=encrypted:BBy # was the token
+'  0
+  run_case "a commented-out old public key"           .env      '# DOTENV_PUBLIC_KEY_OLD="02abababababababababababababababababababababababababababababababab" # retired
+'  0
+  run_case "plaintext under a commented public-key name" .env   '# DOTENV_PUBLIC_KEY=abc123
+'  1
+  # Which BLOCK a line gets, and what the fix tells you to type.
+  msg_case() {
+    label="$1"; body="$2"; want="$3"; unwanted="${4:-}"
+    d="$tmp/msg-$(printf '%s' "$label" | tr -c 'A-Za-z0-9' '-')"; mkdir -p "$d"
+    printf '%s\n' "$body" > "$d/.env"
+    out=$(scan --file "$d/.env" 2>&1 >/dev/null)
+    if printf '%s' "$out" | grep -qF -- "$want" && { [ -z "$unwanted" ] || ! printf '%s' "$out" | grep -qF -- "$unwanted"; }; then
+      echo "  ok    $label"
+    else
+      echo "  FAIL  $label: wanted \"$want\"${unwanted:+, not \"$unwanted\"}"; failures=$((failures + 1))
+    fi
+  }
+  msg_case "a value planted after encrypted:\" is not called empty" 'A="encrypted:"$(touch pwned)' \
+    'is not plain dotenvx ciphertext' 'with no ciphertext'
+  msg_case "an empty encrypted: body is called empty" 'A="encrypted:"' 'with no ciphertext after it'
+  msg_case "the fix has the value typed at a hidden prompt" 'A=abc123' \
+    'read -rs v && dotenvx set KEY "$v"' 'dotenvx set KEY <value>'
+  # --staged names the line number only: a hint that prints the line could print a secret.
+  # Run from the hook, git's own GIT_DIR, GIT_INDEX_FILE and GIT_WORK_TREE point at the real
+  # repo: unset, so the scratch repo's index is the one read. -f: a global ignore may hold .env.
+  ( unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+    cd "$tmp" && git init -q st && cd st && printf 'TOKEN=made-up-secret-1\n' > .env && git add -f .env \
+      && scan --staged .env >/dev/null 2>"$tmp/staged.out"
+    printf 'A=\nB=x\342\200\250y\n' > .env && git add -f .env && scan --staged .env >/dev/null 2>"$tmp/staged-char.out" )
+  if grep -q 'line 1 when you staged it' "$tmp/staged.out" && ! grep -q 'made-up-secret-1' "$tmp/staged.out" \
+     && ! grep -q 'git show' "$tmp/staged.out"; then
+    echo "  ok    the --staged hint names the line number, never the line"
+  else
+    echo "  FAIL  the --staged hint printed the line or a command that prints it"; failures=$((failures + 1))
+  fi
+  if grep -q 'stray character from the line that was line 2 when you staged it' "$tmp/staged-char.out"; then
+    echo "  ok    the --staged stray-character hint carries the same note"
+  else
+    echo "  FAIL  the --staged stray-character hint has no \"when you staged it\" note"; failures=$((failures + 1))
+  fi
+  msg_case "a stray U+2028 is named by its line" "$(printf 'A=\nB=x\342\200\250y')" \
+    'remove the stray character from line 2'
+  # Shapes a line-per-case file cannot hold; tools/bambu/src/config.test.ts has the same.
+  run_case "a CR ending a file with no newline"       .env      "$(printf 'A="encrypted:QUJD"\r')"  1
+  run_case "blank, CRLF, whitespace-only, indented #" .env      "$(printf 'A="encrypted:QUJD"\r\n\r\n   \n\t# a note\r\nB=')"  0
+  # The shared cases (.claude/gates/env-line-cases.tsv), also read by tools/bambu's tests.
+  cases="$(dirname "$0")/env-line-cases.tsv"
+  [ -f "$cases" ] || { echo "  FAIL  $cases is missing" >&2; failures=$((failures + 1)); }
+  tab=$(printf '\t')
+  n=0
+  # `|| [ -n … ]`: the last line is read even without a newline after it.
+  while IFS="$tab" read -r cname cverdict cline || [ -n "$cname" ]; do
+    case "$cname" in ''|'#'*) continue ;; esac
+    n=$((n + 1))
+    case "$cverdict" in accept) want=0 ;; reject) want=1 ;; *) echo "  FAIL  bad verdict '$cverdict'" >&2; failures=$((failures + 1)); continue ;; esac
+    run_case "shared case $n ($cverdict)" "$cname" "$cline
+" "$want"
+  done < "$cases"
   rm -rf "$tmp"
   if [ "$failures" -gt 0 ]; then
     echo "check_env_encrypted --self-test: $failures case(s) behaved wrongly" >&2
@@ -175,5 +386,7 @@ echo "check_env_encrypted: refusing." >&2
 echo "  This repo's .env is committed ENCRYPTED (dotenvx; .env.keys stays ignored)." >&2
 echo "  A plaintext value here is published to GitHub the moment it is pushed, and" >&2
 echo "  a pushed credential is compromised whether or not the commit is removed." >&2
-echo "  Encrypt:  dotenvx encrypt -f .env      Verify: make validate-env" >&2
+echo "  Fix each line as its BLOCK says: open the file in an editor, delete that line, check" >&2
+echo "  the rest with \`tools/bambu/bin/bambu setup check-env <file>\`, and only when it passes" >&2
+echo "  set the value again. Never run dotenvx on the file before that check passes." >&2
 exit 1

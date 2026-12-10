@@ -82,7 +82,7 @@ no work lost. Where each one stopped:
 | Store round 24 lip color: espresso, crema or golden crema (round 25 waits on it) | store sessions | store `logo-and-cup-mark.md` items 2 and 3 |
 | Store "Choose a pattern" cards: which pair picture | store sessions | store `logo-and-cup-mark.md` item 5 |
 | Store: the other blank policy answers and the three Knowledge Base answers | store sessions | store `omars-calls.md` |
-| Store: remove the old naqshop app from the dev store, and delete the stray naqshop-dev app in EarlBear | Omar's hands | store `omars-calls.md` |
+| Store: remove the old naqshop app from the dev store, and delete the stray naqshop-dev app in the influence project's store | Omar's hands | store `omars-calls.md` |
 
 The store rows above were checked against the store's plans on origin/main by
 coffee-house-manager-session on 2026-11-11 (all there). That session owns them now; tell it when CS-9 merges.

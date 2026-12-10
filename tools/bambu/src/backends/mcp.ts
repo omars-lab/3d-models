@@ -42,8 +42,10 @@ export class McpBackend {
     ev("mcp_connect_start", { cmd, args: `"${args.join(" ")}"` });
     // Narrow the child's environment (D-055 hardening): pass only what npx/node need to launch
     // (PATH, HOME, plus proxy vars if set) and the four printer vars — NOT the whole process.env.
-    // Under `dotenvx run` the parent env carries every decrypted secret; a transport server has no
-    // business seeing anything but the printer config it connects with.
+    // The parent env may carry other secrets (a shell that exported them); a transport server has no
+    // business seeing anything but the printer config it connects with. (Never start bambu under
+    // `dotenvx run`: dotenvx runs a $(command) hidden in a committed value. bambu reads .env itself
+    // through a checked reader, config.ts fromDotenv; docs/issues/dotenvx-command-substitution.md.)
     const passthrough: Record<string, string> = {};
     for (const k of ["PATH", "HOME", "TMPDIR", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "npm_config_cache"]) {
       const v = process.env[k];
