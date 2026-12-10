@@ -61,10 +61,10 @@ The bed as `slice coaster` lays it out (drawn with `python3 tools/print_review.p
 
 ## The shirt test
 
-- **A 2.4 mm plate** with the CTO emblem inlaid flush, 1.2 mm deep (D-126), at 1, 2, 3 and 4
-  times its size on a true-size figure's shirt (a 7.2 mm box at 1x, so its lines are 0.6 mm
+- **A 2.4 mm plate** with the CTO emblem engraved 1 mm deep, the figure's own carve, at 1, 2, 3
+  and 4 times its size on a true-size figure's shirt (a 7.2 mm box at 1x, so its lines are 0.6 mm
   wide), the size engraved under each.
-- **Two parts of one object:** the plate in slot 1, the emblem in slot 2.
+- **One mesh, one filament:** no inlay and no second slot.
 
 ## The cap
 
@@ -147,4 +147,5 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-09 | changed: the figure's cap, torso and legs rebuilt (iteration 8), on Omar's "hat seems wrong" in Studio: they had thousands of faces folded through each other. The build had been re-cutting its own old output, which pushed them onto a voxel rebuild whose thinning folded them; now every part is a plain cut, a few thousand faces each | [the write-up](../../issues/brick-figure-folded-faces.md) |
 | 2026-12-10 | changed: the figure made 1.5x, 6 cm tall (iteration 9), on Omar's "the lego man is too big .. and the hats" and "can we do 1.5x in size instead of 3/4x", after the 3x plate overflowed Studio's bed; pieces also kept right of x = 20.5 mm, which the X2D's second nozzle cannot reach. Headless about 245 min | [`figure1.5x/README.md`](../../../src/BrickFigures/figure1.5x/README.md) |
 | 2026-12-10 | changed: the hat and shirt carve left broken edges that Studio drew as dark patches (the 3x cap had 124); the carve cut changed, admesh mends every part, and the build now runs Studio's own mesh check. Rows balanced and spread over the bed, on Omar's "bad placement" (iteration 10). Headless about 243 min | [the note](../../issues/brick-figure-folded-faces.md) |
+| 2026-12-10 | changed: one color (iteration 11, 0f73d36aa9), on Omar's "i want to do icons as engravings not a different color .. expecting single color on plate": the shirt-test emblems are now engraved 1 mm like the figure's, so the plate is one mesh per piece and one filament. Studio slice: 92 min, 31 g | this page |
 | 2026-12-10 | sent — by `bambu print send`; spends the approval of 2026-12-10, iteration 11 @ 0f73d36aa9 in #000000 | this page |
