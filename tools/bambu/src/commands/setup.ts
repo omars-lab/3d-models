@@ -83,9 +83,38 @@ function loadConfigOrReport(): PrinterConfig | undefined {
   }
 }
 
-/** `bambu setup check-env [file]`: the read-first step before any `dotenvx set` on a .env. */
-export function runCheckEnv(file: string | undefined): number {
-  const target = resolve(file ?? join(bambuRepoRoot(), ".env"));
+/** `bambu setup check-env [file]`: the read-first step before any `dotenvx set` on a .env.
+ *  `root` is for tests: the repo whose .env is read when no file is named. */
+export function runCheckEnv(file: string | undefined, root?: string): number {
+  // The repo root is looked up only when no file is named, and its failure (bambu's source moved)
+  // is said as one line and exit 1, never a stack trace: a named file needs no root.
+  let target: string;
+  try {
+    target = resolve(file ?? join(root ?? bambuRepoRoot(), ".env"));
+  } catch (e) {
+    console.error(`could not find this repo's .env: ${(e as Error).message} Or name the file: bambu setup check-env <file>.`);
+    return 1;
+  }
+  // A file the user named must be there: a typo is not a pass. The one exception is this repo's
+  // own .env named by path (the setup skill runs `check-env .env` from the repo root): missing,
+  // that is a new machine, given the reason below. Any other path, a .env in a mistyped folder
+  // included, is "not found", so dotenvx set is never pointed at a stray .env.
+  let repoEnv: string | undefined;
+  try {
+    repoEnv = resolve(join(root ?? bambuRepoRoot(), ".env"));
+  } catch {
+    repoEnv = undefined;   // no repo root found: no named path is this repo's .env
+  }
+  if (file !== undefined && !existsSync(target) && target !== repoEnv) {
+    console.error(`${target}: not found. Fix: check the path; with no path, check-env reads this repo's .env.`);
+    return 1;
+  }
+  // No .env here yet: nothing was checked, so this is not a pass (a script running check-env
+  // before `dotenvx set` must not read a check that never ran as OK). The reason says what to do.
+  if (!existsSync(target)) {
+    console.error(`${target}: no .env here yet, so nothing was checked. On a new machine the first \`dotenvx set\` creates it; otherwise name the file: bambu setup check-env <file>.`);
+    return 1;
+  }
   try {
     const n = checkEnvFile(target);
     console.log(`${target}: ${n} value(s) decrypted safely; none holds $(. Safe to run dotenvx set on it.`);

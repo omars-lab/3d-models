@@ -118,6 +118,23 @@ function fromMcpJson(root: string): Partial<PrinterConfig> {
   const servers = json.mcpServers ?? {};
   // Prefer a server literally named "bambu"; otherwise the first one carrying PRINTER_HOST.
   const entry = servers["bambu"] ?? Object.values(servers).find((s) => s.env && ENV_KEYS.host in s.env);
+  const name = Object.keys(servers).find((n) => servers[n] === entry);
+  // Each setting bambu reads from its own entry is a string, as an environment variable is: a
+  // number or a null here would reach the printer config as something that is not text. Other
+  // servers' settings are theirs. Named by key, never by value.
+  for (const key of Object.values(ENV_KEYS)) {
+    const v: unknown = entry?.env?.[key];
+    if (v === undefined || typeof v === "string") continue;
+    const noun = v === null ? "null" : Array.isArray(v) ? "array" : typeof v;
+    const kind = noun === "array" || noun === "object" ? `an ${noun}` : noun;
+    const fix =
+      v === null
+        ? `give it a value in double quotes, or delete the ${key} line`
+        : typeof v === "object"
+          ? `replace the ${noun} with a single value in double quotes`
+          : `put the value in double quotes`;
+    throw new Error(`${mcpJsonPath(root)}: the server "${name}" sets ${key} to ${kind}, not a string. Fix: ${fix}.`);
+  }
   const out: Partial<PrinterConfig> = {};
   for (const [field, key] of Object.entries(ENV_KEYS) as [keyof typeof ENV_KEYS, string][]) {
     if (entry?.env?.[key]) (out as Record<string, string>)[field] = entry.env[key]!;
@@ -167,20 +184,26 @@ const LINE_SEPARATOR = /\r(?!\n)|[\u2028\u2029]/;
  *  with bambu's safe reader (`setup check-env`, checkEnvFile), and only then set the value again.
  *  One wording, mirrored by fix_hint in .claude/gates/check_env_encrypted.sh. */
 export function fixHint(file: string, line: number): string {
-  return `Fix: open ${file} in an editor and delete line ${line}. ` + checkThenSet(file);
+  return `Fix: open ${quotePath(file)} in an editor and delete line ${line}. ` + checkThenSet(file);
+}
+
+/** `file` in single quotes, a ' inside written as '\'', so it can be pasted into a shell whatever
+ *  it holds. The same as qpath in .claude/gates/check_env_encrypted.sh. */
+export function quotePath(file: string): string {
+  return `'${file.replace(/'/g, "'\\''")}'`;
 }
 
 /** The same, for a stray line-break character rather than a whole line. One wording, mirrored by
  *  fix_hint_char in .claude/gates/check_env_encrypted.sh. */
 export function fixHintChar(file: string, line: number): string {
-  return `Fix: open ${file} in an editor that shows invisible characters and remove the stray character from line ${line}. ` + checkThenSet(file);
+  return `Fix: open ${quotePath(file)} in an editor that shows invisible characters and remove the stray character from line ${line}. ` + checkThenSet(file);
 }
 
 function checkThenSet(file: string): string {
   return (
-    `Then check the rest of the file with \`tools/bambu/bin/bambu setup check-env ${file}\`, which decrypts ` +
+    `Then check the rest of the file with \`tools/bambu/bin/bambu setup check-env ${quotePath(file)}\`, which decrypts ` +
     `every value safely and refuses one holding $(. Only when it passes, set the value again, typed at a ` +
-    `hidden prompt rather than on the command line: \`read -rs v && dotenvx set KEY "$v" -f ${file}; unset v\`. ` +
+    `hidden prompt rather than on the command line: \`read -rs v && dotenvx set KEY "$v" -f ${quotePath(file)}; unset v\`. ` +
     `That keeps it out of your shell history; dotenvx set takes no value on stdin, so it is in dotenvx's ` +
     `arguments while it runs (docs/issues/dotenvx-command-substitution.md).`
   );

@@ -11,13 +11,54 @@
 # The wholesale form checks every tracked .env* file and runs the self-test.
 # wholesale: make validate-env
 [ -n "$ENV_ENCRYPTED_OK" ] && exit 0
-git diff --cached --name-only --diff-filter=ACM | grep -qE '(^|/)\.env($|\.)' || exit 0
+# -z: NUL-separated and unquoted, so a path with a non-ASCII character, a quote or a tab still
+# matches. R: a file renamed to .env* (git mv); T: a .env symlink turned into a file. Both are
+# new content here. A real line break inside a path becomes \001 first (as the gate reads it),
+# so the path stays one line: an env path holding one goes to the gate, which refuses it by
+# name, and any other path does not.
+# A private key under another name reaches the gate too: a path ending in .keys, or a staged
+# change touching a line in the shape dotenvx writes to .env.keys (the gate's KEY_RE; keep the
+# two the same).
+KEY_RE="DOTENV_PRIVATE_KEY[A-Z0-9_]*[ ]*=[ ]*[\"']?[0-9a-f]{64}"
+# git's own exit status is checked (no `git … | tr`: sh has no pipefail, so a git that failed
+# would read as "nothing staged"). A git failure refuses.
+staged=$(mktemp) || { echo "pre-commit: could not make a temp file to list the staged files (mktemp failed) — refusing" >&2; exit 1; }
+git diff --cached --name-only -z --diff-filter=ACMRT >"$staged" \
+  || { rm -f "$staged"; echo "pre-commit: could not list the staged files (git failed) — refusing" >&2; exit 1; }
+# A key line counts only when it is added: `git diff -G` also matches a removed line, and a commit
+# that only deletes one (gh-pages has no gate) was refused as "a private key is staged". The
+# added lines are marked `>` (no `+++ b/<path>` header starts with it), written to a file whose
+# git status is checked; grep then reads the file.
+added=$(mktemp) || { rm -f "$staged"; echo "pre-commit: could not make a temp file (mktemp failed) — refusing" >&2; exit 1; }
+git diff --cached -U0 --no-color --no-ext-diff --no-textconv --output-indicator-new='>' --diff-filter=ACMRT >"$added" \
+  || { rm -f "$staged" "$added"; echo "pre-commit: could not search the staged changes (git failed) — refusing" >&2; exit 1; }
+# Bytes (LC_ALL=C, -a): in a UTF-8 locale `.*` stops at a byte that is not valid UTF-8, so a key
+# line after one (or in a file holding one) was not seen.
+LC_ALL=C grep -a -qE "^>.*$KEY_RE" "$added"
+keyed=$?
+rm -f "$added"
+# No pipes: tr's status is checked on its own (in `tr | grep` a failed tr hands grep nothing,
+# which reads as "no env path" and skips the check), and grep reads a here-doc.
+# Bytes (LC_ALL=C): macOS's tr in a UTF-8 locale fails on a name that is not valid UTF-8.
+names=$(LC_ALL=C tr '\n\0' '\001\n' <"$staged") \
+  || { rm -f "$staged"; echo "pre-commit: could not read the list of staged files (tr failed) — refusing" >&2; exit 1; }
+rm -f "$staged"
+# Bytes (LC_ALL=C, -a): a staged name that is not valid UTF-8 must not make grep read the list
+# as binary (the gate's filt says more).
+LC_ALL=C grep -a -qE '(^|/)\.env($|\.)|\.env\.keys$' <<EOF
+$names
+EOF
+named=$?
+# grep: 0 a match, 1 none, anything else failed (refuses: the gate runs). Both must be "none".
+if [ "$named" -eq 1 ] && [ "$keyed" -eq 1 ]; then
+  exit 0
+fi
 # Same worktree caveat as 30-docs-gate: `gh-pages` carries `.githooks` and not
 # `.claude`. But an env file staged there is exactly the leak this exists for,
 # so unlike the docs gate this fails closed instead of skipping.
 GATE="$(git rev-parse --show-toplevel)/.claude/gates/check_env_encrypted.sh"
 if [ ! -f "$GATE" ]; then
-  echo "pre-commit: an .env* file is staged but this worktree has no $GATE — refusing" >&2
+  echo "pre-commit: an .env* file or a private key is staged but this worktree has no $GATE — refusing" >&2
   exit 1
 fi
 exec sh "$GATE" --staged

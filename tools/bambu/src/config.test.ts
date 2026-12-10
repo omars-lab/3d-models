@@ -140,14 +140,92 @@ describe("fromDotenv", () => {
     expect(() => fromDotenv(dir, {})).toThrow(/BAMBU_TOKEN .*backtick/);
   });
 
+  it("refuses a non-string setting in bambu's .mcp.json entry, with advice for its kind, never the value", () => {
+    const cases: [unknown, RegExp][] = [
+      [12345, /sets PRINTER_HOST to number, not a string\. Fix: put the value in double quotes/],
+      [null, /sets PRINTER_HOST to null, not a string\. Fix: give it a value in double quotes, or delete the PRINTER_HOST line/],
+      [["a", "b"], /sets PRINTER_HOST to an array, not a string\. Fix: replace the array with a single value/],
+      [{ a: 1 }, /sets PRINTER_HOST to an object, not a string\. Fix: replace the object with a single value/],
+    ];
+    for (const [v, want] of cases) {
+      const root = tempDir("bambu-mcpjson-");
+      try {
+        writeFileSync(join(root, ".mcp.json"), JSON.stringify({ mcpServers: { bambu: { env: { PRINTER_HOST: v } } } }));
+        expect(() => loadConfig({ root, env: {} })).toThrow(want);
+        expect(() => loadConfig({ root, env: {} })).not.toThrow(/12345/);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("leaves another server's settings alone, whatever their kind", () => {
+    const root = tempDir("bambu-mcpjson-");
+    try {
+      writeFileSync(
+        join(root, ".mcp.json"),
+        JSON.stringify({ mcpServers: { bambu: { env: { PRINTER_HOST: "10.0.0.5" } }, other: { env: { PORT: 8080, FLAGS: ["x"] } } } }),
+      );
+      expect(() => loadConfig({ root, env: {} })).not.toThrow(/not a string/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("words a stray line-break character as the commit check does, BLOCK and hint", () => {
+    // The whole message, not only the hint: the reader says "Not reading it." where the commit
+    // check refuses a commit, and the rest must be the same words.
+    const gate = fileURLToPath(new URL("../../../.claude/gates/check_env_encrypted.sh", import.meta.url));
+    const root = tempDir("bambu-stray-");
+    try {
+      const file = join(root, ".env");
+      writeFileSync(file, "A=\nB=x\u2028y\n");
+      let gateOut = "";
+      try {
+        execFileSync("sh", [gate, "--file", file], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+      } catch (e) {
+        gateOut = String((e as { stderr?: string }).stderr ?? "");
+      }
+      const block = gateOut.split("\n").find((l) => l.includes("BLOCK")) ?? "";
+      const gateText = block.replace(/^ *BLOCK [^ ]+ — /, "");
+      let readerText = "";
+      try {
+        loadConfig({ root, env: {} });
+      } catch (e) {
+        readerText = String((e as Error).message).replace(`${file} line 2 `, "").replace("Not reading it. ", "");
+      }
+      expect(gateText).not.toBe("");
+      expect(readerText).toBe(gateText);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("words each fix hint as the commit check does (fix_hint, fix_hint_char)", () => {
     const gate = fileURLToPath(new URL("../../../.claude/gates/check_env_encrypted.sh", import.meta.url));
-    // Only the three hint functions, defined from the gate's own text: the gate itself is not run.
-    const script = `eval "$(sed -n '/^fix_hint()/,/^}/p;/^fix_hint_char()/,/^}/p;/^check_then_set()/,/^}/p' "$1")"; ` +
-      `mode=--file; fix_hint "$2" "$3"; fix_hint_char "$2" "$3"`;
-    const out = execFileSync("sh", ["-c", script, "sh", gate, ".env.x", "7"], { encoding: "utf8" }).split("\n");
-    expect(out[0]).toBe(fixHint(".env.x", 7));
-    expect(out[1]).toBe(fixHintChar(".env.x", 7));
+    // Only the hint functions and qpath, defined from the gate's own text: the gate itself is not
+    // run. The path is a real temp folder whose name needs quoting (a space and a quote), so both
+    // must quote it, and the same way.
+    const dir = tempDir("bambu hint's ");
+    try {
+      const file = join(dir, ".env.x");
+      const script = `eval "$(sed -n '/^qpath()/,/^}/p;/^fix_hint()/,/^}/p;/^fix_hint_char()/,/^}/p;/^check_then_set()/,/^}/p' "$1")"; ` +
+        `mode=--file; fix_hint "$2" "$3"; fix_hint_char "$2" "$3"`;
+      for (const sh of ["sh", "dash"]) {
+        let out: string[];
+        try {
+          out = execFileSync(sh, ["-c", script, sh, gate, file, "7"], { encoding: "utf8" }).split("\n");
+        } catch (e) {
+          if (sh === "dash" && (e as NodeJS.ErrnoException).code === "ENOENT") continue;   // no dash here
+          throw e;
+        }
+        expect(out[0]).toBe(fixHint(file, 7));
+        expect(out[1]).toBe(fixHintChar(file, 7));
+        expect(out[0]).toContain(`open '${dir.replace(/'/g, "'\\''")}/.env.x' in an editor`);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("names where a malformed .mcp.json breaks, never the text around it (it may be a token)", () => {
@@ -327,12 +405,12 @@ describe("fromDotenv", () => {
       }
       // Delete the line, read the rest through the safe reader, and only then dotenvx set: another
       // encrypted line could still decrypt to $(, and dotenvx set would run it.
-      expect(msg).toMatch(/open \.env in an editor and delete line 1\. Then check the rest of the file with `tools\/bambu\/bin\/bambu setup check-env \.env`/);
+      expect(msg).toMatch(/open '\.env' in an editor and delete line 1\. Then check the rest of the file with `tools\/bambu\/bin\/bambu setup check-env '\.env'`/);
       expect(msg.indexOf("setup check-env")).toBeLessThan(msg.indexOf("dotenvx set"));
       expect(msg).toMatch(/Only when it passes, set the value again/);
       expect(msg).not.toMatch(/re-encrypt with dotenvx|dotenvx (run|get|encrypt)|doctor/);
       // The new value is typed at a hidden prompt, never on the command line (shell history).
-      expect(msg).toContain('read -rs v && dotenvx set KEY "$v" -f .env; unset v');
+      expect(msg).toContain('read -rs v && dotenvx set KEY "$v" -f \'.env\'; unset v');
       expect(msg).not.toMatch(/dotenvx set KEY <value>/);
     }
   });
