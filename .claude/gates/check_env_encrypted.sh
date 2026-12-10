@@ -88,7 +88,11 @@ fix_hint() {
     # does not clear it.
     printf '%s\n' "Fix: open $(qpath "$1") (a path from the repo's top folder) in an editor and delete the line that is line $2 in the copy git holds (staged or committed; the file on disk may differ), then stage it again (${CDTOP:-}git add $(qpath "$1")). $(check_then_set "$1")"
   else
-    printf '%s\n' "Fix: open $(qpath "$1") in an editor and delete line $2. $(check_then_set "$1")"
+    # TOPPATHS: set while tracked mode scans the copies on disk, whose paths are from the top
+    # folder. (Not ${TOPPATHS:+…}: an apostrophe inside it is a quote to some shells.)
+    tp=""
+    [ -z "${TOPPATHS:-}" ] || tp=" (a path from the repo's top folder)"
+    printf '%s\n' "Fix: open $(qpath "$1")$tp in an editor and delete line $2. $(check_then_set "$1")"
   fi
 }
 
@@ -102,7 +106,9 @@ fix_hint_char() {
   elif [ "$mode" = tracked ]; then
     printf '%s\n' "Fix: open $(qpath "$1") (a path from the repo's top folder) in an editor that shows invisible characters and remove the stray character from the line that is line $2 in the copy git holds (staged or committed; the file on disk may differ), then stage it again (${CDTOP:-}git add $(qpath "$1")). $(check_then_set "$1")"
   else
-    printf '%s\n' "Fix: open $(qpath "$1") in an editor that shows invisible characters and remove the stray character from line $2. $(check_then_set "$1")"
+    tp=""
+    [ -z "${TOPPATHS:-}" ] || tp=" (a path from the repo's top folder)"
+    printf '%s\n' "Fix: open $(qpath "$1")$tp in an editor that shows invisible characters and remove the stray character from line $2. $(check_then_set "$1")"
   fi
 }
 
@@ -127,7 +133,7 @@ PS=$(printf '\342\200\251')
 # break or another control character is refused before it gets here.)
 # sed reads a here-doc, no pipe; when it fails the path is not shown rather than shown wrongly.
 qpath() {
-  qp=$(sed "s/'/'\\\\''/g" <<EOF
+  qp=$(LC_ALL=C sed "s/'/'\\\\''/g" <<EOF
 $1
 EOF
 ) || { printf '%s' "(a path not shown: sed failed)"; return 1; }
@@ -143,9 +149,13 @@ GIT_LITERAL_PATHSPECS=1; export GIT_LITERAL_PATHSPECS
 # and then (SIGSEGV, about 1 run in 100 here), and an empty file list read as "nothing to check"
 # let a plaintext line through. Callers write `x=$(filt …) || <refuse>`, so a crash of the
 # $(…) itself refuses too.
+# Bytes, never characters (LC_ALL=C, -a), here and in fmatch: a path list can hold a name that is
+# not valid UTF-8 (a Latin-1 é), and GNU grep in a UTF-8 locale then reads the list as binary
+# and prints "binary file matches" in place of the lines, so a staged plaintext .env beside such
+# a name was never scanned. Every pattern given here is ASCII.
 filt() {
   ft=$1; shift
-  fo=$(grep "$@" <<EOF
+  fo=$(LC_ALL=C grep -a "$@" <<EOF
 $ft
 EOF
 )
@@ -159,7 +169,7 @@ EOF
 # which refuses: a helper that dies can only turn a pass into a BLOCK, never the reverse.
 fmatch() {
   fm=$1; shift
-  grep -q "$@" <<EOF
+  LC_ALL=C grep -a -q "$@" <<EOF
 $fm
 EOF
 }
@@ -170,6 +180,9 @@ EOF
 # over an old one at the same path is not out yet. Never --all, which also reads refs/stash: a
 # key that was only ever stashed was never committed. An empty file holds no key, so its blob
 # never counts.
+# SHA-1 only: this id, and the 40-character ids `substr($0, 42)` skips in key_committed, are
+# what a SHA-1 repository writes. A SHA-256 repository (git init --object-format=sha256) has
+# 64-character ids and another empty-blob id, and both would need changing.
 EMPTY_BLOB=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 # Returns 0 committed, 1 not committed, 2 can't tell (git failed, or a shallow clone whose
 # missing history could hold it): the caller then says to rotate, to be safe.
@@ -197,17 +210,18 @@ key_committed() {
   # every committed copy of the same path; one found means committed (rotate). A copy holding
   # none of them (a new key staged over an old one) stays "not committed".
   kd=$(mktemp -d) || { rm -f "$kobjs"; return 2; }
-  KC_PATH=$1 awk 'length($0) > 41 && substr($0, 42) == ENVIRON["KC_PATH"] { print $1 }' "$kobjs" >"$kd/ids" \
+  KC_PATH=$1 LC_ALL=C awk 'length($0) > 41 && substr($0, 42) == ENVIRON["KC_PATH"] { print $1 }' "$kobjs" >"$kd/ids" \
     || { rm -rf "$kd" "$kobjs"; return 2; }
   rm -f "$kobjs"
   git show ":$1" >"$kd/staged" 2>/dev/null || { rm -rf "$kd"; return 2; }
-  grep -E "$KEY_RE" "$kd/staged" >"$kd/keys"
+  # Bytes (LC_ALL=C, -a): a key file holding a stray non-UTF-8 byte must still print its lines.
+  LC_ALL=C grep -a -E "$KEY_RE" "$kd/staged" >"$kd/keys"
   kr=$?
   if [ "$kr" -ne 0 ]; then rm -rf "$kd"; [ "$kr" -eq 1 ] && return 1; return 2; fi
   kr=1
   while IFS= read -r kid; do
     git cat-file blob "$kid" >"$kd/old" 2>/dev/null || { kr=2; break; }
-    grep -qFxf "$kd/keys" "$kd/old"
+    LC_ALL=C grep -a -qFxf "$kd/keys" "$kd/old"
     case $? in 0) kr=0; break ;; 1) ;; *) kr=2; break ;; esac
   done <"$kd/ids"
   rm -rf "$kd"
@@ -228,7 +242,7 @@ scan() {
     rm -f "$work" "$list"; return 1; }
   # Each path once: a .env* file holding a key line is in both lists.
   # awk reads a here-doc, no pipe, so its status is the one checked.
-  awk 'NF && !seen[$0]++' >"$list" <<EOF || {
+  LC_ALL=C awk 'NF && !seen[$0]++' >"$list" <<EOF || {
 $envs
 $keyfiles
 EOF
@@ -251,6 +265,16 @@ $f
     case "$iskey" in
       *.keys|*.keys.*)
         violations=$((violations + 1))
+        # What to do with the file: a key file comes out of git whole; any other file holding a
+        # key line (a .env, notes.txt, tracked or not) keeps its other lines, so only the key
+        # line goes. Unstaging or ignoring the whole file would be wrong for it.
+        if [ "$iskey" = "$f" ]; then
+          kact="${CDTOP:-}git rm --cached $qf and add it to .gitignore"
+          kwhat="this is the dotenvx PRIVATE KEY"
+        else
+          kact="delete the key line from $qf (a key belongs only in .env.keys, which stays out of git) and stage it again (${CDTOP:-}git add $qf)"
+          kwhat="it holds a dotenvx PRIVATE KEY line"
+        fi
         case "$mode" in
           # Already committed (HEAD has this path, or its bytes are in history under another
           # path: a renamed or copied key): every value it opens is out, so rotate. A key that
@@ -259,18 +283,21 @@ $f
             key_committed "$f"
             kc=$?
             if [ "$kc" -eq 0 ]; then
-              keyfix="It is already committed, so every value it opens is exposed: rotate it (a new keypair, every value set again), then ${CDTOP:-}git rm --cached $qf and add it to .gitignore."
+              keyfix="It is already committed, so every value it opens is exposed: rotate it (a new keypair, every value set again), then $kact."
             elif [ "$kc" -ne 1 ]; then
               # Never "unstage it" when history could not be read: it may be out already.
-              keyfix="This check can't tell whether this key was committed (git could not read the history, or this is a shallow clone): rotate it to be safe (a new keypair, every value set again), then ${CDTOP:-}git rm --cached $qf and add it to .gitignore."
+              keyfix="This check can't tell whether this key was committed (git could not read the history, or this is a shallow clone): rotate it to be safe (a new keypair, every value set again), then $kact."
+            elif [ "$iskey" != "$f" ]; then
+              keyfix="It is staged but not committed yet, so it is not out: $kact."
             elif [ "$mode" = tracked ]; then
               keyfix="It is staged but not committed yet: unstage it (${CDTOP:-}git rm --cached $qf) and add it to .gitignore."
             else
               keyfix="Fix: unstage it (${CDTOP:-}git rm --cached $qf) and add it to .gitignore."
             fi ;;
-          *) keyfix="Keep it out of git: add it to .gitignore." ;;
+          *) if [ "$iskey" = "$f" ]; then keyfix="Keep it out of git: add it to .gitignore."
+             else keyfix="Fix: delete the key line from $qf (a key belongs only in .env.keys, which stays out of git)."; fi ;;
         esac
-        printf '%s\n' "  BLOCK $qf — this is the dotenvx PRIVATE KEY. It must never be committed. $keyfix" >&2
+        printf '%s\n' "  BLOCK $qf — $kwhat. It must never be committed. $keyfix" >&2
         continue
         ;;
     esac
@@ -615,7 +642,7 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
         && eval "$2" && cd "${HC_SUBDIR:-.}" \
         && if [ -n "${HC_TRACKED:-}" ]; then ! sh "$d/.claude/gates/check_env_encrypted.sh" >/dev/null 2>"$d.out"
                         else ! sh "$hook_src" >/dev/null 2>"$d.out"; fi ) \
-      && grep -qF -- "${3:-is PLAINTEXT}" "$d.out" && { [ -z "${4:-}" ] || ! grep -qF -- "$4" "$d.out"; }
+      && LC_ALL=C grep -aqF -- "${3:-is PLAINTEXT}" "$d.out" && { [ -z "${4:-}" ] || ! LC_ALL=C grep -aqF -- "$4" "$d.out"; }
     if [ $? -eq 0 ]; then
       echo "  ok    the commit hook refuses $label"
     else
@@ -851,7 +878,24 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
     "printf 'K=a\n' > some.keys && git add some.keys" "this is the dotenvx PRIVATE KEY"
   hook_case "a private key line in a file with another name" \
     "printf 'DOTENV_PRIVATE_KEY=\"%s\"\n' \"\$(printf '%064d' 0)\" > notes.txt && git add notes.txt" \
-    "BLOCK 'notes.txt' — this is the dotenvx PRIVATE KEY"
+    "BLOCK 'notes.txt' — it holds a dotenvx PRIVATE KEY line. It must never be committed. It is staged but not committed yet, so it is not out: delete the key line from 'notes.txt'" \
+    'git rm --cached'
+  # A key line added to a file already committed: only the line goes, the file stays tracked.
+  hook_case "a private key line added to a committed notes.txt, saying to delete the line" \
+    "printf 'notes\n' > notes.txt && git add notes.txt && git commit -q -m n && printf 'DOTENV_PRIVATE_KEY=\"%s\"\n' \"\$(printf '%064d' 0)\" >> notes.txt && git add notes.txt" \
+    "delete the key line from 'notes.txt' (a key belongs only in .env.keys, which stays out of git) and stage it again" \
+    'git rm --cached'
+  # A path list holding a name that is not valid UTF-8 (a Latin-1 é): GNU grep in a UTF-8
+  # locale read it as binary and left the plaintext .env out of the scan. Beside such a name,
+  # and under such a folder. Staged straight into the index (macOS's APFS refuses such a name on
+  # disk; git does not), which is the list the hook reads. Before the fix grep in a UTF-8 locale
+  # (GNU's and macOS's alike) did not match a line holding the bad byte, so the .env under the
+  # folder was left out of the scan; on macOS tr failed on the name first, so such a commit was
+  # refused for the wrong reason ("tr failed"), never scanned.
+  hook_case "a plaintext .env staged beside a Latin-1 file name" \
+    "printf '%s\n' '$plain' > .env && git add .env && printf 'x\n' > b && git update-index --add --cacheinfo \"100644,\$(git hash-object -w b),\$(printf 'caf\351.txt')\" && rm b"
+  hook_case "a plaintext .env staged under a Latin-1 folder name" \
+    "printf '%s\n' '$plain' > p && git update-index --add --cacheinfo \"100644,\$(git hash-object -w p),\$(printf 'caf\351')/.env\" && rm p"
   # git's modes work from any folder: the paths git prints are read from the top folder.
   HC_SUBDIR=sub
   hook_case "a symlinked .env, run from a subfolder" \
@@ -873,7 +917,12 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
     "mkdir -p n && printf '%s\n' '$plain' > n/.env" "BLOCK 'n/.env':1 — \`TOKEN\` is PLAINTEXT"
   hook_case "a private key line in a tracked file with another name (tracked mode)" \
     "printf 'DOTENV_PRIVATE_KEY=\"%s\"\n' \"\$(printf '%064d' 0)\" > notes.txt && git add notes.txt && git commit -q -m n" \
-    "BLOCK 'notes.txt' — this is the dotenvx PRIVATE KEY"
+    "BLOCK 'notes.txt' — it holds a dotenvx PRIVATE KEY line. It must never be committed. It is already committed, so every value it opens is exposed: rotate it (a new keypair, every value set again), then delete the key line from 'notes.txt'" \
+    'git rm --cached'
+  # The copies on disk are named from the top folder, and the fix says so.
+  hook_case "an unstaged plaintext edit, its fix naming a path from the top folder (tracked mode)" \
+    "printf 'TOKEN=encrypted:QUJD\n' > .env && git add .env && git commit -q -m e && printf '%s\n' '$plain' > .env" \
+    "Fix: open '.env' (a path from the repo's top folder) in an editor and delete line 1."
   HC_SUBDIR=sub
   hook_case "a committed plaintext .env in the top folder, run from a subfolder (tracked mode)" \
     "printf '%s\n' '$plain' > .env && mkdir -p sub && printf 'x\n' > sub/f && git add .env sub && git commit -q -m e"
@@ -990,7 +1039,10 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
 # inside a path becomes SOH (\001) first, so that path stays one line and can be told apart; a
 # backslash and an n in a name (foo\new.txt) are two plain characters and stay as they are.
 SOH=$(printf '\001')
-one_a_line() { tr '\n\0' '\001\n'; }
+# Bytes (LC_ALL=C): macOS's tr in a UTF-8 locale fails on a name that is not valid UTF-8 (a
+# Latin-1 é), which refused every commit staging one. The same holds for each tool below that
+# reads a path (qpath's sed, the awks over path lists).
+one_a_line() { LC_ALL=C tr '\n\0' '\001\n'; }
 
 # gitz <highest ok status> <git args…> — git's -z list as one path a line (one_a_line). git
 # writes to a file first and its own exit status is checked: in `git … | tr` the status is tr's,
@@ -1009,6 +1061,7 @@ gitz() {
 }
 
 all=""
+TOPPATHS=""   # never taken from the caller's environment (see fix_hint)
 keyfiles=""
 disk=""
 # git's modes work from the top folder: git ls-files lists only what is under the current folder,
@@ -1124,7 +1177,9 @@ if [ -n "$disk" ]; then
   # The files on disk with changes not staged yet, and untracked ones. For a tracked file git's
   # copy was scanned above, so a second refusal for the same path is the disk copy: say so.
   dout=$(mktemp) || { echo "  BLOCK — could not make a temp file (mktemp failed). Fix: run the check again." >&2; exit 1; }
+  TOPPATHS=1
   scan --file "$disk" 2>"$dout" || ok=0
+  TOPPATHS=""
   if [ -s "$dout" ]; then
     echo "  The copies on disk (changes not staged yet, or not tracked; for a tracked file git's copy is above):" >&2
     cat "$dout" >&2

@@ -37,10 +37,13 @@ keyed=$?
 rm -f "$added"
 # No pipes: tr's status is checked on its own (in `tr | grep` a failed tr hands grep nothing,
 # which reads as "no env path" and skips the check), and grep reads a here-doc.
-names=$(tr '\n\0' '\001\n' <"$staged") \
+# Bytes (LC_ALL=C): macOS's tr in a UTF-8 locale fails on a name that is not valid UTF-8.
+names=$(LC_ALL=C tr '\n\0' '\001\n' <"$staged") \
   || { rm -f "$staged"; echo "pre-commit: could not read the list of staged files (tr failed) — refusing" >&2; exit 1; }
 rm -f "$staged"
-grep -qE '(^|/)\.env($|\.)|\.keys$' <<EOF
+# Bytes (LC_ALL=C, -a): a staged name that is not valid UTF-8 must not make grep read the list
+# as binary (the gate's filt says more).
+LC_ALL=C grep -a -qE '(^|/)\.env($|\.)|\.keys$' <<EOF
 $names
 EOF
 named=$?

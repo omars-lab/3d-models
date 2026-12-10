@@ -93,7 +93,13 @@ The round-by-round history is in the commits and PRs (#1070, #1072). What holds 
   out); when git can't read that history, or the clone is shallow, it says it can't
   tell and to rotate to be safe, never "unstage it"; a new key staged over an old one, one only
   ever stashed, or an empty file gets "unstage it". The commit hook sends a change to the check
-  only when it adds a key-shaped line, not when it only removes one. `make validate-env` also reads env files on
+  only when it adds a key-shaped line, not when it only removes one. A key line in a file that
+  is not a key file (a `.env`, notes) is fixed by deleting that line, not by unstaging the file
+  (and rotating first when it was committed). Path lists are read as bytes (`LC_ALL=C`, and
+  `grep -a`): in a UTF-8 locale grep did not match a line holding a byte that is not valid
+  UTF-8 (a Latin-1 é in a name), so a plaintext `.env` under such a folder was left out of the
+  scan (checked with GNU grep 3.11 and macOS's grep), and macOS's `tr` failed on the name, so
+  any commit staging one was refused for the wrong reason. `make validate-env` also reads env files on
   disk that are changed and not staged, or new and not ignored, under a line saying they are
   the copies on disk (a tracked file's git copy is checked first). `--file` on a missing path
   refuses, and on a file that is not an env file, or on `.env.example` (a template it does not
