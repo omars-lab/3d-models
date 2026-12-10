@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { repoRoot } from "./paths.js";
-import { DEFAULT_FLUSH_MM3, loadProjectTemplate, widenProjectSettings, type ProjectConfig } from "./project-settings.js";
+import { DEFAULT_FLUSH_MM3, applyRecipePresets, loadProjectTemplate, widenProjectSettings, type ProjectConfig } from "./project-settings.js";
 
 const root = repoRoot() ?? process.cwd();
 const template = loadProjectTemplate(root);
@@ -32,6 +32,24 @@ describe("widenProjectSettings", () => {
     expect(ours.flush_volumes_matrix).toHaveLength(2 * 16);
     expect((ours.flush_volumes_matrix as string[]).slice(0, 4)).toEqual(["0", String(DEFAULT_FLUSH_MM3), String(DEFAULT_FLUSH_MM3), String(DEFAULT_FLUSH_MM3)]);
     expect(ours.inherits_group).toHaveLength(6);
+  });
+
+  it("lays a process built on the template's on top, and names it (brick-figures' supports-bed-only)", () => {
+    const naqsh = { type: "process", name: "Naqsh supports bed only 0.20mm @BBL X2D", inherits: "0.20mm Standard @BBL X2D", enable_support: "1", support_on_build_plate_only: "1", support_type: "normal(auto)" };
+    const out = applyRecipePresets(template, [
+      { type: "machine", chain: ["Bambu Lab X2D 0.4 nozzle"], levels: [{}] },
+      { type: "process", chain: [naqsh.name, "0.20mm Standard @BBL X2D", "fdm_process_common"], levels: [naqsh, {}, {}] },
+      { type: "filament", chain: ["Bambu PLA Basic @BBL X2D 0.4 nozzle"], levels: [{}] },
+    ]);
+    expect(out.print_settings_id).toBe(naqsh.name);
+    expect(out.enable_support).toBe("1");
+    expect(out.support_on_build_plate_only).toBe("1");
+    expect(out.layer_height).toBe(template.layer_height);
+  });
+
+  it("refuses a recipe preset the template is not, rather than shipping the wrong settings", () => {
+    expect(() => applyRecipePresets(template, [{ type: "filament", chain: ["Bambu PETG HF @BBL X2D 0.4 nozzle", "fdm_filament_pet"], levels: [{}, {}] }])).toThrow(/not built on the template's/);
+    expect(() => applyRecipePresets(template, [{ type: "machine", chain: ["Bambu Lab X2D 0.2 nozzle", "fdm_machine_common"], levels: [{}, {}] }])).toThrow(/not built on/);
   });
 
   it("refuses a template that is not a one-filament project for a named printer", () => {

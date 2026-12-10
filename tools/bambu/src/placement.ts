@@ -24,6 +24,7 @@ export interface Box {
 export interface PieceBox extends Box {
   name: string;
   slots: number[];
+  plate?: number; // which bed (from 1) the piece is on; 1 when the file has one
 }
 
 /** A printer's bed, from its Studio profile. Areas are axis-aligned rectangles [x0, y0, x1, y1]. */
@@ -135,6 +136,7 @@ export function pieceBoxes(models: Map<string, string>, settingsXml: string): Pi
     return p;
   };
   const settings = parseObjectSettings(settingsXml);
+  const plates = parseObjectPlates(settingsXml);
   const build = root.match(/<build\b[\s\S]*?<\/build>/)?.[0] ?? "";
   const out: PieceBox[] = [];
   for (const item of build.matchAll(/<item\b([^>]*)\/?>/g)) {
@@ -158,9 +160,34 @@ export function pieceBoxes(models: Map<string, string>, settingsXml: string): Pi
     walk("/3D/3dmodel.model", objectId, parseMat(item[1]!.match(/\btransform="([^"]*)"/)?.[1]), 0);
     if (!Number.isFinite(box.min[0])) throw new Error(`build item ${objectId} has no vertices`);
     const s = settings.get(objectId);
-    out.push({ ...box, name: s?.name ?? `object ${objectId}`, slots: s?.slots ?? [] });
+    out.push({ ...box, name: s?.name ?? `object ${objectId}`, slots: s?.slots ?? [], plate: plates.get(objectId) ?? 1 });
   }
   return out;
+}
+
+/** Which bed (Studio's "plate", from 1) each object is on, from the `<plate>` blocks of the model
+ *  settings. An object no block names is on bed 1, as in a file that has one bed. */
+export function parseObjectPlates(xml: string): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const block of xml.match(/<plate>[\s\S]*?<\/plate>/g) ?? []) {
+    const plate = Number(block.match(/<metadata\s+key="plater_id"\s+value="(\d+)"/)?.[1] ?? 1);
+    for (const m of block.matchAll(/<metadata\s+key="object_id"\s+value="([^"]*)"/g)) out.set(m[1]!, plate);
+  }
+  return out;
+}
+
+/**
+ * Where Studio draws bed `plate` (from 1) of `count`, relative to bed 1: beds sit in a grid
+ * ceil(√count) wide, one bed plus a fifth apart, later rows further back in -y (Studio's PartPlate,
+ * LOGICAL_PART_PLATE_GAP = 1/5). Checked on the two-bed order fixture (fixture-03-11100), whose second
+ * bed's pieces sit at x 499.
+ */
+export function plateOffset(plate: number, count: number, bed: PrinterBed): [number, number] {
+  const cols = Math.ceil(Math.sqrt(Math.max(1, count)));
+  const i = plate - 1;
+  const w = bed.area[2] - bed.area[0];
+  const d = bed.area[3] - bed.area[1];
+  return [(i % cols) * w * 1.2, -Math.floor(i / cols) * d * 1.2];
 }
 
 /** "0x0,256x0,256x256,0x256" or ["0x0","256x0",…] → the rectangle around those points. */
@@ -240,11 +267,19 @@ export function towerSpot(pieces: Box[], bed: PrinterBed, width: number, depth =
   return null;
 }
 
-/** Is the tower inside the common reach and clear of every piece? One line, or none when it is. */
+/**
+ * Is the tower inside the common reach and clear of every piece on bed 1? One line, or none. The
+ * file states the tower's corner and width, not its depth (Studio works that out at slice time), so
+ * a tower is judged as deep as the planning depth or to the back edge, whichever is less: a spot
+ * Studio chose itself (phones-01's tower at y 209.9) passes, and the corner and width still must be
+ * where both nozzles reach.
+ */
 export function towerProblem(tower: Tower, pieces: PieceBox[], bed: PrinterBed): string | null {
-  const t: [number, number, number, number] = [tower.x, tower.y, tower.x + tower.width, tower.y + tower.depth];
   const r = commonReach(bed);
-  if (t[0] < r[0] || t[1] < r[1] || t[2] > r[2] || t[3] > r[3]) {
+  const depth = Math.max(0, Math.min(tower.depth, r[3] - tower.y));
+  const t: [number, number, number, number] = [tower.x, tower.y, tower.x + tower.width, tower.y + depth];
+  pieces = pieces.filter((p) => (p.plate ?? 1) === 1);
+  if (t[0] < r[0] || t[1] < r[1] || t[2] > r[2] || tower.y >= r[3]) {
     return `placement: the prime tower (x ${f1(t[0])} to ${f1(t[2])}, y ${f1(t[1])} to ${f1(t[3])}) is outside the area both nozzles reach (x ${r[0]} to ${r[2]}, y ${r[1]} to ${r[3]})`;
   }
   const hit = pieces.find((p) => overlaps([p.min[0], p.min[1], p.max[0], p.max[1]], t));
@@ -270,6 +305,14 @@ export function checkPlacement(printer: string, bed: PrinterBed | null, pieces: 
     return [{ ok: false, line: "placement: the plate file names no printer, so Studio opens it on a stand-in bed (about 200 mm) and shows pieces off the plate. Write the printer's profile into the file" }];
   }
   if (!bed) return [{ ok: false, line: `placement: no Studio profile for the printer "${printer}" the file names, so its bed is unknown` }];
+  if (pieces.length === 0) return [{ ok: false, line: "placement: the plate file has no pieces on it" }];
+  // A piece on bed 2 or later is judged on its own bed: shift it back by where Studio draws that bed.
+  const beds = Math.max(...pieces.map((p) => p.plate ?? 1));
+  pieces = pieces.map((p) => {
+    const [dx, dy] = plateOffset(p.plate ?? 1, beds, bed);
+    if (dx === 0 && dy === 0) return p;
+    return { ...p, name: `${p.name} (bed ${p.plate})`, min: [p.min[0] - dx, p.min[1] - dy, p.min[2]], max: [p.max[0] - dx, p.max[1] - dy, p.max[2]] };
+  });
   const out: PlacementFinding[] = [];
   const [ax0, ay0, ax1, ay1] = bed.area;
   const slots = new Set(pieces.flatMap((p) => p.slots));

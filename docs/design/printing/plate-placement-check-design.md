@@ -188,6 +188,17 @@ Each rule gives one line naming the piece and the distance:
 | nozzle reach | a plate with 2+ filaments has a piece outside the area every nozzle reaches | `✗ SHIRT (x 12.0 to 60.0) is outside the area both nozzles reach (x 20.5 to 256)` |
 | on the floor | lowest point is not at z = 0 (±0.01) | `✗ CAP: floats 1.2 mm above the bed` |
 | prime tower | on a 2+ filament plate, the tower[^tower] is outside the area every nozzle reaches, or overlaps a piece | `✗ the prime tower (x 15.0 to 50.0, y 220.0 to 270.0) is outside the area both nozzles reach` |
+| has pieces | the file has no build items | `✗ the plate file has no pieces on it` |
+
+The file states the tower's corner and width, but not its depth: Studio works that out when it
+slices. So the check judges the tower as 50 mm deep or to the back edge, whichever is less. A spot
+Studio picked itself passes (phones-01's tower starts at y 209.9).
+
+A file with more than one bed (an order that fills two) holds every piece in one space, with bed 2
+drawn one bed and a fifth to the right. Studio's layout puts the beds in a grid √n wide, so a bed
+in a later row sits further back. The check reads which bed each piece is on from the model
+settings, then judges it against its own bed. This was proved on the two-bed order fixture, whose
+second bed's pieces sit at x 499.
 
 Pieces that touch or overlap are not judged here; Studio's arrange and our layout already keep the
 gap, and an overlap shows plainly in Studio.
@@ -241,6 +252,17 @@ the strip only the left nozzle reaches. So `slice coaster` now places the tower 
 the "prime tower" rule above. Purge volumes between colors default to 900 mm³, the highest Studio
 wrote on phones-01: safe against color bleed, at some purge time; Studio's "Purging volumes" button
 recomputes them from the colors.
+
+The template holds one process and one filament: "0.20mm Standard" and PLA Basic. A recipe may
+ask for something else. brick-figures asks for "Naqsh supports bed only", which is built on
+0.20mm Standard and turns supports on. `applyRecipePresets` checks each preset the recipe names.
+A preset built on the template's own has its extra settings laid on top, and its name goes into the
+file. Any other preset, such as another filament or nozzle, stops the build with a message to add
+a template for it. So a plate never ships with settings its recipe did not ask for.
+
+The sweep after these rules: 77 files, every plate in `build/plates/` and every order fixture. 75
+pass. sheets-02 and sheets-03 fail because they are older coaster plates that name no printer; a
+rebuild with `slice coaster` fixes them.
 
 ## 9. Alternatives and the decision
 

@@ -56,7 +56,29 @@ import { stlToIndexedMesh, stlBounds, footprint, type Bounds, type IndexedMesh }
 import { prepareSlicePresets } from "./slice.js";
 import { scaffoldRecord, type ScaffoldObject } from "../records.js";
 import { platesDir, repoRoot } from "../paths.js";
-import { loadProjectTemplate, widenProjectSettings } from "../project-settings.js";
+import { applyRecipePresets, loadProjectTemplate, widenProjectSettings, type RecipePreset } from "../project-settings.js";
+import { flattenPreset, studioPresetLookup } from "../preset-chain.js";
+import { resolvePresetList } from "./slice.js";
+
+/** The recipe's presets with their chains and each level's own keys, for `applyRecipePresets`. */
+function recipePresets(settings: string, filament: string, studioBin: string): RecipePreset[] {
+  const root = profilesRootFor(studioBin);
+  if (!root) throw new Error("Bambu Studio's profiles were not found");
+  const lookup = studioPresetLookup(root);
+  const out: RecipePreset[] = [];
+  for (const [value, kind] of [[settings, "settings"], [filament, "filament"]] as const) {
+    for (const path of resolvePresetList(value, kind, studioBin).split(";").filter(Boolean)) {
+      const flat = flattenPreset(path, lookup);
+      const levels = flat.chain.map((name, i) => {
+        const file = i === 0 ? path : lookup(name, flat.type);
+        if (!file) throw new Error(`preset "${name}" in ${flat.chain[0]}'s chain was not found`);
+        return JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+      });
+      out.push({ type: flat.type, chain: flat.chain, levels });
+    }
+  }
+  return out;
+}
 import { reportPlacement } from "./plate-checks.js";
 import { loadPrinterBed, pieceBoxes, profilesRootFor, towerSpot } from "../placement.js";
 import { previewPathFor } from "../threemf.js";
@@ -491,11 +513,17 @@ async function runCoaster(manifestPath: string, opts: CoasterOpts): Promise<void
     // The printer's whole profile, as Studio writes it, widened to this plate's slots: with only the
     // filament keys, Studio opened the plate on a 200 mm stand-in bed (plate-placement-check-design.md).
     const slotCfg = JSON.parse(members["Metadata/project_settings.config"] ?? "{}") as Record<string, string[]>;
-    const project = widenProjectSettings(loadProjectTemplate(repoRoot() ?? process.cwd()), {
-      filament_colour: slotCfg.filament_colour ?? [],
-      filament_type: slotCfg.filament_type ?? [],
-      filament_ids: slotCfg.filament_ids,
-    });
+    const studioForProfile = locateStudio();
+    if (!studioForProfile) throw new Error("cannot write the printer profile: no Bambu Studio found for its presets");
+    const project = applyRecipePresets(
+      widenProjectSettings(loadProjectTemplate(repoRoot() ?? process.cwd()), {
+        filament_colour: slotCfg.filament_colour ?? [],
+        filament_type: slotCfg.filament_type ?? [],
+        filament_ids: slotCfg.filament_ids,
+      }),
+      recipePresets(settingsName, filamentName, studioForProfile),
+    );
+    console.log(`printer profile: ${project.printer_settings_id}, ${project.print_settings_id}, ${(project.filament_settings_id as string[])[0]} × ${(project.filament_colour as string[]).length}`);
     // A two-color plate's prime tower: where both nozzles reach and clear of the pieces, not the
     // template's corner (which only the left nozzle reaches).
     if ((project.filament_colour as string[]).length > 1) {

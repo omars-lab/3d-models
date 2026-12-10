@@ -107,6 +107,58 @@ export function widenProjectSettings(template: ProjectConfig, slots: SlotValues)
   return out;
 }
 
+/** One preset of the recipe's profile, as `flattenPreset` resolves it: its type, its chain of names
+ *  (leaf first), and the raw keys of each chain level, leaf first. */
+export interface RecipePreset {
+  type: string; // "machine" | "process" | "filament"
+  chain: string[];
+  levels: ProjectConfig[];
+}
+
+/** Keys that name or describe a preset, never a setting to copy into a project. */
+const PRESET_META = new Set(["name", "inherits", "include", "from", "setting_id", "filament_id", "instantiation", "type", "description", "version", "is_custom_defined", "compatible_printers", "compatible_printers_condition", "compatible_prints", "compatible_prints_condition", "renamed_from"]);
+
+/**
+ * The project as the recipe's profile asks. PURE. The template already holds one printer, one
+ * process and one filament; a recipe preset must be that one, or built on it (its chain reaches the
+ * template's name), and only the keys its own levels set above the template's are laid on. Anything
+ * else throws, naming what differs, so a plate never ships with a process or filament the recipe did
+ * not ask for. (brick-figures-1, 2026-12-10: its process "Naqsh supports bed only" sits on the
+ * template's "0.20mm Standard @BBL X2D" and turns supports on.)
+ */
+export function applyRecipePresets(project: ProjectConfig, presets: RecipePreset[]): ProjectConfig {
+  const out: ProjectConfig = { ...project };
+  const base: Record<string, string> = {
+    machine: String(project.printer_settings_id ?? ""),
+    process: String(project.print_settings_id ?? ""),
+    filament: String((project.filament_settings_id as string[] | undefined)?.[0] ?? ""),
+  };
+  for (const p of presets) {
+    const want = base[p.type];
+    if (want === undefined) throw new Error(`a recipe preset of unknown type "${p.type}" (${p.chain[0]})`);
+    const at = p.chain.indexOf(want);
+    if (at < 0) {
+      throw new Error(
+        `the recipe's ${p.type} "${p.chain[0]}" is not built on the template's "${want}" (${PROJECT_TEMPLATE}); add a template for it`,
+      );
+    }
+    if (at === 0) continue;
+    if (p.type !== "process") {
+      throw new Error(`the recipe's ${p.type} "${p.chain[0]}" changes "${want}"; only a process may be laid on the template so far`);
+    }
+    // Lay the levels above the template's on, root-most first, so the leaf wins.
+    for (const level of p.levels.slice(0, at).reverse()) {
+      for (const [k, v] of Object.entries(level)) {
+        if (PRESET_META.has(k)) continue;
+        if (!(k in project)) throw new Error(`the recipe's process sets "${k}", which the template does not hold`);
+        out[k] = Array.isArray(project[k]) && !Array.isArray(v) ? (project[k] as unknown[]).map(() => v) : v;
+      }
+    }
+    out.print_settings_id = p.chain[0];
+  }
+  return out;
+}
+
 /** Read the committed template from the repo root. */
 export function loadProjectTemplate(root: string): ProjectConfig {
   const path = join(root, PROJECT_TEMPLATE);

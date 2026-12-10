@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bedFromProfile, checkPlacement, parseArea, pieceBoxes, towerFromProject, towerSpot, type PieceBox, type PrinterBed } from "./placement.js";
+import { bedFromProfile, checkPlacement, parseArea, pieceBoxes, plateOffset, towerFromProject, towerSpot, type PieceBox, type PrinterBed } from "./placement.js";
 
 // The X2D's numbers, as its Studio profile gives them (Bambu Lab X2D 0.4 nozzle.json).
 const X2D: PrinterBed = bedFromProfile("Bambu Lab X2D 0.4 nozzle", {
@@ -76,6 +76,10 @@ describe("the prime tower", () => {
     const out = checkPlacement(X2D.printer, X2D, pieces, { x: 100, y: 100, width: 35, depth: 50 });
     expect(out.some((f) => !f.ok && /overlaps A/.test(f.line))).toBe(true);
   });
+  it("passes a spot Studio chose itself near the back (phones-01: y 209.9), judged to the back edge", () => {
+    const out = checkPlacement(X2D.printer, X2D, [piece("A", [30, 30, 0], [150, 150, 5])], { x: 165, y: 209.883, width: 35, depth: 50 });
+    expect(out.every((f) => f.ok)).toBe(true);
+  });
   it("is read from the project only for a multi-filament plate with the tower on", () => {
     const cfg = { filament_colour: ["#1", "#2"], enable_prime_tower: "1", wipe_tower_x: ["165"], wipe_tower_y: ["209.9"], prime_tower_width: "35" };
     expect(towerFromProject(cfg)).toMatchObject({ x: 165, y: 209.9, width: 35 });
@@ -115,6 +119,15 @@ describe("checkPlacement", () => {
   });
   it("on a one-filament plate, lets a piece use the strip only one nozzle reaches", () => {
     expect(checkPlacement(X2D.printer, X2D, [piece("A", [5, 30, 0], [30, 40, 5], [1])])[0]!.ok).toBe(true);
+  });
+  it("refuses a file with no pieces", () => {
+    expect(checkPlacement(X2D.printer, X2D, [])[0]!.line).toMatch(/no pieces/);
+  });
+  it("judges a piece on bed 2 on its own bed, one bed and a fifth to the right (fixture-03-11100)", () => {
+    const second = { ...piece("B", [499 - 20, 50, 0], [499, 70, 5]), plate: 2 };
+    expect(checkPlacement(X2D.printer, X2D, [piece("A", [30, 30, 0], [40, 40, 5]), second])[0]!.ok).toBe(true);
+    expect(plateOffset(2, 2, X2D)).toEqual([256 * 1.2, -0]);
+    expect(plateOffset(3, 4, X2D)).toEqual([0, -256 * 1.2]);
   });
   it("ignores float noise at an edge", () => {
     expect(checkPlacement(X2D.printer, X2D, [piece("A", [0, 0, -0.001], [256.005, 10, 5])])[0]!.ok).toBe(true);
