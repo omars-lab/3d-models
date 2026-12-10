@@ -14,7 +14,7 @@ folded: no
 - bikar's pre-push hook (the full local checks, about 15 minutes) failed with 111 "connection
   refused" errors while 3d-models' `make validate` ran beside it: its test servers died under
   the load. Run it alone; the retry with nothing else running passed.
-- A plugin hook from the earlbear marketplace (decision-tracking-manager) fires on every Edit
+- A plugin hook from the influence project's plugin marketplace (decision-tracking-manager) fires on every Edit
   here and fails because its script is gone from disk. The edits still apply. It is not ours
   to fix.
 
