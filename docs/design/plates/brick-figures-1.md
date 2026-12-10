@@ -10,8 +10,8 @@ kind: new
 maturity: experiment
 bets: []
 unblocks: []
-minutes: 243
-grams: 60
+minutes: 92
+grams: 31
 bed_plates: 1
 risk: ok
 pictures:
@@ -34,11 +34,12 @@ for 1.5x.
 The recipe is [`brick-figures-1.yaml`](brick-figures-1.yaml), the sources are
 [`HatSeatTest.scad`](../../../src/BrickFigures/HatSeatTest.scad) and
 [`ShirtTest.scad`](../../../src/BrickFigures/ShirtTest.scad), and the design is
-[brick-figure-design.md](../pieces/brick-figure-design.md). Minutes are the headless slice's estimate (2026-12-10,
-all 13 pieces on one bed plate, about 4 hours). The file carries the X2D's whole printer profile,
-so Studio opens it on the X2D's bed with every piece on it, the prime tower at the back right
-([placement check](../../design/printing/plate-placement-check-design.md)). The headless estimate
-Grams are a guess until a Studio slice.
+[brick-figure-design.md](../pieces/brick-figure-design.md). Minutes and grams are from Omar's
+Studio slice of iteration 11 (2026-12-10: 1 h 32 min, 31 g, 10.23 m, one PLA slot on the main
+nozzle, "Slice ok"). The headless estimate said about 247 min; it loads a bare copy without the
+plate's own settings, so it runs long. The file carries the X2D's whole printer profile, so Studio
+opens it on the X2D's bed with every piece on it
+([placement check](../../design/printing/plate-placement-check-design.md)).
 
 It is a one-color plate: any single filament, no color changes and no purge tower. Every emblem is
 engraved 1 mm deep, not inlaid in a second color (Omar, 2026-12-10: "i want to do icons as
