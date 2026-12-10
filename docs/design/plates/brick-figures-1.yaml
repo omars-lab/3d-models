@@ -71,7 +71,7 @@ items:
     no_id: "the only torso, the CTO emblem carved on its front"
     parts:
       - stl:     src/BrickFigures/figure3x/print/torso.stl
-        sha256:  fcd1efca6a35ad50b3e5204d408479788e725e6ea345f3e2bbbc2f7aedeca86e
+        sha256:  1926bc455a5bbea95005593b99097504c4f49e904f1a8850a43f982883870cce
         region:  torso
   - label: FIG-HEAD
     no_id: "the only head, the round one with a stud on top"
@@ -83,7 +83,7 @@ items:
     no_id: "the large cap, the CTO emblem carved on its crown"
     parts:
       - stl:     src/BrickFigures/figure3x/print/cap.stl
-        sha256:  808482295cd8e9ed36a5d0d702d3d60d0864a2f4657d6802ef921c3cef63cc13
+        sha256:  073b197bfd410edefb8549bf7ececa1da61902ee5b2a98929a12e83c83911a21
         region:  cap
   - label: FIG-HIPS
     no_id: "the only hips, two pins for the legs"
@@ -95,13 +95,13 @@ items:
     no_id: "a leg: the two legs are mirror images, each fits only its own side of the hips"
     parts:
       - stl:     src/BrickFigures/figure3x/print/leg-right.stl
-        sha256:  5b3a02ad4f649e35c124f9ce0a95c5abd92a38f65b7a81d1f4aa43f79d63ef98
+        sha256:  3aee5480c29f41f3337016305f5a31002d114a8679d4984a166be6340e31f67d
         region:  leg-right
   - label: FIG-LEG-L
     no_id: "a leg: the mirror of the right one, fits only the left side of the hips"
     parts:
       - stl:     src/BrickFigures/figure3x/print/leg-left.stl
-        sha256:  9b2944535d9591611146bd519b866fc7aad8fbc136779887511ef47a869a6a40
+        sha256:  823af9f5a757e65610fe02fae06bfe2297de24afba983a71a8d291170d1d410d
         region:  leg-left
   - label: FIG-ARM-R
     no_id: "an arm: the one that bends to the figure's right"

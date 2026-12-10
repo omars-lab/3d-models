@@ -22,7 +22,8 @@ Every script logs one line per step, `ev=<name> key=value`, and ends with a succ
 | `scripts/fit.py cut` | Grows each insert by the gap and subtracts it from the socket (Manifold boolean). Drops slivers, reads the written file back, rebuilds as a 0.05 mm voxel solid if it would read back open, then thins it. | A joint drawn with no gap (pins, studs, sockets) that must go together when printed. The gap is the printer's, so it is the same at any scale. | `... fit.py -- cut socket.stl out.stl 0.15 insert.stl [insert2.stl ...]` |
 | `scripts/fit.py carve` | Cuts a shape a set depth into the faces that look toward -y, keeping the depth on curved faces. | An emblem or label cut into a part's front. The shape is an extruded prism (from OpenSCAD) in the part's frame. | `... fit.py -- carve part.stl prism.stl out.stl 1.0` |
 | `scripts/fit.py place` | Sets a part on z = 0, centred, and reports its size and how much area touches the bed. | Before a part goes on a plate: near-zero bed contact means it needs supports or a brim. | `... fit.py -- place in.stl out.stl` |
-| `scripts/fit.py slim` | Thins a mesh to 200,000 triangles with edge collapse and checks it is still closed. | A voxel-built mesh, or any STL so large the plate builder runs out of memory. | `... fit.py -- slim in.stl out.stl` |
+| `scripts/fit.py slim` | Thins a mesh to 200,000 triangles (through `thin.py`) and checks it is still closed. | A voxel-built mesh, or any STL so large the plate builder runs out of memory. | `... fit.py -- slim in.stl out.stl` |
+| `scripts/thin.py` | MeshLab's quadric collapse with face flips refused (Blender's own collapse folded faces through each other), plus a crossing-face count. Runs under `uv`, not Blender. | Called by `fit.py slim`; by hand to thin a dense mesh or to report crossings (a report only: its count is unreliable on voxel meshes). | `uv run --with pymeshlab python .claude/skills/blender-mesh/scripts/thin.py in.stl out.stl [--max 200000]` or `... thin.py --check a.stl b.stl` |
 
 ## Rules learned the hard way
 
@@ -32,6 +33,7 @@ Every script logs one line per step, `ev=<name> key=value`, and ends with a succ
   takes many minutes. `slim` runs Blender's own collapse first.
 - **Never trust "closed" in memory.** An STL keeps no links between faces, so a mesh can read back
   with open edges. `fit.py` writes the file and reads it back before it passes.
+- **A fallback is a finding, not a fix.** If `fit.py` logs `fit_fallback`, find out why the boolean did not read back clean before trusting the voxel part; the brick figure's folded faces came from a build re-cutting its own old output (docs/issues/brick-figure-folded-faces.md).
 - **A file over 100 MB cannot be pushed to GitHub.** Thin it before committing, and keep generated
   in-between meshes out of git (rebuild them instead).
 

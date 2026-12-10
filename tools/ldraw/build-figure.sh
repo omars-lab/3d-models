@@ -24,7 +24,12 @@ work="$(mktemp -d)"
 mkdir -p "$lib" "$out/print"
 
 log() { printf '%s pid=%s ev=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$" "$1" "${*:2}"; }
-fit() { "$blender" -b --factory-startup --python "$root/.claude/skills/blender-mesh/scripts/fit.py" -- "$@" 2>&1 | grep -E 'ev=(fitted|carved|placed|slim_done|fit_failed|fit_fallback)|Error' || true; }
+# Any *_failed line stops the build: a step that fails leaves the previous build's file in place,
+# so "the file exists" proves nothing (2026-12-09: a failed rebuild still said build_done).
+blend() { local o; o="$("$blender" -b --factory-startup --python "$@" 2>&1)" || true
+  printf '%s\n' "$o" | grep -E 'ev=(fitted|carved|placed|slimmed|read_back|thinned|repaired|fit_failed|fit_fallback|thin_failed|repair_failed)|Error' || true
+  if printf '%s\n' "$o" | grep -q -E 'ev=(fit_failed|thin_failed|repair_failed)'; then log build_failed "step=$(basename "$1") args=${*:3}"; exit 1; fi; }
+fit() { blend "$root/.claude/skills/blender-mesh/scripts/fit.py" -- "$@"; }
 scad() { "$openscad" -D "k=$k" "$@" "$src/BrickFigure.scad" 2>&1 | grep -E 'ERROR' || true; }
 
 log build_start "k=$k work=$work"
@@ -32,7 +37,7 @@ log build_start "k=$k work=$work"
 # 1. Library parts, converted in place and repaired into one closed piece each.
 for id in 3626c 973 3815b 3816c 3817c 3818 3819 3820 4485b; do
   "$node" "$root/tools/ldraw/ldraw-to-stl.mjs" "$id" --scale "$k" --keep-origin --allow-open --out "$work/raw-$id.stl" | grep -E 'ev=mesh' || true
-  "$blender" -b --factory-startup --python "$root/.claude/skills/blender-mesh/scripts/repair.py" -- "$work/raw-$id.stl" "$lib/$id.stl" 2>&1 | grep -E 'ev=(repaired|repair_failed)|Error' || true
+  blend "$root/.claude/skills/blender-mesh/scripts/repair.py" -- "$work/raw-$id.stl" "$lib/$id.stl"
   [ -s "$lib/$id.stl" ] || { log build_failed "step=repair part=$id"; exit 1; }
   cp "$work/raw-$id.stl.credit.txt" "$lib/$id.stl.credit.txt"
 done
@@ -43,11 +48,13 @@ for n in "${parts[@]}"; do scad -D 'show="posed"' -D "name=\"$n\"" -o "$work/pos
 
 # 3. Joint gaps: socket, gap a side (mm), inserts. Same gaps at every size: they are the
 #    printer's, not the figure's.
-cut() { local s="$1" gap="$2"; shift 2; local from="$work/posed-$s.stl"; [ -f "$out/$s.stl" ] && from="$out/$s.stl"
+# A socket cut twice (the torso) starts its second cut from this run's first, kept in $work: never
+# from $out, which holds the previous build's file (2026-12-09: a rebuild re-cut its old output).
+cut() { local s="$1" gap="$2"; shift 2; local from="$work/posed-$s.stl"; [ -f "$work/fitted-$s.stl" ] && from="$work/fitted-$s.stl"
   local ins=(); for i in "$@"; do ins+=("$work/posed-$i.stl"); done
   fit cut "$from" "$work/cut-$s.stl" "$gap" "${ins[@]}"
   [ -s "$work/cut-$s.stl" ] || { log build_failed "step=cut socket=$s"; exit 1; }
-  mv "$work/cut-$s.stl" "$out/$s.stl"; }
+  mv "$work/cut-$s.stl" "$work/fitted-$s.stl"; cp "$work/fitted-$s.stl" "$out/$s.stl"; }
 cut head 0.15 torso
 cut cap 0.15 head
 cut torso 0.2 arm-right arm-left

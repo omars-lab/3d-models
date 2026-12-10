@@ -120,21 +120,50 @@ def drop_slivers(obj):
 
 def slim(obj):
     """Thin a voxel-built mesh (millions of triangles, far finer than a 0.4 mm nozzle draws, and
-    more than the plate builder can hold) to at most MAX_TRIS with Blender's edge collapse, which
-    moves the surface by far less than a layer. Runs before any piece count: counting pieces walks
-    every face in Python, too slow on millions. Logged; the caller re-checks it closed."""
+    more than the plate builder can hold) to at most MAX_TRIS. Not with Blender's own collapse: it
+    has no guard against flipping a face, and on the brick figure it folded thousands of triangles
+    through each other (2026-12-09). thin.py runs MeshLab's quadric collapse with flips refused,
+    and fails loud if any face still crosses another. Runs before any piece count: counting pieces
+    walks every face in Python, too slow on millions. Logged; the caller re-checks it closed."""
     before = len(obj.data.polygons)
-    if before > MAX_TRIS:
-        c = obj.modifiers.new("thin", "DECIMATE")
-        c.decimate_type = "COLLAPSE"
-        c.ratio = MAX_TRIS / before
-        c.use_collapse_triangulate = True
-        apply(obj, c)
-    log("slimmed", part=obj.name, faces_before=before, faces_after=len(obj.data.polygons))
+    if before <= MAX_TRIS:
+        log("slimmed", part=obj.name, faces_before=before, faces_after=before)
+        return obj
+    import subprocess
+    import tempfile
+    work = tempfile.mkdtemp(prefix="slim-")
+    raw, thin = os.path.join(work, "raw.stl"), os.path.join(work, "thin.stl")
+    for o in list(bpy.data.objects):
+        o.select_set(o == obj)
+    bpy.ops.wm.stl_export(filepath=raw, export_selected_objects=True)
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "thin.py")
+    log("thin_start", part=obj.name, faces=before)
+    run = subprocess.run(["uv", "run", "-q", "--with", "pymeshlab", "python", script, raw, thin,
+                          "--max", str(MAX_TRIS)], capture_output=True, text=True, timeout=3600)
+    print(run.stdout + run.stderr, flush=True)
+    if run.returncode != 0:
+        log("fit_failed", part=obj.name, msg="thinning left crossing faces or failed", code=run.returncode)
+        sys.exit(1)
+    name = obj.name
+    bpy.data.objects.remove(obj)
+    obj = load(thin)
+    obj.name = name
+    log("slimmed", part=name, faces_before=before, faces_after=len(obj.data.polygons))
     return obj
 
-def written_closed(obj, out):
-    """Write obj to out and read it back: the slicer gets the file, not the mesh in memory."""
+# A mesh that is closed in Blender can read back from an STL (float32 points, no links between
+# faces) with a few hairline open edges where points sat a hair apart. Studio slices such a file
+# clean with no repair message (the 3x left leg, 26 such edges; the 3x cap carved with its emblem,
+# 305; both sliced alone, 2026-12-09), while rebuilding it as
+# voxels turned it into millions of faces that folded when thinned
+# (docs/issues/brick-figure-folded-faces.md). So a fresh cut may read back with up to HAIRLINES
+# open edges; more than that, or open in memory, is a broken cut.
+HAIRLINES = 400
+
+
+def written_closed(obj, out, hairlines=0):
+    """Write obj to out and read it back: the slicer gets the file, not the mesh in memory.
+    hairlines: how many open edges the read-back may show (see HAIRLINES)."""
     for o in list(bpy.data.objects):
         o.select_set(o == obj)
     bpy.ops.wm.stl_export(filepath=out, export_selected_objects=True)
@@ -146,8 +175,8 @@ def written_closed(obj, out):
     bm.free()
     pieces, open_edges, _ = stats(back)
     bpy.data.objects.remove(back)
-    log("read_back", socket=obj.name, pieces=pieces, open_edges=open_edges)
-    return pieces == 1 and not open_edges
+    log("read_back", socket=obj.name, pieces=pieces, open_edges=open_edges, allowed=hairlines)
+    return pieces == 1 and open_edges <= hairlines
 
 
 def mode_measure(args):
@@ -171,7 +200,7 @@ def mode_cut(args):
     socket = drop_slivers(socket)
     pieces, open_edges, vol = stats(socket)
     method = "boolean"
-    if pieces != 1 or open_edges or not written_closed(socket, out):
+    if pieces != 1 or open_edges or not written_closed(socket, out, HAIRLINES):
         # Where flat faces met a gap apart, the boolean can leave points a hair apart that an
         # STL (no links between faces) reads back as open edges. Rebuild as a voxel solid,
         # always closed; edges round by under VOXEL_MM. Logged, never silent.
@@ -205,7 +234,7 @@ def mode_carve(args):
     part = drop_slivers(part)
     pieces, open_edges, vol = stats(part)
     method = "boolean"
-    if pieces != 1 or open_edges or not written_closed(part, out):
+    if pieces != 1 or open_edges or not written_closed(part, out, HAIRLINES):
         log("fit_fallback", socket=part.name, pieces=pieces, open_edges=open_edges, voxel_mm=VOXEL_MM)
         bpy.context.view_layer.objects.active = part
         part.data.remesh_voxel_size = VOXEL_MM
@@ -232,7 +261,7 @@ def mode_place(args):
         v.co.z -= lo[2]
     part.data.update()
     bed = sum(f.area for f in part.data.polygons if f.normal.z < -0.999 and all(part.data.vertices[i].co.z < 0.01 for i in f.vertices))
-    if not written_closed(part, out):
+    if not written_closed(part, out, HAIRLINES):
         log("fit_failed", socket=part.name, msg="placed file is not one closed piece")
         sys.exit(1)
     log("placed", part=part.name, size_mm="x".join(f"{hi[i] - lo[i]:.1f}" for i in range(3)), on_bed_mm2=round(bed, 1), out=out)

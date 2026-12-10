@@ -1,7 +1,7 @@
 ---
 plate: brick-figures-1
 recipe: brick-figures-1.yaml
-iteration: 7
+iteration: 8
 stage: proposed
 times_printed: 0
 runs: []
@@ -139,3 +139,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-08 | changed: a real cap added (iteration 3), on Omar's "add the cap" on the hub's plate page. He had asked why the bed held no hats | this page |
 | 2026-12-09 | changed: a 4x figure added (iterations 4 and 5), ten parts with measured joint gaps and the CTO emblem carved into the shirt and the cap, on Omar's "is the lego man composable like actual legos" and his pick "On this plate, at 4x" | this page |
 | 2026-12-09 | changed: the figure made 3x (iterations 6 and 7: supports moved from per piece to the whole plate, from the bed only), on Omar's "make smaller, one plate" after the headless slice put the 4x figure at about 18 hours | this page |
+| 2026-12-09 | changed: the figure's cap, torso and legs rebuilt (iteration 8), on Omar's "hat seems wrong" in Studio: they had thousands of faces folded through each other. The build had been re-cutting its own old output, which pushed them onto a voxel rebuild whose thinning folded them; now every part is a plain cut, a few thousand faces each | [the write-up](../../issues/brick-figure-folded-faces.md) |
