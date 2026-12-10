@@ -6,10 +6,12 @@
 #   SEATS   the hat seat strip: seven short crowns with holes from 4.80 to 5.10 mm across, 0.05
 #           apart, the size engraved under each, printed hole side up. The hole that grips a real
 #           figure's head stud is the hat seat size. About 91 x 16 mm, 4 mm tall at the crowns.
-#   SHIRT   the shirt test: a 2.4 mm plate with the CTO emblem inlaid flush, 1.2 mm deep (D-126),
-#           at 1, 2, 3 and 4 times its size on a true-size figure's shirt, the size engraved under
-#           each. The smallest size whose lines come out clean picks the figures' print scale.
-#           Two parts of one object: the plate in the default filament, the emblem in black.
+#   SHIRT   the shirt test: a 2.4 mm plate with the CTO emblem engraved 1 mm deep, as on the
+#           figure, at 1, 2, 3 and 4 times its size on a true-size figure's shirt, the size engraved
+#           under each. The smallest size whose lines come out clean picks the figures' print scale.
+#
+# One color: emblems are engravings, not a second color (Omar, 2026-12-10: "i want to do icons as
+# engravings not a different color .. expecting single color on plate").
 #   CAP     one real hat at true size, for a real figure (Omar on the hub's plate page, 2026-12-08:
 #           "add the cap"): the LDraw library's cap 4485b, its stud socket opened to 4.95 mm, the
 #           hole the seat strip is expected to pick, and laid on its rim and peak. 12 x 18 x 7 mm.
@@ -40,16 +42,11 @@ items:
         sha256:  4d23f394db305a3378a978b9559d5db61012d5cc8cc88be50349ef00340da523
         region:  seats
   - label: SHIRT
-    no_id: "each emblem's size is engraved under it, and it is the only two-color piece on the bed"
+    no_id: "each emblem's size is engraved under it"
     parts:
-      - stl:     src/BrickFigures/shirt-test-base.stl
-        sha256:  dda477d8dcd54892aaac4fd0a58132047b070789fbee2ee4e0087d4670f892f7
+      - stl:     src/BrickFigures/shirt-test.stl
+        sha256:  a5311d23859aa39e7fa90cc1ee6a0747304c22ecb9bd3f154326e10d008e3016
         region:  plate
-      - stl:     src/BrickFigures/shirt-test-inlay.stl
-        sha256:  4cf485c5e01cd0ed02e25a759e16eb1c404e161a8882ae7ed9cbc43ca18ecf6d
-        region:  emblem
-        palette: Black
-        hex:     "#000000"
   - label: CAP
     no_id: "the only hat-shaped piece on the bed"
     parts:

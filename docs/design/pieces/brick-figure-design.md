@@ -39,7 +39,7 @@ Three pieces, each built on something that already exists:
 
 1. **The figure** starts from the LDraw parts library[^ldraw], the community's exact model of
    every brick part, free to use with credit, rather than from our own measurements. We change
-   only three things: the size, the emblem inlaid in the shirt in a second color, and the hat
+   only three things: the size, the emblem engraved in the shirt (one color), and the hat
    seat fitted to our printer.
 2. **The hats** are their own small prints. The same hat file serves two figures: at true size it
    goes on a real, bought figure; scaled up it goes on our own larger figure. Hats print first,
@@ -95,7 +95,7 @@ flowchart LR
 ## The user-facing surface
 
 - **Now:** the plate page [brick-figures-1](../plates/brick-figures-1.md) (the hat seat strip,
-  and the shirt test on one two-color bed, sliced with `slice coaster`), judged like any plate.
+  the shirt test and the figure on one single-color bed, sliced with `slice coaster`), judged like any plate.
 - **Later:** a "Brick figures" entry in bikar's Studio (D-130) listing each role's figure, hat
   and print status, linked from the trophy case page in personalbook.
 - No change to Lego Lab's page.
@@ -141,11 +141,10 @@ would have nothing to show.
 The figure drawing on the roles page is in millimetres of a true-size figure. Its emblem box is
 7.2 mm square, so the emblem's 24-unit grid is 0.3 mm a unit and its 2-unit line 0.6 mm wide.
 `svg_outline.py --stroke 2` thickens each line into a solid shape with round ends;
-`ShirtTest.scad` sets it into a plate at 1 to 4 times, as a flush inlay 1.2 mm deep, the depth
-the coasters use (D-126). It comes out as two meshes, the plate and the inlay, already in place. A plate recipe names them
-as one `parts:` item, each part with its color, and `bambu slice coaster` assembles them as one
-object, so the inlay stays in its pockets. Every figure's torso with its emblem will go the same
-way.
+`ShirtTest.scad` engraves it into a plate at 1 to 4 times, 1 mm deep, the same carve as the
+figure's torso and cap. Emblems are engravings in one color, not a second-color inlay (Omar,
+2026-12-10: "i want to do icons as engravings not a different color .. expecting single color on
+plate"), so every brick-figure plate prints from one spool with no color changes or purge tower.
 
 **Validator:** the shirt test picks a scale when one size prints with every line of the emblem
 separate and unbroken, and the next size down does not.
@@ -243,5 +242,4 @@ The decision is D-133.
 - Brick hats share one seat on the head, `data-seat="12 17 12"` on a 24-unit grid; see personalbook's
   [hats README](https://github.com/omars-lab/hats/blob/trophy-case/docs/role-icons/directions/hats/README.md), "Brick versions".
 - Rebuild the test meshes:
-  `openscad -D 'part="base"' -o src/BrickFigures/shirt-test-base.stl src/BrickFigures/ShirtTest.scad`,
-  the same with `part="inlay"`, and `openscad -o src/BrickFigures/hat-seat-test.stl src/BrickFigures/HatSeatTest.scad`.
+  `openscad -o src/BrickFigures/shirt-test.stl src/BrickFigures/ShirtTest.scad`, and `openscad -o src/BrickFigures/hat-seat-test.stl src/BrickFigures/HatSeatTest.scad`.

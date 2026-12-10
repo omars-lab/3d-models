@@ -1,7 +1,7 @@
 ---
 plate: brick-figures-1
 recipe: brick-figures-1.yaml
-iteration: 10
+iteration: 11
 stage: proposed
 times_printed: 0
 runs: []
@@ -38,18 +38,16 @@ The recipe is [`brick-figures-1.yaml`](brick-figures-1.yaml), the sources are
 all 13 pieces on one bed plate, about 4 hours). The file carries the X2D's whole printer profile,
 so Studio opens it on the X2D's bed with every piece on it, the prime tower at the back right
 ([placement check](../../design/printing/plate-placement-check-design.md)). The headless estimate
-loads one filament, so the shirt's color changes come on top. Grams are a guess until a Studio slice.
+Grams are a guess until a Studio slice.
 
-It is a two-color plate: slot 1 is any light filament, slot 2 black. It goes through
-`bambu slice coaster`, which keeps the emblem inside its pockets; `slice compose` would lay the two
-meshes out apart. Checked 2026-12-08: it slices clean headless, and in Bambu Studio the black
-emblem sits in its pockets at all four sizes.
+It is a one-color plate: any single filament, no color changes and no purge tower. Every emblem is
+engraved 1 mm deep, not inlaid in a second color (Omar, 2026-12-10: "i want to do icons as
+engravings not a different color .. expecting single color on plate"). A light or bright filament
+shows the engraving's shadow best.
 
 ![brick-figures-1 on the bed: the hat seat strip with its seven crowns on the left, the shirt test plate in the middle, the cap on the right, 10 mm apart](brick-figures-1-media/bed.png)
 
-The bed as `slice coaster` lays it out (drawn with `python3 tools/print_review.py bed`). The
-emblem is flush with the shirt plate's top, so it does not show from above; Studio shows it in
-black.
+The bed as `slice coaster` lays it out (drawn with `python3 tools/print_review.py bed`).
 
 ## The hat seat strip
 
@@ -121,7 +119,7 @@ black.
 | Pieces | The question | What we expect, and why | What each answer changes |
 |---|---|---|---|
 | The seven crowns | **Do:** Take a real brick figure's head. Press each crown onto its stud, smallest hole first. For each one, note whether it goes on, whether it lifts the figure when held by the crown and turned upside down, and whether the crown splits or whitens. **Look for:** the smallest hole that goes on without splitting, and the largest that still lifts the figure. | Somewhere around 4.95 to 5.00 mm: the stud is about 4.9 mm across, and printed holes come out a little small on this printer (the coaster fits, `tools/fit_gap.py`). | The size between the two answers becomes the seat for every hat printed to fit a real figure. None goes on: print a strip from 5.10 to 5.40. All fall off: print one from 4.60 to 4.90. |
-| The four emblems | **Do:** Look at each emblem from arm's length and up close. **Look for:** the smallest size where the arrow and the box's lines come out as separate black lines, not merged into a blob, and with no light plastic smeared over the black. | 1x (0.6 mm lines, under two nozzle widths) will blur; 3x is the likely first clean size, the 3 to 4 times true size the plan assumed. | The smallest clean size sets the figures' print scale. 1x or 2x clean: figures can print near true size. Only 4x clean: the figures print at about 16 cm tall. None clean: thicken the emblem lines (the outline tool's `--stroke` width) and test again. |
+| The four emblems | **Do:** Look at each emblem from arm's length and up close. **Look for:** the smallest size where the arrow and the box's engraved lines come out as separate grooves, not merged into one pit, with clean walls and floors. | 1x (0.6 mm lines, under two nozzle widths) will blur; 3x is the likely first clean size, the 3 to 4 times true size the plan assumed. | The smallest clean size sets the figures' print scale. 1x or 2x clean: figures can print near true size. Only 4x clean: the figures print at about 16 cm tall. None clean: thicken the emblem lines (the outline tool's `--stroke` width) and test again. |
 | The 1.5x figure's joints | **Do:** Put the figure together: hips into the torso, legs onto the hips, arms into the shoulders, hands into the arms, head onto the neck, cap onto the head. Then move each joint. **Look for:** a part that will not go in, one that falls out when the figure is turned over, and one that will not hold a pose. | The 0.15 mm joints turn and hold; the hips stay in the torso. The shoulders are the riskiest: the arm's pin has a lip, and the 0.2 mm gap may still be too tight to push it through, or too loose to hold. | A joint too tight: widen its gap by 0.05 mm in `fit.py`'s call and reprint that part alone. Too loose: narrow it. The numbers that work become the defaults for every figure at this scale. |
 | The 1.5x figure's surfaces | **Do:** Look at the head, cap and arms closely, and at the carved emblems. **Look for:** flat facets on round faces, and whether the emblem's lines come out clean and separate. | The library draws curves with 16 flat sides, so the head and cap show some facets even at 1.5x. The carved lines are about 0.9 mm (shirt) and 0.6 mm (cap) wide, near the nozzle's limit, so they may blur. | Facets that look poor: smooth the curves in Blender before the next figure (backlog: Blender for other plates). Emblem lines that blur: carve deeper or wider. |
 | The cap | **Do:** Press the cap onto a real figure's head. Hold the figure by the cap and turn it upside down. **Look for:** whether it goes all the way down, whether it holds, and whether the peak and crown came out clean. | It grips if the strip's 4.95 crown grips. The band may bind, since it has no gap round the head. | It grips: the cap is the first real role hat, and other hats follow with the same hole. Its hole differs from the strip's pick: change `seat` in `BrickCap.scad` and reprint. The band binds while the hole fits: the band needs its own fix before more hats. |

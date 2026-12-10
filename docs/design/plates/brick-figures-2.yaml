@@ -9,9 +9,12 @@
 #                fits exists whichever hole the seat strip picks. They look alike and carry no
 #                mark (dots under the peak broke the slice), so each goes back to its labeled
 #                spot as it comes off the bed: 4.90 on the left, 5.00 on the right.
-#   SHIRT-ROLES  The Maintainer, The Philosopher and The Learner at 2x and 3x, inlaid flush 1.2 mm
-#                in black (ShirtTest.scad set="roles"), so the figure's size is not judged on the
-#                CTO emblem alone. Each emblem's role letter and size are engraved under it.
+#   SHIRT-ROLES  The Maintainer, The Philosopher and The Learner at 2x and 3x, engraved 1 mm
+#                (ShirtTest.scad set="roles"), so the figure's size is not judged on the CTO emblem
+#                alone. Each emblem's role letter and size are engraved under it.
+#
+# One color: emblems are engravings, not a second color (Omar, 2026-12-10: "expecting single color
+# on plate").
 #
 # Validate (no hardware; slicing is local):
 #   bambu slice coaster docs/design/plates/brick-figures-2.yaml --dry-run
@@ -37,13 +40,8 @@ items:
         sha256:  55977909f350a5e1db9f40a382f0f282bf95d0958283c214adb48e2019811f14
         region:  cap
   - label: SHIRT-ROLES
-    no_id: "each emblem's role letter and size are engraved under it, and it is the only two-color piece"
+    no_id: "each emblem's role letter and size are engraved under it"
     parts:
-      - stl:     src/BrickFigures/shirt-roles-base.stl
-        sha256:  236c66573bb19e55400ea86e2b6377c6cffe82253eecf4143fc93ffad53d3261
+      - stl:     src/BrickFigures/shirt-roles.stl
+        sha256:  2567ed4934d35211e9ad7a433d8eb4770c6c4e8f7a1a6f0fe2de17bbad7e30ae
         region:  plate
-      - stl:     src/BrickFigures/shirt-roles-inlay.stl
-        sha256:  7fae4e1164274b55e53099ab188b78ededc3f5c53651033f272cf68267426cc4
-        region:  emblem
-        palette: Black
-        hex:     "#000000"

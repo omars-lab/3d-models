@@ -1,7 +1,7 @@
 ---
 plate: brick-figures-2
 recipe: brick-figures-2.yaml
-iteration: 1
+iteration: 2
 stage: proposed
 times_printed: 0
 runs: []
@@ -26,7 +26,7 @@ pieces, and Studio's headless slice moved one onto a second bed plate, so you ch
 on their own plate. The recipe is [`brick-figures-2.yaml`](brick-figures-2.yaml). Minutes are the
 headless slice's estimate (2026-12-09); grams are a guess until a Studio slice.
 
-It is a two-color plate, like brick-figures-1: slot 1 is any light filament, slot 2 black. Supports
+It is a one-color plate, like brick-figures-1: emblems are engraved, not a second color. Supports
 come from the bed only (`supports-bed-only-0.20.json`), as on brick-figures-1: without them, the
 5.00 mm cap had a floating region in the headless slice.
 
@@ -48,7 +48,7 @@ each where its size is written.
 
 [`ShirtTest.scad`](../../../src/BrickFigures/ShirtTest.scad) with `set="roles"`: The Maintainer,
 The Philosopher and The Learner, the three busiest emblems after the CTO's, each at 2x and 3x its
-size on a true-size figure's shirt, inlaid flush 1.2 mm deep in black. The role's first letter and
+size on a true-size figure's shirt, engraved 1 mm deep like the figure's own. The role's first letter and
 the size are engraved under each (M, P, L). The CTO emblem alone picked the figure's size; a busier
 emblem may need a bigger one.
 
@@ -57,7 +57,7 @@ emblem may need a bigger one.
 | Pieces | The question | What we expect, and why | What each answer changes |
 |---|---|---|---|
 | The two caps | **Do:** Once the seat strip on brick-figures-1 has picked a hole, press the cap with that hole onto a real figure's head, and turn the figure upside down by the cap. **Look for:** whether it goes all the way down and holds. | The cap whose hole matches the strip's pick grips as well as that crown does. | It grips: it is the first real role hat, and the other hats use its hole. Neither of the three grips: the band binds, and needs its own fix before more hats. |
-| The six emblems | **Do:** Look at each emblem from arm's length and up close. **Look for:** whether each line comes out as its own black line, not merged into a blob, at 3x and at 2x. | At 3x, the size the figure prints at, the lines are 1.8 mm wide, several nozzle widths, so all three should read. At 2x The Philosopher's small marks may merge. | All read at 3x: the 3x figure suits every role. One blurs at 3x: that role's figure prints larger, or its emblem is drawn with fewer lines. |
+| The six emblems | **Do:** Look at each emblem from arm's length and up close. **Look for:** whether each line comes out as its own groove, not merged into one pit, at 3x and at 2x. | At 3x, the size the figure prints at, the lines are 1.8 mm wide, several nozzle widths, so all three should read. At 2x The Philosopher's small marks may merge. | All read at 3x: the 3x figure suits every role. One blurs at 3x: that role's figure prints larger, or its emblem is drawn with fewer lines. |
 
 ## Approvals
 

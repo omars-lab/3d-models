@@ -182,7 +182,9 @@ iPhone mini and a gummy bear beside its coaster).
 
 A fourth spelling, for `bambu slice coaster` only, is ready-made meshes that print as **one
 object**, each part in its own color (added 2026-12-08 for [brick-figures-1](../plates/brick-figures-1.md),
-D-133): a base with pockets and the inlay that fills them, modelled in place.
+D-133): a base with pockets and the inlay that fills them, modelled in place. The example below is
+the shirt test's first version; since 2026-12-10 the brick-figure emblems are engraved in one
+color instead, and those two meshes are gone. The spelling stays for any two-color piece.
 
 ```yaml
   - label: SHIRT
