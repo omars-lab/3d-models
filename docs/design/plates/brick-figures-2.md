@@ -10,7 +10,7 @@ kind: new
 maturity: experiment
 bets: []
 unblocks: []
-minutes: 115
+minutes: 114
 grams: 15
 bed_plates: 1
 risk: ok

@@ -214,7 +214,12 @@ export function layOutCoasters(coasters: AssemblyCoaster[], bed: Bed, gap = 10):
     }
     return b;
   });
-  // Rows, in recipe order: each slot is the min corner of an object's box.
+  // Rows, in recipe order: each slot is the min corner of an object's box. Rows stay right of
+  // bed.x0: the X2D's second nozzle cannot reach x < 20.5 (its extruder_printable_area), and on a
+  // two-color plate Studio may give any piece to it, so a piece left of that is "laid over the
+  // boundary of plate" in Studio (brick-figures-1, 2026-12-09).
+  const left = bed.x0 ?? 0;
+  const room = bed.x - left;
   const corners: Array<{ x: number; y: number }> = [];
   let x = 0;
   let y = 0;
@@ -223,7 +228,7 @@ export function layOutCoasters(coasters: AssemblyCoaster[], bed: Bed, gap = 10):
   for (const b of boxes) {
     const w = b.x1 - b.x0;
     const d = b.y1 - b.y0;
-    if (x > 0 && x + w > bed.x) {
+    if (x > 0 && x + w > room) {
       y += rowDepth + gap;
       x = 0;
       rowDepth = 0;
@@ -234,12 +239,12 @@ export function layOutCoasters(coasters: AssemblyCoaster[], bed: Bed, gap = 10):
     rowDepth = Math.max(rowDepth, d);
   }
   const depth = y + rowDepth;
-  if (width > bed.x || depth > bed.y) {
+  if (width > room || depth > bed.y) {
     throw new Error(
-      `the pieces need ${width.toFixed(1)} × ${depth.toFixed(1)} mm laid out ${gap} mm apart; the bed is ${bed.x} × ${bed.y}`,
+      `the pieces need ${width.toFixed(1)} × ${depth.toFixed(1)} mm laid out ${gap} mm apart; the bed has ${room} × ${bed.y} that every nozzle reaches`,
     );
   }
-  const ox = (bed.x - width) / 2;
+  const ox = left + (room - width) / 2;
   const oy = (bed.y - depth) / 2;
   return coasters.map((c, i) => {
     const b = boxes[i]!;

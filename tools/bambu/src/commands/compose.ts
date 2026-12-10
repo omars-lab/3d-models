@@ -778,9 +778,10 @@ export interface Bed {
   x: number; // mm
   y: number; // mm
   label: string;
+  x0?: number; // mm: leftmost x every nozzle reaches (X2D's second nozzle starts at 20.5)
 }
 export const BEDS: Record<string, Bed> = {
-  x2d: { name: "x2d", x: 256, y: 256, label: "X2D single-nozzle build area 256×256 mm (D-053)" },
+  x2d: { name: "x2d", x: 256, y: 256, x0: 20.5, label: "X2D single-nozzle build area 256×256 mm (D-053)" },
 };
 export function resolveBed(name: string): Bed {
   const bed = BEDS[name.toLowerCase()];

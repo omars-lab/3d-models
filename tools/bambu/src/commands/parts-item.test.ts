@@ -109,7 +109,7 @@ describe("layOutCoasters", () => {
     vertices: [x0, y0, z0, x1, y0, z0, x1, y1, z0 + 1, x0, y1, z0 + 1],
     triangles: [0, 1, 2, 0, 2, 3],
   });
-  const bed = { name: "x2d", x: 256, y: 256, label: "test bed" };
+  const bed = { name: "x2d", x: 256, y: 256, x0: 20.5, label: "test bed" };
 
   it("pulls apart objects that share a frame, and keeps an inlay in its base", () => {
     // brick-figures-1: the hat strip and the shirt base both start at 0,0.
@@ -134,12 +134,12 @@ describe("layOutCoasters", () => {
     // The inlay moved with its base: still 4.3 mm in from the base's left edge.
     expect(Math.min(...xs(inlay)) - Math.min(...xs(base))).toBeCloseTo(4.3, 5);
     expect(Math.min(...ys(inlay)) - Math.min(...ys(base))).toBeCloseTo(12.2, 5);
-    // Every piece is on the bed and the group is centred across it.
+    // Every piece is where both nozzles reach (x 20.5 to 256), the group centred across that.
     for (const m of [seats, base, inlay]) {
-      expect(Math.min(...xs(m))).toBeGreaterThanOrEqual(0);
+      expect(Math.min(...xs(m))).toBeGreaterThanOrEqual(20.5);
       expect(Math.max(...xs(m))).toBeLessThanOrEqual(256);
     }
-    expect(Math.min(...xs(seats))).toBeCloseTo(256 - Math.max(...xs(base)), 5);
+    expect(Math.min(...xs(seats)) - 20.5).toBeCloseTo(256 - Math.max(...xs(base)), 5);
     expect(at).toHaveLength(2);
   });
 
@@ -150,6 +150,14 @@ describe("layOutCoasters", () => {
     const [first, second] = [at[0]!, at[1]!];
     expect(second.y - first.y).toBeCloseTo(50, 5);
     expect(second.x).toBeCloseTo(first.x, 5);
-    expect(() => layOutCoasters([wide(), wide(), wide(), wide(), wide(), wide()], bed)).toThrow(/the bed is 256 × 256/);
+    expect(() => layOutCoasters([wide(), wide(), wide(), wide(), wide(), wide()], bed)).toThrow(/the bed has 235.5 × 256 that every nozzle reaches/);
+  });
+
+  it("keeps every piece right of the X2D's second-nozzle limit (x0 = 20.5)", () => {
+    const wide = () => ({ name: "w", bodies: [{ region: "r", name: "r", extruder: 1, mesh: box(0, 0, 110, 40) }] });
+    const at = layOutCoasters([wide(), wide()], bed);
+    // Two 110 mm pieces and a 10 mm gap make 230 mm: they fit beside each other only right of 20.5.
+    expect(at[0]!.y).toBeCloseTo(at[1]!.y, 5);
+    expect(at[0]!.x).toBeGreaterThanOrEqual(20.5);
   });
 });
