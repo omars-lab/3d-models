@@ -84,7 +84,7 @@ The round-by-round history is in the commits and PRs (#1070, #1072). What holds 
   `-z --diff-filter=ACMRT` (renames and type changes included), works from the top folder
   whatever folder it is run in, and reads the staged or committed bytes. An env path holding a
   line break or another control character, and a symlinked `.env`, are refused by name. A
-  private key is refused under a `.env` name, any `.keys` name, or any name when a file holds a
+  private key is refused under a `.env` name, a `<name>.env.keys` name (not every name ending in `.keys`: `docs/api.keys` is no key file), or any name when a file holds a
   line in the shape dotenvx writes to `.env.keys`. One whose bytes were committed in HEAD's
   history (a detached HEAD included), on a branch, a remote branch or a tag, under any path, gets
   "rotate it" (every object those refs reach is searched, so a key that arrived only in a merge

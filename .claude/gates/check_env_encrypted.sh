@@ -29,10 +29,12 @@ MODE="${1:-tracked}"
 # any keys, and its values are placeholders. gitleaks still scans it.
 ENV_PATTERN='(^|/)\.env($|\.)'
 EXEMPT='(^|/)\.env\.example$'
-# The private key under another name: any path ending in .keys, or (in git's modes) a staged or
-# tracked file holding a line in the shape dotenvx writes to .env.keys. The same shape is in
-# .githooks/pre-commit.d/11-env-encrypted, which decides whether to run this check at all.
-KEYS_PATTERN='\.keys$'
+# The private key under another name: a file named .env.keys or <anything>.env.keys (as
+# `dotenvx -fk prod.env.keys` writes), or (in git's modes) a staged or tracked file holding a line
+# in the shape dotenvx writes to .env.keys. Not any name ending in .keys: docs/api.keys is no key
+# file, and the line check still catches a key inside it. The same name pattern and line shape are
+# in .githooks/pre-commit.d/11-env-encrypted, which decides whether to run this check at all.
+KEYS_PATTERN='\.env\.keys$'
 KEY_RE="DOTENV_PRIVATE_KEY[A-Z0-9_]*[ ]*=[ ]*[\"']?[0-9a-f]{64}"
 # KEYLINE_RE: a whole key line as dotenvx writes one (commented out or not), nothing else on it.
 # Only such a line is skipped when the rest of an env file holding a key is read: KEY_RE is
@@ -263,12 +265,12 @@ EOF
     [ -n "$f" ] || continue
     qf=$(qpath "$f")
     # The private key. Never committed, under any name — this is the one file
-    # whose leak makes every encrypted value in the repo readable: a .keys path, or a file
-    # the caller found holding a key line.
+    # whose leak makes every encrypted value in the repo readable: a .env.keys path (KEYS_PATTERN),
+    # or a file the caller found holding a key line.
     # kfile: the file is a key file by its own name. haskey: it is one, or the caller found a key
     # line in it. (Not one test on "$f.keys", which never equals "$f": a real .env.keys holding a
     # key line got the advice for an ordinary file.)
-    case "$f" in *.keys|*.keys.*) kfile=1 ;; *) kfile=0 ;; esac
+    case "$f" in *.env.keys|*.env.keys.*) kfile=1 ;; *) kfile=0 ;; esac
     haskey=$kfile
     case "
 $keyfiles
@@ -709,8 +711,9 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
     "mkdir -p 'a*[b]' 'a!b' && printf 'A=\n' > 'a!b/.env' && printf 'x\n' > t && ln -s ../t 'a*[b]/.env' && git add -A" \
     "BLOCK 'a*[b]/.env' — a symlinked .env isn't allowed" "BLOCK 'a*[b]/.env':1"
   # A line break in a path that is not an env file, and a backslash and an n in a name (two plain
-  # characters, which git quotes as "foo\\new.txt" without -z), both commit.
-  for shape in 'foo\new.txt' "$(printf 'a\nb.txt')"; do
+  # characters, which git quotes as "foo\\new.txt" without -z), both commit. So does a file merely
+  # ending in .keys with no key line in it (an API's key list in the docs is no dotenvx key file).
+  for shape in 'foo\new.txt' "$(printf 'a\nb.txt')" 'notes.keys'; do
     label=$(printf '%s' "$shape" | tr '\n' '|')
     d="$tmp/hook-pass-$(printf '%s' "$shape" | tr -c 'A-Za-z0-9' '-')"
     ( iso_env
@@ -934,10 +937,10 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
   hook_case "a private key once stashed, saying to unstage it, not to rotate it" \
     "printf 'K=a\n' > .env.keys && git add .env.keys && git stash -q && printf 'K=a\n' > .env.keys && git add .env.keys && git rev-parse -q --verify refs/stash >/dev/null" \
     "unstage it (${cdtop}git rm --cached '.env.keys')" 'rotate'
-  # The private key under another name: any .keys path, or a key line in any staged file. The key
-  # is built at run time, so this file never holds the shape it looks for.
-  hook_case "a private key renamed to some.keys" \
-    "printf 'K=a\n' > some.keys && git add some.keys" "this is the dotenvx PRIVATE KEY"
+  # The private key under another name: a <name>.env.keys path, or a key line in any staged file.
+  # The key is built at run time, so this file never holds the shape it looks for.
+  hook_case "a private key renamed to prod.env.keys" \
+    "printf 'K=a\n' > prod.env.keys && git add prod.env.keys" "this is the dotenvx PRIVATE KEY"
   hook_case "a private key line in a file with another name" \
     "printf 'DOTENV_PRIVATE_KEY=\"%s\"\n' \"\$(printf '%064d' 0)\" > notes.txt && git add notes.txt" \
     "BLOCK 'notes.txt' — it holds a dotenvx PRIVATE KEY line. It must never be committed. It is staged but not committed yet, so it is not out: delete the key line from 'notes.txt'" \
@@ -1156,8 +1159,10 @@ case "$MODE" in
   # git or a helper that fails refuses (gitz).
   # A private key under any name: a staged file whose change holds a key line (-G), kept when the
   # staged copy still holds one (a removed key line is fine); in tracked mode, any tracked file.
+  # --no-textconv: -G reads the raw blob, as the commit hook's own diff does, never a textconv
+  # driver's rendering of it.
   --staged) all=$(gitz 0 diff --cached --name-only -z --diff-filter=ACMRT) \
-              && keyfiles=$(gitz 0 diff --cached --name-only -z --diff-filter=ACMRT -G"$KEY_RE") \
+              && keyfiles=$(gitz 0 diff --cached --name-only -z --no-ext-diff --no-textconv --diff-filter=ACMRT -G"$KEY_RE") \
               || { echo "  BLOCK — could not list the staged files (git or a helper process failed). Fix: run the check again." >&2; exit 1; } ;;
   # Tracked mode also reads env files on disk that git would take next: changed and not staged,
   # or new and not ignored. The commit hook reads only what is staged; this is the one look at them.

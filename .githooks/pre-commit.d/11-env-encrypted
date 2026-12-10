@@ -45,7 +45,7 @@ names=$(LC_ALL=C tr '\n\0' '\001\n' <"$staged") \
 rm -f "$staged"
 # Bytes (LC_ALL=C, -a): a staged name that is not valid UTF-8 must not make grep read the list
 # as binary (the gate's filt says more).
-LC_ALL=C grep -a -qE '(^|/)\.env($|\.)|\.keys$' <<EOF
+LC_ALL=C grep -a -qE '(^|/)\.env($|\.)|\.env\.keys$' <<EOF
 $names
 EOF
 named=$?
