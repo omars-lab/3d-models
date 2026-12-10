@@ -270,7 +270,8 @@ EOF
     # kfile: the file is a key file by its own name. haskey: it is one, or the caller found a key
     # line in it. (Not one test on "$f.keys", which never equals "$f": a real .env.keys holding a
     # key line got the advice for an ordinary file.)
-    case "$f" in *.env.keys|*.env.keys.*) kfile=1 ;; *) kfile=0 ;; esac
+    # .env.<name>.keys too (#1072 run 16, 14): it matches ENV_PATTERN, so it would get an env file's check.
+    case "$f" in *.env.keys|*.env.keys.*|*.env.*.keys) kfile=1 ;; *) kfile=0 ;; esac
     haskey=$kfile
     case "
 $keyfiles
@@ -568,6 +569,8 @@ self_test() {
   run_case "a plaintext value in .env"                 .env      'TOKEN=abc123
 '  1
   run_case "the private key under any name"           .env.keys 'DOTENV_PRIVATE_KEY=encrypted:looks-fine
+'  1
+  run_case "the private key as .env.<name>.keys"      .env.prod.keys 'DOTENV_PRIVATE_KEY=encrypted:looks-fine
 '  1
   run_case "a commented-out plaintext value"          .env      '# TOKEN=abc123
 '  1
