@@ -25,8 +25,16 @@ KEY_RE="DOTENV_PRIVATE_KEY[A-Z0-9_]*[ ]*=[ ]*[\"']?[0-9a-f]{64}"
 staged=$(mktemp) || { echo "pre-commit: could not make a temp file to list the staged files (mktemp failed) — refusing" >&2; exit 1; }
 git diff --cached --name-only -z --diff-filter=ACMRT >"$staged" \
   || { rm -f "$staged"; echo "pre-commit: could not list the staged files (git failed) — refusing" >&2; exit 1; }
-keyed=$(git diff --cached --name-only --diff-filter=ACMRT -G"$KEY_RE") \
-  || { rm -f "$staged"; echo "pre-commit: could not search the staged changes (git failed) — refusing" >&2; exit 1; }
+# A key line counts only when it is added: `git diff -G` also matches a removed line, and a commit
+# that only deletes one (gh-pages has no gate) was refused as "a private key is staged". The
+# added lines are marked `>` (no `+++ b/<path>` header starts with it), written to a file whose
+# git status is checked; grep then reads the file.
+added=$(mktemp) || { rm -f "$staged"; echo "pre-commit: could not make a temp file (mktemp failed) — refusing" >&2; exit 1; }
+git diff --cached -U0 --no-color --no-ext-diff --no-textconv --output-indicator-new='>' --diff-filter=ACMRT >"$added" \
+  || { rm -f "$staged" "$added"; echo "pre-commit: could not search the staged changes (git failed) — refusing" >&2; exit 1; }
+grep -qE "^>.*$KEY_RE" "$added"
+keyed=$?
+rm -f "$added"
 # No pipes: tr's status is checked on its own (in `tr | grep` a failed tr hands grep nothing,
 # which reads as "no env path" and skips the check), and grep reads a here-doc.
 names=$(tr '\n\0' '\001\n' <"$staged") \
@@ -36,8 +44,8 @@ grep -qE '(^|/)\.env($|\.)|\.keys$' <<EOF
 $names
 EOF
 named=$?
-# grep: 0 an env or key path, 1 none, anything else failed (refuses: the gate runs).
-if [ "$named" -eq 1 ] && [ -z "$keyed" ]; then
+# grep: 0 a match, 1 none, anything else failed (refuses: the gate runs). Both must be "none".
+if [ "$named" -eq 1 ] && [ "$keyed" -eq 1 ]; then
   exit 0
 fi
 # Same worktree caveat as 30-docs-gate: `gh-pages` carries `.githooks` and not

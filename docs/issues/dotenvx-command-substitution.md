@@ -88,9 +88,12 @@ The round-by-round history is in the commits and PRs (#1070, #1072). What holds 
   line in the shape dotenvx writes to `.env.keys`. One whose bytes were committed in HEAD's
   history (a detached HEAD included), on a branch, a remote branch or a tag, under any path, gets
   "rotate it" (every object those refs reach is searched, so a key that arrived only in a merge
-  commit counts); when git can't read that history, or the clone is shallow, it says it can't
+  commit counts), and so does a new copy that still holds a key line from any committed copy
+  of the same path (a second key added to a committed `.env.keys` keeps the first, which is
+  out); when git can't read that history, or the clone is shallow, it says it can't
   tell and to rotate to be safe, never "unstage it"; a new key staged over an old one, one only
-  ever stashed, or an empty file gets "unstage it". `make validate-env` also reads env files on
+  ever stashed, or an empty file gets "unstage it". The commit hook sends a change to the check
+  only when it adds a key-shaped line, not when it only removes one. `make validate-env` also reads env files on
   disk that are changed and not staged, or new and not ignored, under a line saying they are
   the copies on disk (a tracked file's git copy is checked first). `--file` on a missing path
   refuses, and on a file that is not an env file, or on `.env.example` (a template it does not
@@ -103,7 +106,8 @@ The round-by-round history is in the commits and PRs (#1070, #1072). What holds 
   `tr | grep` let a plaintext `.env` through when tr failed). Each helper reads a temp file or a
   here-doc and its own status is checked, and a helper that fails can only turn a pass into a
   refusal, never the reverse. `bambu setup check-env` with no file and no `.env` fails, saying
-  nothing was checked.
+  nothing was checked; so does the repo's own `.env` named by path. Any other missing path, a
+  `.env` in a mistyped folder included, is "not found. Fix: check the path".
 - **It fails closed when a helper dies.** macOS's `/bin/dash` crashes a forked child now and
   then; a list or a name a crashed helper left empty is refused, never read as "nothing here"
   (omars-lab/3d-models#1073).

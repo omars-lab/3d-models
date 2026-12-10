@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -150,14 +150,23 @@ describe("setup check-env", () => {
       const err = vi.spyOn(console, "error").mockImplementation(() => {});
       try {
         // The setup skill runs `bambu setup check-env .env`, naming the file: on a new machine
-        // it is not there yet, which is not a typo.
-        expect(runCheckEnv(join(dir, ".env"))).toBe(1);
+        // the repo's own .env is not there yet, which is not a typo.
+        expect(runCheckEnv(join(dir, ".env"), dir)).toBe(1);
         expect(String(err.mock.calls[0]?.[0])).toMatch(/no \.env here yet, so nothing was checked/);
         expect(String(err.mock.calls[0]?.[0])).not.toMatch(/check the path/);
         err.mockClear();
-        // A typo in any other name is still "not found".
-        expect(runCheckEnv(join(dir, ".evn"))).toBe(1);
+        // A typo in the name is still "not found".
+        expect(runCheckEnv(join(dir, ".evn"), dir)).toBe(1);
         expect(String(err.mock.calls[0]?.[0])).toMatch(/not found\. Fix: check the path/);
+        err.mockClear();
+        // So is a .env in any folder but the repo's: a typo in the folder, which exists or not,
+        // must not read as a new machine (dotenvx set would then make a stray .env there).
+        mkdirSync(join(dir, "other"));
+        for (const wrong of [join(dir, "nosuch", ".env"), join(dir, "other", ".env")]) {
+          expect(runCheckEnv(wrong, dir)).toBe(1);
+          expect(String(err.mock.calls[0]?.[0])).toMatch(/not found\. Fix: check the path/);
+          err.mockClear();
+        }
       } finally {
         err.mockRestore();
       }

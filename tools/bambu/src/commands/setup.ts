@@ -12,7 +12,7 @@ import { Command } from "commander";
 import { connect as netConnect } from "node:net";
 import { existsSync } from "node:fs";
 import { bambuRepoRoot, checkEnvFile, loadConfig, mask, mcpJsonPath, readMcpJson, type PrinterConfig } from "../config.js";
-import { basename, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { probeStudio } from "../backends/studio-cli.js";
 import { appInstalled } from "../backends/applescript.js";
 import { McpBackend } from "../backends/mcp.js";
@@ -95,9 +95,17 @@ export function runCheckEnv(file: string | undefined, root?: string): number {
     console.error(`could not find this repo's .env: ${(e as Error).message} Or name the file: bambu setup check-env <file>.`);
     return 1;
   }
-  // A file the user named must be there: a typo is not a pass. A named `.env` (the setup skill
-  // runs `check-env .env`) that is missing is a new machine, not a typo: the reason below.
-  if (file !== undefined && !existsSync(target) && basename(target) !== ".env") {
+  // A file the user named must be there: a typo is not a pass. The one exception is this repo's
+  // own .env named by path (the setup skill runs `check-env .env` from the repo root): missing,
+  // that is a new machine, given the reason below. Any other path, a .env in a mistyped folder
+  // included, is "not found", so dotenvx set is never pointed at a stray .env.
+  let repoEnv: string | undefined;
+  try {
+    repoEnv = resolve(join(root ?? bambuRepoRoot(), ".env"));
+  } catch {
+    repoEnv = undefined;   // no repo root found: no named path is this repo's .env
+  }
+  if (file !== undefined && !existsSync(target) && target !== repoEnv) {
     console.error(`${target}: not found. Fix: check the path; with no path, check-env reads this repo's .env.`);
     return 1;
   }

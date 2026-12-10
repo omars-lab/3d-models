@@ -190,8 +190,27 @@ key_committed() {
   # A line is "<id>" or "<id> <path>": the id is the first field.
   awk -v b="$blob" '$1 == b { f = 1; exit } END { exit f ? 0 : 1 }' "$kobjs"
   kr=$?
+  [ "$kr" -le 1 ] || { rm -f "$kobjs"; return 2; }
+  [ "$kr" -eq 1 ] || { rm -f "$kobjs"; return 0; }
+  # A new blob can still hold a committed key: a second key added to a .env.keys already in
+  # history keeps the first, which is out. So each key line of the staged copy is looked for in
+  # every committed copy of the same path; one found means committed (rotate). A copy holding
+  # none of them (a new key staged over an old one) stays "not committed".
+  kd=$(mktemp -d) || { rm -f "$kobjs"; return 2; }
+  KC_PATH=$1 awk 'length($0) > 41 && substr($0, 42) == ENVIRON["KC_PATH"] { print $1 }' "$kobjs" >"$kd/ids" \
+    || { rm -rf "$kd" "$kobjs"; return 2; }
   rm -f "$kobjs"
-  [ "$kr" -le 1 ] || return 2
+  git show ":$1" >"$kd/staged" 2>/dev/null || { rm -rf "$kd"; return 2; }
+  grep -E "$KEY_RE" "$kd/staged" >"$kd/keys"
+  kr=$?
+  if [ "$kr" -ne 0 ]; then rm -rf "$kd"; [ "$kr" -eq 1 ] && return 1; return 2; fi
+  kr=1
+  while IFS= read -r kid; do
+    git cat-file blob "$kid" >"$kd/old" 2>/dev/null || { kr=2; break; }
+    grep -qFxf "$kd/keys" "$kd/old"
+    case $? in 0) kr=0; break ;; 1) ;; *) kr=2; break ;; esac
+  done <"$kd/ids"
+  rm -rf "$kd"
   return "$kr"
 }
 
@@ -794,6 +813,25 @@ DOTENV_PUBLIC_KEY="02abababababababababababababababababababababababababababababa
     "printf '%s\n' '$plain' > .env && git add .env && git commit -q -m e && printf '%s\n' '$plain' 'B=two' > .env" \
     "The copies on disk (changes not staged yet, or not tracked"
   HC_TRACKED=""
+  # Key lines in the shape dotenvx writes, made here (never written out in this file, which
+  # would then hold one): 64 hex digits each.
+  k1="DOTENV_PRIVATE_KEY=$(printf '%064d' 1)"; k2="DOTENV_PRIVATE_KEY_CI=$(printf '%064d' 2)"
+  # A second key added to a .env.keys already in history keeps the first, which is out: rotate.
+  hook_case "a second private key added to a committed .env.keys, saying to rotate it" \
+    "printf '%s\n' '$k1' > .env.keys && git add .env.keys && git commit -q -m k && printf '%s\n' '$k1' '$k2' > .env.keys && git add .env.keys" \
+    'already committed, so every value it opens is exposed: rotate it' 'unstage'
+  # Only an added key line counts: a commit that removes one (in a worktree with no gate, as
+  # gh-pages is) passes, and one that adds one is still refused there.
+  ( iso_env
+    iso_repo "$tmp/nogate" && printf '%s\n' 'notes' "$k1" > notes.txt && git add notes.txt && git commit -q -m n \
+      && printf 'notes\n' > notes.txt && git add notes.txt && sh "$hook_src" >/dev/null 2>"$tmp/nogate-rm.out" \
+      && printf '%s\n' 'notes' "$k2" > notes.txt && git add notes.txt && ! sh "$hook_src" >/dev/null 2>"$tmp/nogate-add.out" ) \
+    && grep -q 'is staged but this worktree has no' "$tmp/nogate-add.out"
+  if [ $? -eq 0 ]; then
+    echo "  ok    a removed key line passes the hook with no gate; an added one is refused"
+  else
+    echo "  FAIL  the hook with no gate: $(cat "$tmp/nogate-rm.out" "$tmp/nogate-add.out" 2>/dev/null | head -1)"; failures=$((failures + 1))
+  fi
   hook_case "a new private key, saying to add it to .gitignore" \
     "printf 'K=a\n' > .env.keys && git add .env.keys" \
     "unstage it (${cdtop}git rm --cached '.env.keys') and add it to .gitignore" 'rotate'
