@@ -144,6 +144,28 @@ describe("setup check-env", () => {
     }
   });
 
+  it("on a named .env that is not there yet, gives the same reason as with no file named", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bambu-check-env-"));
+    try {
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        // The setup skill runs `bambu setup check-env .env`, naming the file: on a new machine
+        // it is not there yet, which is not a typo.
+        expect(runCheckEnv(join(dir, ".env"))).toBe(1);
+        expect(String(err.mock.calls[0]?.[0])).toMatch(/no \.env here yet, so nothing was checked/);
+        expect(String(err.mock.calls[0]?.[0])).not.toMatch(/check the path/);
+        err.mockClear();
+        // A typo in any other name is still "not found".
+        expect(runCheckEnv(join(dir, ".evn"))).toBe(1);
+        expect(String(err.mock.calls[0]?.[0])).toMatch(/not found\. Fix: check the path/);
+      } finally {
+        err.mockRestore();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("fails with no file named and no .env, saying why: nothing was checked", () => {
     const dir = mkdtempSync(join(tmpdir(), "bambu-check-env-"));
     try {

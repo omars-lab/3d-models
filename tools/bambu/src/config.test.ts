@@ -209,7 +209,7 @@ describe("fromDotenv", () => {
     const dir = tempDir("bambu hint's ");
     try {
       const file = join(dir, ".env.x");
-      const script = `eval "$(sed -n '/^qpath()/p;/^fix_hint()/,/^}/p;/^fix_hint_char()/,/^}/p;/^check_then_set()/,/^}/p' "$1")"; ` +
+      const script = `eval "$(sed -n '/^qpath()/,/^}/p;/^fix_hint()/,/^}/p;/^fix_hint_char()/,/^}/p;/^check_then_set()/,/^}/p' "$1")"; ` +
         `mode=--file; fix_hint "$2" "$3"; fix_hint_char "$2" "$3"`;
       for (const sh of ["sh", "dash"]) {
         let out: string[];

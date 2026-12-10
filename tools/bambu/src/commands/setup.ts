@@ -12,7 +12,7 @@ import { Command } from "commander";
 import { connect as netConnect } from "node:net";
 import { existsSync } from "node:fs";
 import { bambuRepoRoot, checkEnvFile, loadConfig, mask, mcpJsonPath, readMcpJson, type PrinterConfig } from "../config.js";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { probeStudio } from "../backends/studio-cli.js";
 import { appInstalled } from "../backends/applescript.js";
 import { McpBackend } from "../backends/mcp.js";
@@ -95,8 +95,9 @@ export function runCheckEnv(file: string | undefined, root?: string): number {
     console.error(`could not find this repo's .env: ${(e as Error).message} Or name the file: bambu setup check-env <file>.`);
     return 1;
   }
-  // A file the user named must be there: a typo is not a pass.
-  if (file !== undefined && !existsSync(target)) {
+  // A file the user named must be there: a typo is not a pass. A named `.env` (the setup skill
+  // runs `check-env .env`) that is missing is a new machine, not a typo: the reason below.
+  if (file !== undefined && !existsSync(target) && basename(target) !== ".env") {
     console.error(`${target}: not found. Fix: check the path; with no path, check-env reads this repo's .env.`);
     return 1;
   }
