@@ -2,7 +2,7 @@
 plate: brick-figures-1
 recipe: brick-figures-1.yaml
 iteration: 11
-stage: proposed
+stage: approved
 times_printed: 0
 runs: []
 answers: "Which hole size lets a printed hat grip a real brick figure's head, how small can a role emblem print on a figure's shirt and still read, and do the parts of a 1.5x figure snap together and hold?"
@@ -131,6 +131,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
+| 2026-12-10 | approved | Omar, in chat after his Studio slice ("sklice ok", 1h32m, 31 g): "i want to send the plate in black" | iteration 11 @ 0f73d36aa9 in #000000 | |
 
 ## Timeline
 
