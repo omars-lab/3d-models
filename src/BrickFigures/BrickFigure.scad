@@ -120,8 +120,29 @@ module emblem_prism(unit, at, reach, from)
 // fails on these meshes):
 //   OpenSCAD -D 'show="emblem"' -D 'name="torso"' -o prism.stl src/BrickFigures/BrickFigure.scad
 //   blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/fit.py -- carve figure<k>x/torso.stl prism.stl out.stl 1.0
+// A face on the head: two eyes and a smile, a slight engraving, face_depth (0.5 mm) in
+// tools/ldraw/build-lib.sh (Omar, 2026-12-11: "also on the faces, can we add an ecnraving for eyes
+// and smile ? slight engraving"). Sizes at 1.5x, scaled with k: eyes 1.4 mm across, 4.8 mm apart;
+// the smile an arc 0.8 mm wide (two nozzle passes), 5.5 mm across. The head's round front is at
+// y = -13 units with its top at 0 (library frame, before the head is placed 24 units up); the
+// face's middle sits 11 units down. The prism starts at y = -10.8 units, behind the carve's skin
+// (the front plus 0.5 mm) and in front of the head's hollow, so it cuts only the front.
+face_z = (24 - 11) * S;      // the face's middle, in the posed frame
+module face_shape()
+    let(m = k / 1.5) {
+        for (x = [-2.4, 2.4]) translate([x * m, 1.0 * m]) circle(d = 1.4 * m, $fn = 24);
+        translate([0, 0.2 * m]) intersection() {
+            difference() { circle(r = 3.2 * m, $fn = 64); circle(r = 2.4 * m, $fn = 64); }
+            translate([-4 * m, -4 * m]) square([8 * m, 2.8 * m]);   // the bottom of the ring only
+        }
+    }
+module face_prism()
+    translate([0, 0, face_z]) rotate([90, 0, 0]) translate([0, 0, 10.8 * S])
+        linear_extrude(8 * S) face_shape();
+
 module emblem_for(n)
     if (n == "cap") patch_prism();
+    else if (n == "head") face_prism();
     else let(c = [for (e = carve) if (e[0] == n) e][0]) emblem_prism(c[1], c[2], c[3], c[4]);
 if (show == "emblem") emblem_for(name);
 
@@ -137,12 +158,14 @@ if (show == "emblem") emblem_for(name);
 // fit.py `place` then sets each on z = 0.
 //   OpenSCAD -D 'show="print"' -D 'name="arm-right"' -o out.stl src/BrickFigures/BrickFigure.scad
 // -D 'fitted="<dir>/"' reads the fitted parts from another folder (the joint test's variants), and
-// -D 'torso_carved="torso-LANA-carved"' one shirt's carved torso in it (build-figure.sh).
+// -D 'torso_carved="torso-LANA-carved"' one shirt's carved torso in it (build-figure.sh), and
+// -D 'head_file="head"' a head with no face (the joint test's heads, build-joint-test.sh).
 torso_carved = "torso-carved";
+head_file = "head-carved";
 // name, file in figure<k>x/, turn applied after the pose is undone
 printed = [
     ["torso",      torso_carved,   [0, 0, 0]],
-    ["head",       "head",         [0, 0, 0]],
+    ["head",       head_file,      [0, 0, 0]],
     ["cap",        "cap-carved",   [180, 0, 0]],
     ["hips",       "hips",         [0, 0, 0]],
     ["leg-right",  "leg-right",    [0, 0, 0]],

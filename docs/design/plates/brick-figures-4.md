@@ -1,7 +1,7 @@
 ---
 plate: brick-figures-4
 recipe: brick-figures-4.yaml
-iteration: 2
+iteration: 3
 stage: proposed
 times_printed: 0
 runs: []
@@ -10,13 +10,14 @@ kind: new
 maturity: experiment
 bets: []
 unblocks: []
-minutes: 204
+minutes: 206
 grams: 58
 bed_plates: 1
 risk: ok
 pictures:
   - brick-figures-4-media/bed.png
   - brick-figures-4-media/shirts.png
+  - brick-figures-4-media/face.png
 ---
 
 # brick-figures-4 — three whole figures: LANA, YARA and the CTO emblem
@@ -30,7 +31,7 @@ too, the same files: 39 pieces, and one print answers both. The recipe is
 [`brick-figures-4.yaml`](brick-figures-4.yaml), built by
 [`build-figure.sh 1.5 figure1.5x-2 emblem LANA YARA`](../../../tools/ldraw/build-figure.sh) and
 [`build-joint-test.sh 1.5`](../../../tools/ldraw/build-joint-test.sh). Time and weight come from the
-real slice (`bambu slice plate`): 3 h 24 min, 57.8 g, no warnings. The figures alone were
+real slice (`bambu slice plate`): 3 h 26 min, 57.6 g, no warnings. The figures alone were
 2 h 46 min, 46.6 g.
 
 ![brick-figures-4 on the bed: three figures' parts and the nine joint-test pieces](brick-figures-4-media/bed.png)
@@ -74,6 +75,15 @@ parts are reprinted. brick-figures-3 itself no longer needs printing.
 The same cap as brick-figures-3: upside down, no emblem, and a 7 mm round pocket on the crown for
 a sticker of an icon.
 
+## The face
+
+![A figure's head from the front: two round eyes and a smile, lightly engraved](brick-figures-4-media/face.png)
+
+Omar on this plate's page (2026-12-11): "can we add an ecnraving for eyes and smile ? slight
+engraving". Each figure's head has two eyes (1.4 mm across, 4.8 mm apart) and a smile (an arc
+0.8 mm wide, 5.5 mm across), engraved 0.5 mm deep. The smile is two nozzle passes wide. The
+joint test's heads stay plain, which is one more way to tell them from the figures' heads.
+
 ## How it was built
 
 - **One torso per shirt.** Every other part is one file used three times, so any head, arm or leg
@@ -105,3 +115,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 |---|---|---|
 | 2026-12-11 | proposed: Omar's comment on brick-figures-3's page asked for three whole figures with LANA, YARA and the larger emblem. Joints set to the middle of brick-figures-3's gaps, since it hasn't printed. While building, the YARA torso mended inside out (admesh's normal pass started from a face at a letter's corner) and the words ran off the shirt front; both fixed. Real slice 2 h 46 min, 46.6 g, no warnings | [brick-figures-3](brick-figures-3.md) |
 | 2026-12-11 | changed (iteration 2): brick-figures-3's nine joint-test pieces added, on Omar's "are we also adding the permutation of sizes that we can test?". 39 pieces; real slice 3 h 24 min, 57.8 g, no warnings | this page |
+| 2026-12-11 | changed (iteration 3): a face, two eyes and a smile engraved 0.5 mm, on each figure's head, on Omar's "can we add an ecnraving for eyes and smile ? slight engraving". Real slice 3 h 26 min, 57.6 g, no warnings | this page |

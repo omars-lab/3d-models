@@ -6,11 +6,12 @@
 #
 # Writes src/BrickFigures/ldraw<k>x/ (each library part converted and repaired, with its credit
 # line; parts already there are kept) and src/BrickFigures/<folder>/ (each part with its joint
-# gaps, the cap, one carved torso per shirt, and print/<part>.stl turned the way it prints and set
-# on the bed; each shirt's torso is print/torso-<shirt>.stl). A shirt is "emblem" (the CTO emblem)
-# or a word carved in its place (BrickFigure.scad `shirt`); with none given, "emblem". <folder> is
-# never one a plate already pins (figure1.5x, figure3x, figure1.5x-2 for brick-figures-4): those
-# keep the files their plates print from.
+# gaps, the cap, a face on the head, one carved torso per shirt, and print/<part>.stl turned the
+# way it prints and set on the bed; each shirt's torso is print/torso-<shirt>.stl). A shirt is
+# "emblem" (the CTO emblem) or a word carved in its place (BrickFigure.scad `shirt`); with none
+# given, "emblem". <folder> is never one a printed plate pins (figure1.5x, figure3x): those keep
+# the files that plate printed. figure1.5x-2 joins that list when brick-figures-4 prints; until
+# then a rebuild there updates the recipe's sha256 pins with it.
 # The steps, gaps and turns are explained in src/BrickFigures/BrickFigure.scad. Blender jobs run
 # one at a time: four at once ran the Mac out of memory (2026-12-09).
 #
@@ -23,7 +24,7 @@ k="${1:?$usage}"
 folder="${2:?$usage}"; folder="${folder%/}"; folder="${folder#./}"
 shift 2
 shirts=("$@"); [ "${#shirts[@]}" -gt 0 ] || shirts=(emblem); for s in "${shirts[@]}"; do case "$s" in ''|*[\"\\/]*) echo "shirt \"$s\": empty, or has a quote, backslash or slash" >&2; exit 1;; esac; done
-case "$folder" in ''|.|..|*/*) echo "$folder: a folder name under src/BrickFigures, not a path" >&2; exit 1;; figure1.5x|figure3x|figure1.5x-2) echo "$folder is pinned by a plate's recipe; pick a new folder" >&2; exit 1;; esac
+case "$folder" in ''|.|..|*/*) echo "$folder: a folder name under src/BrickFigures, not a path" >&2; exit 1;; figure1.5x|figure3x) echo "$folder is pinned by a plate's recipe; pick a new folder" >&2; exit 1;; esac
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 node="${NODE:-$HOME/.nvm/versions/node/v22.22.3/bin/node}"
 openscad="${OPENSCAD:-/Applications/OpenSCAD-2021.01.app/Contents/MacOS/OpenSCAD}"
@@ -80,6 +81,9 @@ for n in hips hand-right hand-left; do cp "$work/posed-$n.stl" "$out/$n.stl"; do
 #    carries no emblem since 2026-12-10), and each shirt carved 1 mm into its own torso.
 scad -D 'show="emblem"' -D 'name="cap"' -o "$work/emblem-cap.stl"; need "$work/emblem-cap.stl" emblem
 fit carve "$out/cap.stl" "$work/emblem-cap.stl" "$out/cap-carved.stl" "$patch_depth"; need "$out/cap-carved.stl" carve
+# A face on the head, face_depth (0.5 mm) deep: two eyes and a smile (BrickFigure.scad `face_prism`).
+scad -D 'show="emblem"' -D 'name="head"' -o "$work/emblem-head.stl"; need "$work/emblem-head.stl" emblem
+fit carve "$out/head.stl" "$work/emblem-head.stl" "$out/head-carved.stl" "$face_depth"; need "$out/head-carved.stl" carve
 for s in "${shirts[@]}"; do
   scad -D 'show="emblem"' -D 'name="torso"' -D "shirt=\"$s\"" -o "$work/emblem-torso-$s.stl"; need "$work/emblem-torso-$s.stl" emblem
   fit carve "$out/torso.stl" "$work/emblem-torso-$s.stl" "$out/torso-$s-carved.stl" "$carve_depth"; need "$out/torso-$s-carved.stl" carve

@@ -11,6 +11,9 @@
 #                 0.2, all loose). The middle of the three gaps brick-figures-3 tries: it has not
 #                 printed, and Omar asked for the figures before it did. Hips and legs unchanged.
 #   the cap       as on brick-figures-3: upside down, no emblem, a 7 mm sticker pocket on the crown
+#   the face      two eyes and a smile engraved 0.5 mm on each figure's head (Omar on this plate's
+#                 page, 2026-12-11: "can we add an ecnraving for eyes and smile ? slight engraving");
+#                 the joint test's heads stay plain
 #   joint test    brick-figures-3's nine joint pieces, the same files, so one print also picks each
 #                 gap (Omar on this plate's page, 2026-12-11: "are we also adding the permutation of
 #                 sizes that we can test?"). Each is tried on this plate's own figure parts; marks
@@ -50,22 +53,22 @@ items:
         sha256:  ec3327f1cb95c705079465bbd8400c9738f7be450a465efae50b62bef68a294a
         region:  torso-yara
   - label: HEAD-1
-    no_id: "one of three identical heads: any figure takes any"
+    no_id: "one of three identical heads, a face engraved on the front: any figure takes any"
     parts:
       - stl:     src/BrickFigures/figure1.5x-2/print/head.stl
-        sha256:  d22f23b9548bfd8ecd960bab06d024e415aa868cebd8dd6abdafdb40218c4810
+        sha256:  73f0ac10b3ac7f41996589f893e1fc5ac900306b57b54873ff6ff08890e6b9ad
         region:  head-1
   - label: HEAD-2
-    no_id: "one of three identical heads: any figure takes any"
+    no_id: "one of three identical heads, a face engraved on the front: any figure takes any"
     parts:
       - stl:     src/BrickFigures/figure1.5x-2/print/head.stl
-        sha256:  d22f23b9548bfd8ecd960bab06d024e415aa868cebd8dd6abdafdb40218c4810
+        sha256:  73f0ac10b3ac7f41996589f893e1fc5ac900306b57b54873ff6ff08890e6b9ad
         region:  head-2
   - label: HEAD-3
-    no_id: "one of three identical heads: any figure takes any"
+    no_id: "one of three identical heads, a face engraved on the front: any figure takes any"
     parts:
       - stl:     src/BrickFigures/figure1.5x-2/print/head.stl
-        sha256:  d22f23b9548bfd8ecd960bab06d024e415aa868cebd8dd6abdafdb40218c4810
+        sha256:  73f0ac10b3ac7f41996589f893e1fc5ac900306b57b54873ff6ff08890e6b9ad
         region:  head-3
   - label: CAP-1
     no_id: "one of three identical caps"

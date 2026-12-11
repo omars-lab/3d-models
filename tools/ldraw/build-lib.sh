@@ -14,6 +14,7 @@ scad() { "$openscad" -D "k=$k" "$@" "$src/BrickFigure.scad" 2>&1 | grep -E 'ERRO
 # How deep fit.py carve cuts: the shirt emblem, and the cap's sticker pocket (BrickFigure.scad).
 carve_depth=1.0
 patch_depth=0.6
+face_depth=0.5   # the head's eyes and smile: "slight engraving" (Omar, 2026-12-11)
 # need <file> <step>: the step must have written a non-empty file (OpenSCAD's errors do not stop it).
 need() { [ -s "$1" ] || { log build_failed "step=$2 missing=$1"; exit 1; }; }
 

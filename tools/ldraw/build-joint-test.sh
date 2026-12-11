@@ -43,7 +43,7 @@ for n in torso head arm-right arm-left hand-right; do
 whole() { local joint="$1" socket="$2" gap="$3" i="$4" sides="$5"; shift 5
   local v="$work/$joint-$i"; mkdir -p "$v"; local ins=(); for p in "$@"; do ins+=("$work/posed-$p.stl"); done
   fit cut "$work/posed-$socket.stl" "$v/$socket.stl" "$gap" "${ins[@]}"; need "$v/$socket.stl" cut
-  scad -D 'show="print"' -D "name=\"$socket\"" -D "fitted=\"$v/\"" -o "$v/print.stl"; need "$v/print.stl" print
+  scad -D 'show="print"' -D "name=\"$socket\"" -D "fitted=\"$v/\"" -D 'head_file="head"' -o "$v/print.stl"; need "$v/print.stl" print   # the test heads carry no face
   fit trim "$v/print.stl" "$v/slotted.stl" -999 999 -999 999 -999 999 "$i" "$sides"; need "$v/slotted.stl" trim
   fit place "$v/slotted.stl" "$out/$joint-$i.stl"; need "$out/$joint-$i.stl" place
   log piece "joint=$joint gap_mm=$gap slots=$i out=$out/$joint-$i.stl"; }
