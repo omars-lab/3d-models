@@ -104,6 +104,19 @@ could share the bed if both wait at once.
    sliced clean with `slice coaster`, which now takes ready-made color parts). Sources: `src/BrickFigures/`. Design:
    [brick-figure-design.md](../../design/pieces/brick-figure-design.md). Found by the
    personalbook trophy-case plan, 2026-12-07.
+- **Brick figure build: review leftovers, to ride with the next figure rebuild.** Accepted in the
+  reviews of #1076 and #1077 (2026-12-10 and 11), each in `tools/ldraw/`,
+  `src/BrickFigures/BrickFigure.scad` or `.claude/skills/blender-mesh/scripts/fit.py`:
+  - Wide capitals (M, W) can push a 4 to 6 letter shirt word past the flat front: measure the
+    carved prism's width instead of guessing from the letter count.
+  - `build-figure.sh` doesn't check the folder matches k, doesn't read the pinned folders from the
+    plate recipes (figure1.5x-2 joins once brick-figures-4 prints), and doesn't refuse `emblems/`.
+  - The 6-letter cap counts bytes under LANG=C, so it refuses accented words it should take.
+  - The inside-out mend and long-word fixes have no test that fails before the fix.
+  - Stale `torso_carved` and `head_file` defaults in `BrickFigure.scad`; `carve_depth` is set in
+    both it and `build-lib.sh`.
+  - `fit.py carve` has no lower bound for a short pocket; `fit.py measure`'s intersections can
+    silently do nothing; the trimmed log's notch_mm3 goes negative on a tag.
 - **See where Blender can save print time on other plates, starting with coaster pins.** Blender
   is now installed and runs without a window (`blender -b`); the [blender-mesh skill](../../../.claude/skills/blender-mesh/SKILL.md) already uses
   it to merge overlapping pieces into one closed solid and fill holes (the brick figure, 2026-12-09).
