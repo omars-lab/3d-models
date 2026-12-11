@@ -229,6 +229,31 @@ def _stall(st: dict, frame: dict, now: float, prev: str | None,
     return []
 
 
+def _is_whole(frame: dict) -> bool:
+    """A report with a state and a job name, or the printer done with any job (IDLE or FINISH
+    with no name): that is the printer moving on, so it is read as it is."""
+    state = frame.get("gcode_state")
+    return bool(state) and (bool(frame.get("subtask_name")) or state in ("IDLE", "FINISH"))
+
+
+def _fill_in(frame: dict, last: dict) -> dict:
+    """Any other report is a partial one: the printer sends only what changed, and Bambu's own
+    clients lay it over the last report. The X2D sent ones with no state and no job name 16
+    minutes into brick-figures-4 (2026-12-11), and the watch, reading them whole, ended twice as
+    "the printer moved on to nothing (UNKNOWN)" while the print ran on. A field the partial one
+    leaves out or empty keeps its last value, and so does one it sends as 0 over a real value (a
+    0 layer or percent mid-print is not news). With no earlier report there is nothing to fill
+    from, so the partial one reads as not ours, and a plate that never shows up is still lost."""
+    if _is_whole(frame):
+        return frame
+    out = dict(last)
+    for k, v in frame.items():
+        if v in (None, "") or (v == 0 and last.get(k)):
+            continue
+        out[k] = v
+    return out
+
+
 def step(st: dict, frame: dict | None, now: float, plate: str, lost_after_s: float,
          stall_after_s: float = 900) -> tuple[dict, list[tuple[str, str]]]:
     """One poll's worth of change. `st` is the watch so far; returns it updated and the new
@@ -236,8 +261,14 @@ def step(st: dict, frame: dict | None, now: float, plate: str, lost_after_s: flo
     st = dict(st)
     if frame is None:
         return st, _no_reply(st, now, lost_after_s)
-    st["last_reply"] = now
     st.setdefault("started", now)
+    # Only a report that says what the printer is doing counts as hearing from it: one with just
+    # temperatures, or nothing, would otherwise keep a stuck printer from ever reading as lost.
+    if frame.get("gcode_state") or frame.get("subtask_name"):
+        st["last_reply"] = now
+    elif lost := _no_reply(st, now, lost_after_s):
+        return st, lost
+    frame = _fill_in(frame, st.get("frame") or {})
     state = str(frame.get("gcode_state") or "UNKNOWN")
     code = error_code(frame.get("print_error"))
     st["frame"] = frame
@@ -841,6 +872,24 @@ def self_test() -> int:
 
     got = _run([_f("RUNNING", 3, 10), _f("IDLE", job="")])
     check(got == ["watching", "stopped"], "the printer moved on: stopped ends the watch", got)
+    got = _run([_f("RUNNING", 3, 10), _f("", job=""), _f("RUNNING", 4, 12)])
+    check(got == ["watching"], "a partial report (no state, no job) is not a stop "
+          "(brick-figures-4, 2026-12-11)", got)
+    got = _run([_f("RUNNING", 3, 10), _f("", 3, 10, err=0x0700_2000, job="")])
+    check(got == ["watching", "error"], "an error that comes in a partial report is kept", got)
+    got = _run([_f("RUNNING", 3, 10), _f("PAUSE", 3, 10), _f("", job=""), _f("RUNNING", 3, 10)])
+    check(got == ["watching", "paused", "resumed"],
+          "a partial report keeps the last state: a pause still ends in resumed", got)
+    got = _run([_f("", job="")] * 3, lost=60)
+    check(got == ["lost"], "only partial reports and the plate never seen: lost in time", got)
+    got = _run([_f("RUNNING", 3, 10)] + [{"nozzle_temper": 220}] * 2, lost=60)
+    check(got == ["watching", "lost"], "a printer sending only temperatures is lost in time", got)
+    got = _run([_f("RUNNING", 3, 10), {"gcode_state": "PAUSE"}, _f("RUNNING", 3, 10)])
+    check(got == ["watching", "paused", "resumed"],
+          "a partial report with a state but no job name is still ours", got)
+    got = _run([_f("RUNNING", 3, 10), {"gcode_state": "RUNNING", "layer_num": 0, "mc_percent": 0},
+                _f("RUNNING", 3, 10)])
+    check(got == ["watching"], "a partial report's 0 layer and percent do not overwrite real ones", got)
     got = _run([_f("RUNNING", 3, 10), _f("FAILED", 3, 10, err=83918929)])
     check(got == ["watching", "failed"], "a failed print ends the watch", got)
 
