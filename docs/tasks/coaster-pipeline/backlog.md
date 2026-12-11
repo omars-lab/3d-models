@@ -105,8 +105,8 @@ could share the bed if both wait at once.
    [brick-figure-design.md](../../design/pieces/brick-figure-design.md). Found by the
    personalbook trophy-case plan, 2026-12-07.
 - **Brick figure build: review leftovers, to ride with the next figure rebuild.** Accepted in the
-  reviews of #1076 and #1077 (2026-12-10 and 11), each in `tools/ldraw/` or
-  `.claude/skills/blender-mesh/scripts/fit.py`:
+  reviews of #1076 and #1077 (2026-12-10 and 11), each in `tools/ldraw/`,
+  `src/BrickFigures/BrickFigure.scad` or `.claude/skills/blender-mesh/scripts/fit.py`:
   - Wide capitals (M, W) can push a 4 to 6 letter shirt word past the flat front: measure the
     carved prism's width instead of guessing from the letter count.
   - `build-figure.sh` doesn't check the folder matches k, doesn't read the pinned folders from the
