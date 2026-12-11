@@ -174,6 +174,8 @@ export class MqttBackend {
   private client: mqtt.MqttClient | null = null;
   private lastStatus: Record<string, unknown> = {};
   private lastStatusTime = 0;
+  /** How many full reports (ones that carry `gcode_state`) have arrived on this connection. */
+  private fullReports = 0;
   readonly config: PrinterConfig;
 
   constructor(config: PrinterConfig = loadConfig()) {
@@ -257,12 +259,7 @@ export class MqttBackend {
 
       client.on("message", (_topic, payload) => {
         try {
-          const data = JSON.parse(payload.toString()) as Record<string, unknown>;
-          const status = (data.print ?? data.mc_print) as Record<string, unknown> | undefined;
-          if (status) {
-            this.lastStatus = { ...this.lastStatus, ...status };
-            this.lastStatusTime = Date.now();
-          }
+          this.onReport(JSON.parse(payload.toString()) as Record<string, unknown>);
         } catch {
           /* non-JSON or partial frame — ignore, the next report supersedes it */
         }
@@ -310,18 +307,47 @@ export class MqttBackend {
   }
 
   /**
-   * Ask the printer to push its full state, then return the cached report. `pushall` is fire-and-
-   * forget (the printer answers asynchronously on the report topic), so we wait a beat for the frame
-   * to arrive. This sends a status *request* only — it moves no axis and starts no print.
+   * One message on the report topic. The printer pushes small updates (only what changed) as well
+   * as the full report `pushall` asks for; each is laid over the last, the way Bambu's own clients
+   * keep the printer's state. A message that carries `gcode_state` is a full report.
    */
-  async requestStatus(settleMs = 2500): Promise<PrinterStatus> {
+  onReport(data: Record<string, unknown>): void {
+    const status = (data.print ?? data.mc_print) as Record<string, unknown> | undefined;
+    if (!status) return;
+    this.lastStatus = { ...this.lastStatus, ...status };
+    this.lastStatusTime = Date.now();
+    if (status.gcode_state !== undefined) this.fullReports += 1;
+  }
+
+  /**
+   * Ask the printer to push its full state, then return the report. `pushall` is fire-and-forget
+   * (the printer answers asynchronously on the report topic), so this waits at least `settleMs`, and
+   * then until the full report has arrived, up to `timeoutMs`. Returning after the settle alone gave
+   * back only the small updates when the full report was slow: no state and no job name, which the
+   * print monitor read as the printer moving on, twice in brick-figures-4's first 20 minutes
+   * (2026-12-11). No full report in time is an error, never a partial status. This sends a status
+   * *request* only: it moves no axis and starts no print.
+   */
+  async requestStatus(settleMs = 2500, timeoutMs = 15_000): Promise<PrinterStatus> {
     if (!this.client) throw new Error("MQTT not connected");
+    const before = this.fullReports;
     const message = JSON.stringify({ pushing: { sequence_id: "0", command: "pushall" } });
     ev("mqtt_pushall", { topic: this.requestTopic });
+    const started = Date.now();
     await new Promise<void>((resolve, reject) => {
       this.client!.publish(this.requestTopic, message, (err) => (err ? reject(err) : resolve()));
     });
     await new Promise((r) => setTimeout(r, settleMs));
+    while (this.fullReports === before) {
+      if (Date.now() - started >= timeoutMs) {
+        ev("mqtt_pushall_timeout", { timeout_ms: timeoutMs });
+        throw new Error(
+          `the printer sent no full report within ${timeoutMs / 1000}s of asking (pushall); ` +
+            `only small updates came. Run it again; if it keeps happening, check the printer's Wi-Fi.`,
+        );
+      }
+      await new Promise((r) => setTimeout(r, 100));
+    }
     return this.getCachedStatus();
   }
 
