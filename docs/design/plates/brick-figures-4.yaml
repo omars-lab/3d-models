@@ -11,6 +11,10 @@
 #                 0.2, all loose). The middle of the three gaps brick-figures-3 tries: it has not
 #                 printed, and Omar asked for the figures before it did. Hips and legs unchanged.
 #   the cap       as on brick-figures-3: upside down, no emblem, a 7 mm sticker pocket on the crown
+#   joint test    brick-figures-3's nine joint pieces, the same files, so one print also picks each
+#                 gap (Omar on this plate's page, 2026-12-11: "are we also adding the permutation of
+#                 sizes that we can test?"). Each is tried on this plate's own figure parts; marks
+#                 (slots or tag holes) tell them from the figures' own heads and arms.
 #
 # Only the torsos differ between figures: every other part is the same file three times, and any
 # figure takes any of them. Each part mended by admesh and through Studio's mesh check. One color,
@@ -207,3 +211,59 @@ items:
       - stl:     src/BrickFigures/figure1.5x-2/print/hand-left.stl
         sha256:  9b181437bb3e47b20430b6c6171963a947694c84bc8ada06c8df5d5421f75e40
         region:  hand-6
+
+  # brick-figures-3's joint test, the same files and pins.
+  - label: NECK-1
+    no_id: "one slot on its back: neck gap 0.00 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/neck-1.stl
+        sha256:  a260104ab55725332d81e8b3b67423788581c6bc4b8bcbc7f951bbf215ab10e2
+        region:  neck-1
+  - label: NECK-2
+    no_id: "two slots on its back: neck gap 0.05 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/neck-2.stl
+        sha256:  8cfe317b149a641bef622a74000fd8770cb0c9737701636d5fa18e3e33ce80c4
+        region:  neck-2
+  - label: NECK-3
+    no_id: "three slots on its back: neck gap 0.10 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/neck-3.stl
+        sha256:  dd9fbe5a03a1e2ed7a260eba67fb05acca512d40f4b081a34dfee46ca28319b3
+        region:  neck-3
+  - label: WRIST-1
+    no_id: "one hole in the tag under it: wrist gap 0.00 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/wrist-1.stl
+        sha256:  1db413ab1bcd244ba626f17897dd118f3007d15d4167067428887c4e0a897441
+        region:  wrist-1
+  - label: WRIST-2
+    no_id: "two holes in the tag under it: wrist gap 0.05 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/wrist-2.stl
+        sha256:  a0e195af486670606f2f31e2983eda4ef4d4b417f1aa98c83360ca53579535af
+        region:  wrist-2
+  - label: WRIST-3
+    no_id: "three holes in the tag under it: wrist gap 0.10 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/wrist-3.stl
+        sha256:  1be606d3e81f85cdd845a0caecb2595ebe0482f3b7bf9d587da129f13246c308
+        region:  wrist-3
+  - label: SHOULDER-1
+    no_id: "one slot on its back: shoulder gap 0.05 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/shoulder-1.stl
+        sha256:  8556188b7e5a032b688108d86dde03c25c7bd0cb89a293e20aa34403e2f417d7
+        region:  shoulder-1
+  - label: SHOULDER-2
+    no_id: "two slots on its back: shoulder gap 0.10 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/shoulder-2.stl
+        sha256:  83b65720b0fe6dcbd62a10d25fd1392629c3bc23ff001361fe65d761991f88e0
+        region:  shoulder-2
+  - label: SHOULDER-3
+    no_id: "three slots on its back: shoulder gap 0.15 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/shoulder-3.stl
+        sha256:  dfd19f01c14d6b823f727fec6ebaed174bf1e95c4abc5da601db57cfc0109049
+        region:  shoulder-3
