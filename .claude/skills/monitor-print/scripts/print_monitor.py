@@ -229,6 +229,19 @@ def _stall(st: dict, frame: dict, now: float, prev: str | None,
     return []
 
 
+def _fill_in(frame: dict, last: dict) -> dict:
+    """A report with no state is a partial one: the printer sends only what changed, the way
+    Bambu's own clients read it. Each field it leaves out or empty is taken from the last report.
+    The X2D sent ones with no state and no job name 16 minutes into brick-figures-4 (2026-12-11),
+    and the watch, reading them whole, ended twice as "the printer moved on to nothing (UNKNOWN)"
+    while the print ran on. A report that has a state is whole: IDLE with no job name is the
+    printer moving on. With no earlier report there is nothing to fill from, so the partial one
+    reads as not ours, and a plate that never shows up is still lost in time."""
+    if frame.get("gcode_state"):
+        return frame
+    return {**last, **{k: v for k, v in frame.items() if v not in (None, "")}}
+
+
 def step(st: dict, frame: dict | None, now: float, plate: str, lost_after_s: float,
          stall_after_s: float = 900) -> tuple[dict, list[tuple[str, str]]]:
     """One poll's worth of change. `st` is the watch so far; returns it updated and the new
@@ -238,11 +251,7 @@ def step(st: dict, frame: dict | None, now: float, plate: str, lost_after_s: flo
         return st, _no_reply(st, now, lost_after_s)
     st["last_reply"] = now
     st.setdefault("started", now)
-    # A report with neither a state nor a job name is a partial one, not another job: the X2D
-    # sent one 16 minutes into brick-figures-4 (2026-12-11) and the watch ended as "the printer
-    # moved on to nothing (UNKNOWN)" while the print ran on. It says nothing, so it makes no row.
-    if not frame.get("gcode_state") and not frame.get("subtask_name"):
-        return st, []
+    frame = _fill_in(frame, st.get("frame") or {})
     state = str(frame.get("gcode_state") or "UNKNOWN")
     code = error_code(frame.get("print_error"))
     st["frame"] = frame
@@ -849,6 +858,13 @@ def self_test() -> int:
     got = _run([_f("RUNNING", 3, 10), _f("", job=""), _f("RUNNING", 4, 12)])
     check(got == ["watching"], "a partial report (no state, no job) is not a stop "
           "(brick-figures-4, 2026-12-11)", got)
+    got = _run([_f("RUNNING", 3, 10), _f("", 3, 10, err=0x0700_2000, job="")])
+    check(got == ["watching", "error"], "an error that comes in a partial report is kept", got)
+    got = _run([_f("RUNNING", 3, 10), _f("PAUSE", 3, 10), _f("", job=""), _f("RUNNING", 3, 10)])
+    check(got == ["watching", "paused", "resumed"],
+          "a partial report keeps the last state: a pause still ends in resumed", got)
+    got = _run([_f("", job="")] * 3, lost=60)
+    check(got == ["lost"], "only partial reports and the plate never seen: lost in time", got)
     got = _run([_f("RUNNING", 3, 10), _f("FAILED", 3, 10, err=83918929)])
     check(got == ["watching", "failed"], "a failed print ends the watch", got)
 
