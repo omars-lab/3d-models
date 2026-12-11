@@ -122,7 +122,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 ## The print
 
-The print as the chamber camera saw it: 28 pictures from 16:15 to 19:54 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log.
+The print as the chamber camera saw it: 28 pictures from 16:15 to 19:54 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log. The two `stopped` rows there, at 16:31 and 16:33, are not stops: the print ran on, and the watch read a partial status as the printer moving on ([why](../../issues/partial-printer-reports.md)).
 
 ![brick-figures-4 printing, as the chamber camera saw it](brick-figures-4-media/timelapse.webp)
 
