@@ -53,6 +53,12 @@ describe("requestStatus", () => {
     expect(Date.now() - started).toBeLessThan(1000);
   });
 
+  it("fails at once when the connection closed before the ask, rather than hang at the publish", async () => {
+    const b = backend([]);
+    ((b as unknown as { client: { connected?: boolean } }).client).connected = false;
+    await expect(b.requestStatus(20, 5000)).rejects.toThrow(/connection to the printer closed/);
+  });
+
   it("does not take a small state-change push (a state, no job name) for the full report", async () => {
     const b = backend([
       { afterMs: 5, report: { gcode_state: "PAUSE" } },

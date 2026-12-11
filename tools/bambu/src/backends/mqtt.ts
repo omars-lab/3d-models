@@ -179,7 +179,7 @@ export class MqttBackend {
   private client: mqtt.MqttClient | null = null;
   private lastStatus: Record<string, unknown> = {};
   private lastStatusTime = 0;
-  /** How many full reports (ones that carry `gcode_state`) have arrived on this connection. */
+  /** How many full reports (ones that carry `gcode_state` and `subtask_name`) have arrived on this connection. */
   private fullReports = 0;
   readonly config: PrinterConfig;
 
@@ -339,6 +339,11 @@ export class MqttBackend {
    */
   async requestStatus(settleMs = 2500, timeoutMs = 15_000): Promise<PrinterStatus> {
     if (!this.client) throw new Error("MQTT not connected");
+    // mqtt.js queues a QoS 0 publish on a closed client and never calls back (reconnectPeriod 0),
+    // so a connection that dropped before this call would hang at the publish below, forever.
+    if (this.client.connected === false) {
+      throw new Error("the connection to the printer closed before asking for its full report (pushall)");
+    }
     const before = this.fullReports;
     const message = JSON.stringify({ pushing: { sequence_id: "0", command: "pushall" } });
     ev("mqtt_pushall", { topic: this.requestTopic });
