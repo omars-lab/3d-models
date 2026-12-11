@@ -37,6 +37,16 @@ plate, then anything you can't see before sending, then config ergonomics.
    per print, and nothing more. Packing by hand has come up once (sheets-04d, rows), so per
    the [skill precedent](../../design/process/dsl-extension-skill-evaluation.md) a second plate
    that wants packing comes before the skill. Session task board, 2026-10-03.
+- **Status reads: leftovers from #1081's review.** In `tools/bambu/src/backends/mqtt.ts` and
+  `tools/bambu/src/commands/status.ts`, to ride with the next change there:
+  - A full report is one with both `gcode_state` and `subtask_name`. That is checked on the X2D
+    printing and just after a print (FINISH), not after a power-on with no job yet. The first
+    status read after the next power-on: if it fails with "no full report", look at whether the
+    answer leaves out `subtask_name`, and key the rule on what it does carry.
+  - A small push that carried both fields could end the wait before the full answer; none was
+    seen in two captures (16 messages, all full).
+  - `status monitor` tells a fatal error from a slow one by its wording, and Ctrl+C can take up to
+    17 s to stop it.
 
 ## Waiting on Omar
 

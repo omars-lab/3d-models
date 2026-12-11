@@ -46,14 +46,28 @@ function requireConfigured(cfg: PrinterConfig): void {
   }
 }
 
-/** Send each switch, wait out Studio's hold, then read them all back. Exit 1 on any ✗. */
+/**
+ * Send each switch, wait out Studio's hold, then read them all back. Exit 1 on any ✗. A read-back
+ * that times out is not a failed switch: the switches went out, only the check did not come back,
+ * so it says so and exits 3 (not verified), and `bambu options show` checks again.
+ */
 async function applySwitches(mqtt: MqttBackend, changes: PlateSwitchChange[]): Promise<void> {
   for (const { option, on } of changes) {
     ev("options_set", { option: option.key, on: String(on) });
     await mqtt.setPrintOption(buildOptionCommand(option, on));
   }
   await new Promise((r) => setTimeout(r, READ_BACK_AFTER_MS));
-  const after = await mqtt.requestStatus();
+  let after: PrinterStatus;
+  try {
+    after = await mqtt.requestStatus();
+  } catch (err) {
+    ev("options_read_back_failed", { msg: (err as Error).message });
+    const sent = changes.map((c) => `${c.option.label} ${c.on ? "on" : "off"}`).join(", ");
+    console.error(`⚠ sent ${sent}, but the read-back did not come: ${(err as Error).message}`);
+    console.error("  Not verified. Check with `bambu options show` before a send.");
+    process.exitCode = 3;
+    return;
+  }
   for (const { option, on } of changes) {
     const result = readBack(option, on, after);
     ev("options_read_back", { option: option.key, mark: result.mark });
