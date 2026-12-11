@@ -78,6 +78,12 @@ describe("requestStatus", () => {
     expect(isFullReport({ gcode_state: "PAUSE" })).toBe(false);
   });
 
+  it("counts the X2D's full report after a print as full too: the same fields, job name kept", () => {
+    const keys = JSON.parse(readFileSync(new URL("./fixtures-x2d-finish-report-keys.json", import.meta.url), "utf8")) as string[];
+    expect(keys).toContain("subtask_name");
+    expect(isFullReport(Object.fromEntries(keys.map((k) => [k, 0])))).toBe(true);
+  });
+
   it("lays a small update over the last full report: only the fields it carries change", () => {
     const b = new MqttBackend(CONFIG as never);
     b.onReport({ print: { gcode_state: "RUNNING", subtask_name: "plate.plate", layer_num: 7, mc_percent: 12 } });
