@@ -44,6 +44,11 @@ Calibration bets a print record names: a number we print by before a print has s
 
 Plates printed and finished but not judged yet. Until they are, what they test is still a guess, and the longer they wait the more a later plate may replace them.
 
+- [brick-figures-4 — three whole figures: LANA, YARA and the CTO emblem](../design/plates/brick-figures-4.md): 0 of 4 questions answered. Still open:
+  - Row 1: whether every letter and the emblem's lines are clean and readable.
+  - Row 2: joints that won't go on, or that fall off.
+  - Row 3: the loosest of each three that still holds.
+  - Row 4: clean support removal, and a crown pocket flat enough for a sticker.
 - [closeout-1 — one plate to close the flange coaster's open questions](../design/plates/closeout-1.md): 0 of 5 questions answered. Still open:
   - Row 1: a face that is flat out to its points, with no curve at the edges, and whether any of the four is flatter than STAR-GRID.
   - Row 2: halves that close flat and do not turn, where STAR-STOCK can turn round its one pin; and a bottom as clean as STAR-STOCK's.

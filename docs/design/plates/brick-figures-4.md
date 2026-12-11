@@ -119,3 +119,11 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-11 | changed (iteration 2): brick-figures-3's nine joint-test pieces added, on Omar's "are we also adding the permutation of sizes that we can test?". 39 pieces; real slice 3 h 24 min, 57.8 g, no warnings | this page |
 | 2026-12-11 | changed (iteration 3): a face, two eyes and a smile engraved 0.5 mm, on each figure's head, on Omar's "can we add an ecnraving for eyes and smile ? slight engraving". Real slice 3 h 26 min, 57.6 g, no warnings | this page |
 | 2026-12-11 | sent — by `bambu print send`; spends the approval of 2026-12-11, iteration 3 @ 26a9982aa8 in #00AE42 | this page |
+
+## The print
+
+The print as the chamber camera saw it: 28 pictures from 16:15 to 19:54 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log.
+
+![brick-figures-4 printing, as the chamber camera saw it](brick-figures-4-media/timelapse.webp)
+
+![brick-figures-4 finished, on the bed](brick-figures-4-media/finished.webp)
