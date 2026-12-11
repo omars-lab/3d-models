@@ -81,7 +81,7 @@ a sticker of an icon.
 
 Omar on this plate's page (2026-12-11): "can we add an ecnraving for eyes and smile ? slight
 engraving". Each figure's head has two eyes (1.4 mm across, 4.8 mm apart) and a smile (an arc
-0.8 mm wide, 5.5 mm across), engraved 0.5 mm deep. The smile is two nozzle passes wide. The
+0.8 mm wide, 5.9 mm across), engraved 0.5 mm deep. The smile is two nozzle passes wide. The
 joint test's heads stay plain, which is one more way to tell them from the figures' heads.
 
 ## How it was built

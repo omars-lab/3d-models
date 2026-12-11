@@ -24,7 +24,16 @@ k="${1:?$usage}"
 folder="${2:?$usage}"; folder="${folder%/}"; folder="${folder#./}"
 shift 2
 shirts=("$@"); [ "${#shirts[@]}" -gt 0 ] || shirts=(emblem); for s in "${shirts[@]}"; do case "$s" in ''|*[\"\\/]*) echo "shirt \"$s\": empty, or has a quote, backslash or slash" >&2; exit 1;; esac; done
-case "$folder" in ''|.|..|*/*) echo "$folder: a folder name under src/BrickFigures, not a path" >&2; exit 1;; figure1.5x|figure3x) echo "$folder is pinned by a plate's recipe; pick a new folder" >&2; exit 1;; esac
+# A word longer than 6 letters is set so small its strokes drop under one nozzle pass
+# (BrickFigure.scad shirt_letters_max).
+for s in "${shirts[@]}"; do [ "$s" = emblem ] || [ "${#s}" -le 6 ] || { echo "shirt \"$s\": at most 6 letters, or its strokes come out thinner than the nozzle" >&2; exit 1; }; done
+# Two shirts differing only in case would write one file on the Mac's case-insensitive disk.
+dup="$(printf '%s\n' "${shirts[@]}" | tr '[:upper:]' '[:lower:]' | sort | uniq -d | tr '\n' ' ')"
+[ -z "$dup" ] || { echo "shirts given twice: ${dup}(case does not count: torso-<shirt>.stl would be written twice)" >&2; exit 1; }
+# Compared in lower case: the Mac's disk takes Figure1.5x for figure1.5x.
+folder_lc="$(printf '%s' "$folder" | tr '[:upper:]' '[:lower:]')"
+case "$folder" in ''|.|..|*/*) echo "$folder: a folder name under src/BrickFigures, not a path" >&2; exit 1;; esac
+case "$folder_lc" in figure1.5x|figure3x) echo "$folder is pinned by a plate's recipe; pick a new folder" >&2; exit 1;; ldraw*|joint-test*) echo "$folder is the library's or the joint test's folder; pick a new folder" >&2; exit 1;; esac
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 node="${NODE:-$HOME/.nvm/versions/node/v22.22.3/bin/node}"
 openscad="${OPENSCAD:-/Applications/OpenSCAD-2021.01.app/Contents/MacOS/OpenSCAD}"

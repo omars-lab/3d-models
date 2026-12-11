@@ -103,8 +103,13 @@ fitted = str("figure", k, "x/");
 // ran off the front onto the sloped sides (render, 2026-12-11).
 // A longer word is set smaller so it stays about 15 mm across: bold capitals here run about 0.7
 // of the size each, plus the 5% spacing (a 6-letter word like MARIAM would be 22 mm at size 5 and
-// run onto the sloped sides). Shorter words keep size 5.
+// run onto the sloped sides). Shorter words keep size 5. At most shirt_letters_max (6) letters: a
+// stroke is about 0.14 of the size, so 6 letters (size 3.4) keeps strokes about 0.48 mm, over one
+// nozzle pass, and 11 letters would be 0.26 mm and not print (review, 2026-12-11).
+// build-figure.sh refuses a longer word before it gets here.
 shirt = "emblem";
+shirt_letters_max = 6;
+assert(shirt == "emblem" || len(shirt) <= shirt_letters_max, str("shirt \"", shirt, "\": at most ", shirt_letters_max, " letters"));
 shirt_text_size = min(5, 15 / (0.7 * 1.05 * max(1, len(shirt)))) * k / 1.5;
 shirt_text_z = -21 * S;
 module shirt_shape(unit)
@@ -123,7 +128,8 @@ module emblem_prism(unit, at, reach, from)
 // A face on the head: two eyes and a smile, a slight engraving, face_depth (0.5 mm) in
 // tools/ldraw/build-lib.sh (Omar, 2026-12-11: "also on the faces, can we add an ecnraving for eyes
 // and smile ? slight engraving"). Sizes at 1.5x, scaled with k: eyes 1.4 mm across, 4.8 mm apart;
-// the smile an arc 0.8 mm wide (two nozzle passes), 5.5 mm across. The head's round front is at
+// the smile an arc 0.8 mm wide (two nozzle passes), 5.9 mm across (the 3.2 mm ring cut 1.2 mm
+// below its centre: 2 * sqrt(3.2^2 - 1.2^2)). The head's round front is at
 // y = -13 units with its top at 0 (library frame, before the head is placed 24 units up); the
 // face's middle sits 11 units down. The prism starts at y = -10.8 units, behind the carve's skin
 // (the front plus 0.5 mm) and in front of the head's hollow, so it cuts only the front.
