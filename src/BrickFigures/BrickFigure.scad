@@ -3,7 +3,7 @@
 // brick-figures-1, wearing a cap, the role's emblem cut into the shirt and the hat; first built at
 // 4x, then 3x on his "make smaller, one plate" when 4x came to 18 hours of printing).
 //
-// The whole figure is built by tools/ldraw/build-figure.sh <k>; the steps below are what it runs.
+// The whole figure is built by tools/ldraw/build-figure.sh <k> <folder> [shirt ...]; the steps below are what it runs.
 //
 // The parts are the LDraw library's (credit lines beside each mesh in ldraw<k>x/), converted with
 //   node tools/ldraw/ldraw-to-stl.mjs <id> --scale <k> --keep-origin --allow-open --out <raw>
@@ -76,8 +76,9 @@ carve_depth = 1.0;
 // asked for "atleast .1.75x bigger" (2026-12-10), so it is 1.75 times that, about 17 mm across at
 // 1.5x, centred on the shirt front (the torso runs 0 to -32 units).
 emblem_grow = 1.75;
+emblem_z = -16 * S;
 carve = [
-    ["torso", 1.2 * k / 4 * emblem_grow, [0, -16 * S], 95, carve_depth + 0.05 - 10 * S],
+    ["torso", 1.2 * k / 4 * emblem_grow, [0, emblem_z], 95, carve_depth + 0.05 - 10 * S],
 ];
 // The cap carries no emblem: its 0.6 mm lines came out wrong, and Omar wants "an emblem / circle
 // patch placehodler where we cna put a sticker of an icon" (2026-12-10). A round pocket on the
@@ -100,12 +101,15 @@ fitted = str("figure", k, "x/");
 // strokes are about 0.7 mm. It sits lower than the emblem, its middle at -21 units, where the
 // shirt front is wide enough: at the emblem's height and 17 mm across, the first and last letters
 // ran off the front onto the sloped sides (render, 2026-12-11).
+// A longer word is set smaller so it stays about 15 mm across: bold capitals here run about 0.7
+// of the size each, plus the 5% spacing (a 6-letter word like MARIAM would be 22 mm at size 5 and
+// run onto the sloped sides). Shorter words keep size 5.
 shirt = "emblem";
-shirt_text_size = 5 * k / 1.5;
+shirt_text_size = min(5, 15 / (0.7 * 1.05 * max(1, len(shirt)))) * k / 1.5;
 shirt_text_z = -21 * S;
 module shirt_shape(unit)
     if (shirt == "emblem") scale([unit, unit]) polygon(points = cto_emblem_points, paths = cto_emblem_paths);
-    else translate([0, shirt_text_z - (-16 * S)])
+    else translate([0, shirt_text_z - emblem_z])
         text(shirt, size = shirt_text_size, spacing = 1.05, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
 
 module emblem_prism(unit, at, reach, from)
@@ -132,10 +136,12 @@ if (show == "emblem") emblem_for(name);
 // chose upside down (2026-12-10), knowing it needs about three times the support, all outside.
 // fit.py `place` then sets each on z = 0.
 //   OpenSCAD -D 'show="print"' -D 'name="arm-right"' -o out.stl src/BrickFigures/BrickFigure.scad
-// -D 'fitted="<dir>/"' reads the fitted parts from another folder (the joint test's variants).
+// -D 'fitted="<dir>/"' reads the fitted parts from another folder (the joint test's variants), and
+// -D 'torso_carved="torso-LANA-carved"' one shirt's carved torso in it (build-figure.sh).
+torso_carved = "torso-carved";
 // name, file in figure<k>x/, turn applied after the pose is undone
 printed = [
-    ["torso",      "torso-carved", [0, 0, 0]],
+    ["torso",      torso_carved,   [0, 0, 0]],
     ["head",       "head",         [0, 0, 0]],
     ["cap",        "cap-carved",   [180, 0, 0]],
     ["hips",       "hips",         [0, 0, 0]],

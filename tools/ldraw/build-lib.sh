@@ -41,11 +41,13 @@ admesh_bin="${ADMESH:-/opt/homebrew/bin/admesh}"
 # with one shared edge (2026-12-11). A mend that comes out inside out is redone without that pass,
 # and logged; studio_check still decides.
 admesh_run() { "$admesh_bin" --exact --nearby --tolerance=0.0001 --remove-unconnected --fill-holes "$@"; }
+inside_out() { grep -qE 'Volume +: +-' <<<"$1"; }   # admesh's report says the volume is negative
 mend() { local r; [ -x "$admesh_bin" ] || { log build_failed "step=mend msg=\"admesh not found: brew install admesh\""; exit 1; }
   r="$(admesh_run --normal-directions --normal-values --write-binary-stl="$1.mended" "$1" 2>&1)" || { log build_failed "step=mend part=$(basename "$1")"; exit 1; }
-  if printf '%s\n' "$r" | grep -qE 'Volume +: +-'; then
+  if inside_out "$r"; then
     log mend_inside_out "part=$(basename "$1") msg=\"redone without --normal-directions\""
-    r="$(admesh_run --write-binary-stl="$1.mended" "$1" 2>&1)" || { log build_failed "step=mend part=$(basename "$1")"; exit 1; }
+    r="$(admesh_run --normal-values --write-binary-stl="$1.mended" "$1" 2>&1)" || { log build_failed "step=mend part=$(basename "$1")"; exit 1; }
+    ! inside_out "$r" || { rm -f "$1.mended"; log build_failed "step=mend part=$(basename "$1") msg=\"still inside out without --normal-directions\""; exit 1; }
   fi
   mv "$1.mended" "$1"
   log mended "part=$(basename "$1") $(printf '%s\n' "$r" | grep -E 'Volume|Facets reversed|Facets added|Edges fixed' | sed -E 's/ +: +/=/g; s/  +/ /g' | tr -d ' ' | tr '\n' ' ')"; }

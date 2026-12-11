@@ -1,8 +1,9 @@
 # The 3x figure's parts
 
-Generated, not edited by hand: `tools/ldraw/build-figure.sh 3` builds every file here from the
-LDraw library (about 15 minutes). Only `print/` is kept in git, since it is what the plate recipe
-pins; the in-between files are rebuilt by the script.
+Generated, not edited by hand, by `tools/ldraw/build-figure.sh 3` as it stood on 2026-12-09
+(about 15 minutes). Only `print/` is kept in git, since it is what the plate recipe pins. The
+script now takes a folder (`build-figure.sh <k> <folder> [shirt ...]`) and refuses to write here,
+so these files stay as they were built.
 
 The figure was first built at 4x (16 cm tall). Its headless slice came to about 18 hours, and Omar
 chose "make smaller, one plate" (2026-12-09), so it prints at 3x: 12 cm tall, about 42% of the

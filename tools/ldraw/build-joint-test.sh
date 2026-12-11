@@ -29,7 +29,7 @@ src="$root/src/BrickFigures"
 out="$src/joint-test${k}x"
 work="$(mktemp -d)"
 mkdir -p "$out"
-[ -d "$src/ldraw${k}x" ] || { echo "no $src/ldraw${k}x: run tools/ldraw/build-figure.sh $k first" >&2; exit 1; }
+[ -d "$src/ldraw${k}x" ] || { echo "no $src/ldraw${k}x: run tools/ldraw/build-figure.sh $k <new folder> first" >&2; exit 1; }
 
 # log, blend, fit, scad, need, mend and studio_check, shared with build-figure.sh.
 . "$root/tools/ldraw/build-lib.sh"

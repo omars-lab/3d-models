@@ -9,7 +9,8 @@
 # gaps, the cap, one carved torso per shirt, and print/<part>.stl turned the way it prints and set
 # on the bed; each shirt's torso is print/torso-<shirt>.stl). A shirt is "emblem" (the CTO emblem)
 # or a word carved in its place (BrickFigure.scad `shirt`); with none given, "emblem". <folder> is
-# never one a plate already pins (figure1.5x, figure3x): those keep the files their plates printed.
+# never one a plate already pins (figure1.5x, figure3x, figure1.5x-2 for brick-figures-4): those
+# keep the files their plates print from.
 # The steps, gaps and turns are explained in src/BrickFigures/BrickFigure.scad. Blender jobs run
 # one at a time: four at once ran the Mac out of memory (2026-12-09).
 #
@@ -19,10 +20,10 @@ set -euo pipefail
 
 usage="usage: build-figure.sh <k> <folder> [shirt ...]   (e.g. 1.5 figure1.5x-2 emblem LANA YARA)"
 k="${1:?$usage}"
-folder="${2:?$usage}"
+folder="${2:?$usage}"; folder="${folder%/}"; folder="${folder#./}"
 shift 2
-shirts=("$@"); [ "${#shirts[@]}" -gt 0 ] || shirts=(emblem)
-case "$folder" in figure1.5x|figure3x) echo "$folder is pinned by a plate already printed; pick a new folder" >&2; exit 1;; esac
+shirts=("$@"); [ "${#shirts[@]}" -gt 0 ] || shirts=(emblem); for s in "${shirts[@]}"; do case "$s" in ''|*[\"\\/]*) echo "shirt \"$s\": empty, or has a quote, backslash or slash" >&2; exit 1;; esac; done
+case "$folder" in ''|.|..|*/*) echo "$folder: a folder name under src/BrickFigures, not a path" >&2; exit 1;; figure1.5x|figure3x|figure1.5x-2) echo "$folder is pinned by a plate's recipe; pick a new folder" >&2; exit 1;; esac
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 node="${NODE:-$HOME/.nvm/versions/node/v22.22.3/bin/node}"
 openscad="${OPENSCAD:-/Applications/OpenSCAD-2021.01.app/Contents/MacOS/OpenSCAD}"
@@ -41,11 +42,11 @@ log build_start "k=$k out=$out shirts=${shirts[*]} work=$work"
 # 1. Library parts, converted in place and repaired into one closed piece each. A part already in
 #    ldraw<k>x/ is kept: it is checked in, and the joint test was cut from it.
 for id in 3626c 973 3815b 3816c 3817c 3818 3819 3820 4485b; do
-  [ -s "$lib/$id.stl" ] && { log library_kept "part=$id"; continue; }
+  [ -s "$lib/$id.stl" ] && [ -s "$lib/$id.stl.credit.txt" ] && { log library_kept "part=$id"; continue; }
   "$node" "$root/tools/ldraw/ldraw-to-stl.mjs" "$id" --scale "$k" --keep-origin --allow-open --out "$work/raw-$id.stl" | grep -E 'ev=mesh' || true
-  blend "$root/.claude/skills/blender-mesh/scripts/repair.py" -- "$work/raw-$id.stl" "$lib/$id.stl"
-  [ -s "$lib/$id.stl" ] || { log build_failed "step=repair part=$id"; exit 1; }
-  cp "$work/raw-$id.stl.credit.txt" "$lib/$id.stl.credit.txt"
+  blend "$root/.claude/skills/blender-mesh/scripts/repair.py" -- "$work/raw-$id.stl" "$work/repaired-$id.stl"
+  need "$work/repaired-$id.stl" repair
+  cp "$work/raw-$id.stl.credit.txt" "$lib/$id.stl.credit.txt"; mv "$work/repaired-$id.stl" "$lib/$id.stl"
 done
 
 # 2. Every part in the assembled pose, so sockets and inserts share one frame.
@@ -84,22 +85,18 @@ for s in "${shirts[@]}"; do
   fit carve "$out/torso.stl" "$work/emblem-torso-$s.stl" "$out/torso-$s-carved.stl" "$carve_depth"; need "$out/torso-$s-carved.stl" carve
 done
 
-# 5. Turned the way each prints and set on the bed. BrickFigure.scad `print` reads torso-carved.stl
-#    from `fitted`, so each shirt's torso is turned from a folder of its own.
-for n in "${parts[@]}"; do
-  [ "$n" = torso ] && continue
-  scad -D 'show="print"' -D "name=\"$n\"" -D "fitted=\"$out/\"" -o "$work/print-$n.stl"; need "$work/print-$n.stl" print
-  fit place "$work/print-$n.stl" "$out/print/$n.stl"; need "$out/print/$n.stl" place
-done
-for s in "${shirts[@]}"; do
-  mkdir -p "$work/shirt-$s"; cp "$out/torso-$s-carved.stl" "$work/shirt-$s/torso-carved.stl"
-  scad -D 'show="print"' -D 'name="torso"' -D "fitted=\"$work/shirt-$s/\"" -o "$work/print-torso-$s.stl"; need "$work/print-torso-$s.stl" print
-  fit place "$work/print-torso-$s.stl" "$out/print/torso-$s.stl"; need "$out/print/torso-$s.stl" place
-done
+# 5. Turned the way each prints and set on the bed; each shirt's torso is read through
+#    BrickFigure.scad `torso_carved`.
+placed=()
+print_part() { local n="$1" file="$2"; shift 2
+  scad -D 'show="print"' -D "name=\"$n\"" -D "fitted=\"$out/\"" "$@" -o "$work/print-$file.stl"; need "$work/print-$file.stl" print
+  fit place "$work/print-$file.stl" "$out/print/$file.stl"; need "$out/print/$file.stl" place; placed+=("$out/print/$file.stl"); }
+for n in "${parts[@]}"; do [ "$n" = torso ] || print_part "$n" "$n"; done
+for s in "${shirts[@]}"; do print_part torso "torso-$s" -D "torso_carved=\"torso-$s-carved\""; done
 
-# 6. Every printed part mended by admesh, then through Studio's mesh check; any that fails stops
-#    the build.
-bad=0; for f in "$out"/print/*.stl; do mend "$f"; studio_check "$f" || bad=1; done
+# 6. Every part this run placed mended by admesh, then through Studio's mesh check; any that fails
+#    stops the build. Only this run's: a file an earlier build left in print/ is not re-mended.
+bad=0; for f in "${placed[@]}"; do mend "$f"; studio_check "$f" || bad=1; done
 [ "$bad" = 0 ] || { log build_failed "step=studio_check msg=\"a printed part failed the Studio mesh check; see the studio_check lines\""; exit 1; }
 
 rm -rf "$work"
