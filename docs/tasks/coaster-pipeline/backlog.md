@@ -118,6 +118,8 @@ could share the bed if both wait at once.
     both it and `build-lib.sh`.
   - `fit.py carve` has no lower bound for a short pocket; `fit.py measure`'s intersections can
     silently do nothing; the trimmed log's notch_mm3 goes negative on a tag.
+  - The build command on `brick-figures-4.md` names `figure1.5x-2`, which `build-figure.sh` now
+    refuses (it printed): the next rebuild names a new folder there (#1079's review).
 - **See where Blender can save print time on other plates, starting with coaster pins.** Blender
   is now installed and runs without a window (`blender -b`); the [blender-mesh skill](../../../.claude/skills/blender-mesh/SKILL.md) already uses
   it to merge overlapping pieces into one closed solid and fill holes (the brick figure, 2026-12-09).
