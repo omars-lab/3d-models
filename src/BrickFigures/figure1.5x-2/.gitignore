@@ -1,0 +1,5 @@
+# Built by tools/ldraw/build-figure.sh 1.5 figure1.5x-2 emblem LANA YARA; only print/ (what
+# brick-figures-4 pins) and this list are kept.
+*.stl
+!print/
+!print/*.stl

@@ -15,7 +15,7 @@
 #             the shoulder keeps more room than the others.
 #
 # Each piece carries 1, 2 or 3 marks, and 1 mark is the tightest gap: slots low on a head's back
-# or a shoulder piece's back (else a tag), and holes in a thin tag on the bed under each arm,
+# or a shoulder piece's back, and holes in a thin tag on the bed under each arm,
 # clear of its wrist hole (fit.py `trim`). No mark sits where the joint's hole opens.
 # Writes src/BrickFigures/joint-test<k>x/<joint>-<n>.stl, each turned the way the figure's part
 # prints and set on the bed. Needs what build-figure.sh needs, and its ldraw<k>x/ library parts.

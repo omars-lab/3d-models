@@ -93,9 +93,24 @@ module patch_prism()
         linear_extrude(14 * k / 4) circle(d = patch_d, $fn = 64);
 fitted = str("figure", k, "x/");
 
+// The shirt's front: "emblem" (the CTO emblem) or a word carved in its place, such as a name
+// (Omar, 2026-12-11: "one with LANA and another with YARA and thrid with the bigger icon").
+//   OpenSCAD -D 'show="emblem"' -D 'name="torso"' -D 'shirt="LANA"' -o prism.stl ...
+// A word is bold capitals about 3.6 mm tall at 1.5x (size 5), 4 letters about 15 mm across, so its
+// strokes are about 0.7 mm. It sits lower than the emblem, its middle at -21 units, where the
+// shirt front is wide enough: at the emblem's height and 17 mm across, the first and last letters
+// ran off the front onto the sloped sides (render, 2026-12-11).
+shirt = "emblem";
+shirt_text_size = 5 * k / 1.5;
+shirt_text_z = -21 * S;
+module shirt_shape(unit)
+    if (shirt == "emblem") scale([unit, unit]) polygon(points = cto_emblem_points, paths = cto_emblem_paths);
+    else translate([0, shirt_text_z - (-16 * S)])
+        text(shirt, size = shirt_text_size, spacing = 1.05, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+
 module emblem_prism(unit, at, reach, from)
     translate([at[0], 0, at[1]]) rotate([90, 0, 0]) translate([0, 0, -from])   // y from `from` out to -reach
-        linear_extrude(reach + from) scale([unit, unit]) polygon(points = cto_emblem_points, paths = cto_emblem_paths);
+        linear_extrude(reach + from) shirt_shape(unit);
 
 // The emblem's shape for one part; .claude/skills/blender-mesh/scripts/fit.py `carve` does the cut (OpenSCAD's own boolean
 // fails on these meshes):

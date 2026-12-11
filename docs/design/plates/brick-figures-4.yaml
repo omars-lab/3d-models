@@ -1,0 +1,209 @@
+# brick-figures-4 — three whole 1.5x brick figures: LANA, YARA and the CTO emblem
+#
+# Omar on brick-figures-3's plate page, 2026-12-11: "i want ta plate with the whole lego body ...
+# on the shirt part ... i want one with LANA and another with YARA and thrid with the bigger icon
+# (i want to be able to make 3 full lego people with the materials". Three figures of ten parts
+# each, built by tools/ldraw/build-figure.sh 1.5 figure1.5x-2 emblem LANA YARA:
+#
+#   the shirts    LANA and YARA in bold capitals, 1 mm deep, about 15 mm across, low on the front;
+#                 the CTO emblem 1.75x larger than on brick-figures-1 (about 17 mm, Omar's ask)
+#   the joints    neck 0.05, wrist 0.05, shoulder 0.10 mm a side (brick-figures-1: 0.15 / 0.15 /
+#                 0.2, all loose). The middle of the three gaps brick-figures-3 tries: it has not
+#                 printed, and Omar asked for the figures before it did. Hips and legs unchanged.
+#   the cap       as on brick-figures-3: upside down, no emblem, a 7 mm sticker pocket on the crown
+#
+# Only the torsos differ between figures: every other part is the same file three times, and any
+# figure takes any of them. Each part mended by admesh and through Studio's mesh check. One color,
+# supports from the bed only, as on brick-figures-1 and 3.
+#
+# Validate (no hardware; slicing is local):
+#   bambu slice coaster docs/design/plates/brick-figures-4.yaml --dry-run
+
+bed: x2d
+profile:
+  settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/supports-bed-only-0.20.json"
+  filament: "Bambu PLA Basic @BBL X2D 0.4 nozzle"
+
+id_code: BF4
+
+items:
+  - label: TORSO-EMBLEM
+    no_id: "the CTO emblem carved on its front"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/torso-emblem.stl
+        sha256:  d764230112d58a14569d4d9d0e163ab2b69b9ec03e63b03000f16e570e985e9e
+        region:  torso-emblem
+  - label: TORSO-LANA
+    no_id: "LANA carved on its front"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/torso-LANA.stl
+        sha256:  c35936fdf6d7661f4c4d53a7ca419419b46b662716d46a4ba305a24366a2d521
+        region:  torso-lana
+  - label: TORSO-YARA
+    no_id: "YARA carved on its front"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/torso-YARA.stl
+        sha256:  ec3327f1cb95c705079465bbd8400c9738f7be450a465efae50b62bef68a294a
+        region:  torso-yara
+  - label: HEAD-1
+    no_id: "one of three identical heads: any figure takes any"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/head.stl
+        sha256:  d22f23b9548bfd8ecd960bab06d024e415aa868cebd8dd6abdafdb40218c4810
+        region:  head-1
+  - label: HEAD-2
+    no_id: "one of three identical heads: any figure takes any"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/head.stl
+        sha256:  d22f23b9548bfd8ecd960bab06d024e415aa868cebd8dd6abdafdb40218c4810
+        region:  head-2
+  - label: HEAD-3
+    no_id: "one of three identical heads: any figure takes any"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/head.stl
+        sha256:  d22f23b9548bfd8ecd960bab06d024e415aa868cebd8dd6abdafdb40218c4810
+        region:  head-3
+  - label: CAP-1
+    no_id: "one of three identical caps"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/cap.stl
+        sha256:  075ef672970a508261209d40113f6c60c37ee598d561efbef0298b29e5f11e93
+        region:  cap-1
+  - label: CAP-2
+    no_id: "one of three identical caps"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/cap.stl
+        sha256:  075ef672970a508261209d40113f6c60c37ee598d561efbef0298b29e5f11e93
+        region:  cap-2
+  - label: CAP-3
+    no_id: "one of three identical caps"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/cap.stl
+        sha256:  075ef672970a508261209d40113f6c60c37ee598d561efbef0298b29e5f11e93
+        region:  cap-3
+  - label: HIPS-1
+    no_id: "one of three identical hips"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/hips.stl
+        sha256:  8ddb55aa3a5850566268f2592284b5e10fa64a120eb3357b2aed999f3d1cd3bb
+        region:  hips-1
+  - label: HIPS-2
+    no_id: "one of three identical hips"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/hips.stl
+        sha256:  8ddb55aa3a5850566268f2592284b5e10fa64a120eb3357b2aed999f3d1cd3bb
+        region:  hips-2
+  - label: HIPS-3
+    no_id: "one of three identical hips"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/hips.stl
+        sha256:  8ddb55aa3a5850566268f2592284b5e10fa64a120eb3357b2aed999f3d1cd3bb
+        region:  hips-3
+  - label: LEG-R-1
+    no_id: "a right leg, one of three identical: fits only the right side of any hips"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/leg-right.stl
+        sha256:  619a578f1c96686d5a3aede07293fdf0c9514b406094cd65defb807ac661538d
+        region:  leg-right-1
+  - label: LEG-R-2
+    no_id: "a right leg, one of three identical: fits only the right side of any hips"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/leg-right.stl
+        sha256:  619a578f1c96686d5a3aede07293fdf0c9514b406094cd65defb807ac661538d
+        region:  leg-right-2
+  - label: LEG-R-3
+    no_id: "a right leg, one of three identical: fits only the right side of any hips"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/leg-right.stl
+        sha256:  619a578f1c96686d5a3aede07293fdf0c9514b406094cd65defb807ac661538d
+        region:  leg-right-3
+  - label: LEG-L-1
+    no_id: "a left leg, one of three identical: the mirror of a right leg"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/leg-left.stl
+        sha256:  98d6a212029839a0a437b88b228ef6d865e7b8527706c45ee250d051ada9a46e
+        region:  leg-left-1
+  - label: LEG-L-2
+    no_id: "a left leg, one of three identical: the mirror of a right leg"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/leg-left.stl
+        sha256:  98d6a212029839a0a437b88b228ef6d865e7b8527706c45ee250d051ada9a46e
+        region:  leg-left-2
+  - label: LEG-L-3
+    no_id: "a left leg, one of three identical: the mirror of a right leg"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/leg-left.stl
+        sha256:  98d6a212029839a0a437b88b228ef6d865e7b8527706c45ee250d051ada9a46e
+        region:  leg-left-3
+  - label: ARM-R-1
+    no_id: "a right arm, one of three identical: bends to the figure's right"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/arm-right.stl
+        sha256:  c34edbf8aec6a99f31098d5961c5ca2eddc63af19506abaa90cadd6e67f3241b
+        region:  arm-right-1
+  - label: ARM-R-2
+    no_id: "a right arm, one of three identical: bends to the figure's right"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/arm-right.stl
+        sha256:  c34edbf8aec6a99f31098d5961c5ca2eddc63af19506abaa90cadd6e67f3241b
+        region:  arm-right-2
+  - label: ARM-R-3
+    no_id: "a right arm, one of three identical: bends to the figure's right"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/arm-right.stl
+        sha256:  c34edbf8aec6a99f31098d5961c5ca2eddc63af19506abaa90cadd6e67f3241b
+        region:  arm-right-3
+  - label: ARM-L-1
+    no_id: "a left arm, one of three identical: the mirror of a right arm"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/arm-left.stl
+        sha256:  75a97fc45b7b0e82fd52719b72c60702fd1a56da8619745d32beb025d6ac4084
+        region:  arm-left-1
+  - label: ARM-L-2
+    no_id: "a left arm, one of three identical: the mirror of a right arm"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/arm-left.stl
+        sha256:  75a97fc45b7b0e82fd52719b72c60702fd1a56da8619745d32beb025d6ac4084
+        region:  arm-left-2
+  - label: ARM-L-3
+    no_id: "a left arm, one of three identical: the mirror of a right arm"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/arm-left.stl
+        sha256:  75a97fc45b7b0e82fd52719b72c60702fd1a56da8619745d32beb025d6ac4084
+        region:  arm-left-3
+  - label: HAND-1
+    no_id: "a hand: all six are the same part"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/hand-right.stl
+        sha256:  73982156f4aa9d5b64ed79f9052bf461bdd12a54bb66398d88a1a589e5741056
+        region:  hand-1
+  - label: HAND-2
+    no_id: "a hand: all six are the same part"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/hand-right.stl
+        sha256:  73982156f4aa9d5b64ed79f9052bf461bdd12a54bb66398d88a1a589e5741056
+        region:  hand-2
+  - label: HAND-3
+    no_id: "a hand: all six are the same part"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/hand-right.stl
+        sha256:  73982156f4aa9d5b64ed79f9052bf461bdd12a54bb66398d88a1a589e5741056
+        region:  hand-3
+  - label: HAND-4
+    no_id: "a hand: all six are the same part"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/hand-left.stl
+        sha256:  9b181437bb3e47b20430b6c6171963a947694c84bc8ada06c8df5d5421f75e40
+        region:  hand-4
+  - label: HAND-5
+    no_id: "a hand: all six are the same part"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/hand-left.stl
+        sha256:  9b181437bb3e47b20430b6c6171963a947694c84bc8ada06c8df5d5421f75e40
+        region:  hand-5
+  - label: HAND-6
+    no_id: "a hand: all six are the same part"
+    parts:
+      - stl:     src/BrickFigures/figure1.5x-2/print/hand-left.stl
+        sha256:  9b181437bb3e47b20430b6c6171963a947694c84bc8ada06c8df5d5421f75e40
+        region:  hand-6
