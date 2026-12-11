@@ -1,8 +1,9 @@
 ---
 plate: brick-figures-4
+print_log: '[[print-logs/brick-figures-4|print log]]'
 recipe: brick-figures-4.yaml
 iteration: 3
-stage: approved
+stage: sent
 times_printed: 0
 runs: []
 answers: "Do three whole 1.5x figures, shirts LANA, YARA and the larger CTO emblem, print clean and hold together, and which of three gaps makes each loose joint hold?"
@@ -108,7 +109,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
-| 2026-12-11 | approved | Omar, in chat: "are we ready to rpint" ... "in green" | iteration 3 @ 26a9982aa8 in #00AE42 | |
+| 2026-12-11 | approved | Omar, in chat: "are we ready to rpint" ... "in green" | iteration 3 @ 26a9982aa8 in #00AE42 | sent 2026-12-11 |
 
 ## Timeline
 
@@ -117,3 +118,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-11 | proposed: Omar's comment on brick-figures-3's page asked for three whole figures with LANA, YARA and the larger emblem. Joints set to the middle of brick-figures-3's gaps, since it hasn't printed. While building, the YARA torso mended inside out (admesh's normal pass started from a face at a letter's corner) and the words ran off the shirt front; both fixed. Real slice 2 h 46 min, 46.6 g, no warnings | [brick-figures-3](brick-figures-3.md) |
 | 2026-12-11 | changed (iteration 2): brick-figures-3's nine joint-test pieces added, on Omar's "are we also adding the permutation of sizes that we can test?". 39 pieces; real slice 3 h 24 min, 57.8 g, no warnings | this page |
 | 2026-12-11 | changed (iteration 3): a face, two eyes and a smile engraved 0.5 mm, on each figure's head, on Omar's "can we add an ecnraving for eyes and smile ? slight engraving". Real slice 3 h 26 min, 57.6 g, no warnings | this page |
+| 2026-12-11 | sent — by `bambu print send`; spends the approval of 2026-12-11, iteration 3 @ 26a9982aa8 in #00AE42 | this page |

@@ -2,16 +2,16 @@
 # Build the brick figure at k times true size, from the LDraw library to print-ready parts.
 #
 #   tools/ldraw/build-figure.sh <k> <folder> [shirt ...]
-#   tools/ldraw/build-figure.sh 1.5 figure1.5x-2 emblem LANA YARA
+#   tools/ldraw/build-figure.sh 1.5 figure1.5x-3 emblem LANA YARA
 #
 # Writes src/BrickFigures/ldraw<k>x/ (each library part converted and repaired, with its credit
 # line; parts already there are kept) and src/BrickFigures/<folder>/ (each part with its joint
 # gaps, the cap, a face on the head, one carved torso per shirt, and print/<part>.stl turned the
 # way it prints and set on the bed; each shirt's torso is print/torso-<shirt>.stl). A shirt is
 # "emblem" (the CTO emblem) or a word carved in its place (BrickFigure.scad `shirt`); with none
-# given, "emblem". <folder> is never one a printed plate pins (figure1.5x, figure3x): those keep
-# the files that plate printed. figure1.5x-2 joins that list when brick-figures-4 prints; until
-# then a rebuild there updates the recipe's sha256 pins with it.
+# given, "emblem". <folder> is never one a printed plate pins (figure1.5x, figure3x, and
+# figure1.5x-2 since brick-figures-4 was sent on 2026-12-11): those keep the files that plate
+# printed. A new figure gets a new folder, and its plate's recipe pins that folder's sha256s.
 # The steps, gaps and turns are explained in src/BrickFigures/BrickFigure.scad. Blender jobs run
 # one at a time: four at once ran the Mac out of memory (2026-12-09).
 #
@@ -19,7 +19,7 @@
 # admesh), Bambu Studio (its --info mesh check).
 set -euo pipefail
 
-usage="usage: build-figure.sh <k> <folder> [shirt ...]   (e.g. 1.5 figure1.5x-2 emblem LANA YARA)"
+usage="usage: build-figure.sh <k> <folder> [shirt ...]   (e.g. 1.5 figure1.5x-3 emblem LANA YARA)"
 k="${1:?$usage}"
 folder="${2:?$usage}"; folder="${folder%/}"; folder="${folder#./}"
 shift 2
@@ -33,7 +33,7 @@ dup="$(printf '%s\n' "${shirts[@]}" | tr '[:upper:]' '[:lower:]' | sort | uniq -
 # Compared in lower case: the Mac's disk takes Figure1.5x for figure1.5x.
 folder_lc="$(printf '%s' "$folder" | tr '[:upper:]' '[:lower:]')"
 case "$folder" in ''|.|..|*/*) echo "$folder: a folder name under src/BrickFigures, not a path" >&2; exit 1;; esac
-case "$folder_lc" in figure1.5x|figure3x) echo "$folder is pinned by a plate's recipe; pick a new folder" >&2; exit 1;; ldraw*|joint-test*) echo "$folder is the library's or the joint test's folder; pick a new folder" >&2; exit 1;; esac
+case "$folder_lc" in figure1.5x|figure1.5x-2|figure3x) echo "$folder is pinned by a plate's recipe; pick a new folder" >&2; exit 1;; ldraw*|joint-test*) echo "$folder is the library's or the joint test's folder; pick a new folder" >&2; exit 1;; esac
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 node="${NODE:-$HOME/.nvm/versions/node/v22.22.3/bin/node}"
 openscad="${OPENSCAD:-/Applications/OpenSCAD-2021.01.app/Contents/MacOS/OpenSCAD}"
