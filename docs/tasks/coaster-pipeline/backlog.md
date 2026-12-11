@@ -110,7 +110,8 @@ could share the bed if both wait at once.
   - Wide capitals (M, W) can push a 4 to 6 letter shirt word past the flat front: measure the
     carved prism's width instead of guessing from the letter count.
   - `build-figure.sh` doesn't check the folder matches k, doesn't read the pinned folders from the
-    plate recipes (figure1.5x-2 joins once brick-figures-4 prints), and doesn't refuse `emblems/`.
+    plate recipes (the list is typed by hand; figure1.5x-2 joined it when brick-figures-4 was
+    sent), and doesn't refuse `emblems/`.
   - The 6-letter cap counts bytes under LANG=C, so it refuses accented words it should take.
   - The inside-out mend and long-word fixes have no test that fails before the fix.
   - Stale `torso_carved` and `head_file` defaults in `BrickFigure.scad`; `carve_depth` is set in
