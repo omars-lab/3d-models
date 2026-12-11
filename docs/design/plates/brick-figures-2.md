@@ -44,6 +44,11 @@ report empty layers in the cap's crown ([the write-up](../../issues/brick-figure
 So take them off the bed one at a time: **the left one is 4.90 mm, the right one 5.00 mm**, and put
 each where its size is written.
 
+**Hold before approving (2026-12-10):** these caps still print tilted on their peak, the way
+brick-figures-1's cap printed. Its support filled the head hole and was very hard to remove, and
+Omar chose upside down for the next cap; [brick-figures-3](brick-figures-3.md) tests that on the
+1.5x cap. These true-size caps should follow whatever it shows before this plate goes out.
+
 ## The roles shirt test
 
 [`ShirtTest.scad`](../../../src/BrickFigures/ShirtTest.scad) with `set="roles"`: The Maintainer,

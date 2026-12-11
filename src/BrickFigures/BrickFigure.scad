@@ -61,29 +61,35 @@ if (show == "posed")
 include <emblems/the-cto.scad>
 
 carve_depth = 1.0;
-// name: emblem mm per emblem unit, centre (x, z) in mm, how far forward (-y, mm) the cut reaches.
+// name: emblem mm per emblem unit, centre (x, z) in mm, how far forward (-y, mm) the cut reaches,
+// and where it starts (y, mm). It must start in front of every inner face that looks forward: the
+// carve skins every face that looks toward -y inside the prism, so a prism starting at y = +5 also
+// cut the emblem into the inside of the torso's back wall and the cap's inner wall by the stud
+// (2026-12-10: the cap's 7 mm pocket took 48 mm3, twice its own volume). The torso's starts at its
+// middle, behind the front wall's inner face, which looks backward.
 // Sizes and places are given at 4x and scale with k. The torso's emblem was k times the true-size
 // shirt box (0.3 mm a unit, ShirtTest.scad); on the first 1.5x print it read too small, and Omar
 // asked for "atleast .1.75x bigger" (2026-12-10), so it is 1.75 times that, about 17 mm across at
 // 1.5x, centred on the shirt front (the torso runs 0 to -32 units).
 emblem_grow = 1.75;
 carve = [
-    ["torso", 1.2 * k / 4 * emblem_grow, [0, -16 * S], 95],
+    ["torso", 1.2 * k / 4 * emblem_grow, [0, -16 * S], 95, 0],
 ];
 // The cap carries no emblem: its 0.6 mm lines came out wrong, and Omar wants "an emblem / circle
 // patch placehodler where we cna put a sticker of an icon" (2026-12-10). A round pocket on the
-// crown's front, patch_depth deep along y so its floor follows the crown; the cut stops at
-// y = -30 (at 4x), just past the crown's front, so it does not nick the peak.
+// crown's front, patch_depth deep along y so its floor follows the crown; the cut runs from
+// y = -16 (at 4x), inside the crown's front wall, to y = -30, just past the crown's front, so it
+// neither reaches the inner walls nor nicks the peak.
 patch_d = 7.0 * k / 1.5;    // mm across: 7 mm at 1.5x, for a 6 to 7 mm round sticker
 patch_depth = 0.6;
 module patch_prism()
-    translate([0, 0, 43 * k / 4]) rotate([90, 0, 0]) translate([0, 0, -5])
-        linear_extrude(30 * k / 4 + 5) circle(d = patch_d, $fn = 64);
+    translate([0, 0, 43 * k / 4]) rotate([90, 0, 0]) translate([0, 0, 16 * k / 4])
+        linear_extrude(14 * k / 4) circle(d = patch_d, $fn = 64);
 fitted = str("figure", k, "x/");
 
-module emblem_prism(unit, at, reach)
-    translate([at[0], 0, at[1]]) rotate([90, 0, 0]) translate([0, 0, -5])   // y from +5 out to -reach
-        linear_extrude(reach + 5) scale([unit, unit]) polygon(points = cto_emblem_points, paths = cto_emblem_paths);
+module emblem_prism(unit, at, reach, from)
+    translate([at[0], 0, at[1]]) rotate([90, 0, 0]) translate([0, 0, -from])   // y from `from` out to -reach
+        linear_extrude(reach + from) scale([unit, unit]) polygon(points = cto_emblem_points, paths = cto_emblem_paths);
 
 // The emblem's shape for one part; .claude/skills/blender-mesh/scripts/fit.py `carve` does the cut (OpenSCAD's own boolean
 // fails on these meshes):
@@ -91,7 +97,7 @@ module emblem_prism(unit, at, reach)
 //   blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/fit.py -- carve figure<k>x/torso.stl prism.stl out.stl 1.0
 module emblem_for(n)
     if (n == "cap") patch_prism();
-    else let(c = [for (e = carve) if (e[0] == n) e][0]) emblem_prism(c[1], c[2], c[3]);
+    else let(c = [for (e = carve) if (e[0] == n) e][0]) emblem_prism(c[1], c[2], c[3], c[4]);
 if (show == "emblem") emblem_for(name);
 
 // ── Print orientation ───────────────────────────────────────────────────────────────────────────

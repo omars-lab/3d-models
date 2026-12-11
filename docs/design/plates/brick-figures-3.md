@@ -1,7 +1,7 @@
 ---
 plate: brick-figures-3
 recipe: brick-figures-3.yaml
-iteration: 1
+iteration: 2
 stage: proposed
 times_printed: 0
 runs: []
@@ -42,13 +42,19 @@ printed on brick-figures-1.
 | Wrist | a whole right arm | a printed hand | 0.00, 0.05, 0.10 mm | 0.15 |
 | Shoulder | the torso's right shoulder only, not the whole torso | a printed right arm | 0.05, 0.10, 0.15 mm | 0.2 |
 
-- **The marks tell the pieces apart:** 1, 2 or 3 small slots low on a piece's back or side. The
-  middle arm (WRIST-2) has no room for two slots, so it stands on a thin tag with two holes in it.
-  One mark is always the tightest.
+- **The marks tell the pieces apart:** 1, 2 or 3 marks, and one mark is always the tightest.
+  Heads and the first two shoulder pieces have small slots low on their back. Each arm and the
+  third shoulder piece stand on a thin tag with holes in it, read from below. No mark sits where
+  the joint's hole opens.
+- **The bed order backs up the marks,** since a 0.8 mm slot may come out faint: the pieces lie in
+  one diagonal line from back left to front right, in the recipe's order. That is NECK-1, 2, 3,
+  then WRIST-1, 2, 3, then SHOULDER-1, 2, 3, then the cap. Take them off in that order.
 - **0.00 is the library's own fit,** not a guess at interference: the pieces as drawn touch.
   Printed holes come out a little small, so it may not go on at all, which is an answer too.
 - **The shoulder keeps more room** because the arm's pin has a lip that must pass the hole. At 0.2
-  it passed and then was loose.
+  it passed and then was loose. The gap is the same all along the hole: the room at the lip and
+  the tighter hold behind it that the options described are not separate yet. If no piece both
+  snaps in and holds, the next step gives them separate gaps (the shoulder row below).
 
 ## The cap
 
@@ -62,6 +68,11 @@ printed on brick-figures-1.
   hard to remove. Upside down it rests on a small patch of the rounded crown and needs about three
   times the support, all on the outside.
 - **Same head gap** as before (0.15 mm a side): the cap's fit on the head was not reported loose.
+- **The pocket cut only the front.** Its first build also cut a wall inside the cap, by the head
+  stud: the pocket took 48 mm³, about twice its own size. It now starts just inside the crown's
+  front wall and takes 17 mm³. The figure's shirt emblem had the same flaw, cutting the emblem into
+  the inside of the torso's back wall on brick-figures-1, and is fixed the same way for the
+  rebuild (`BrickFigure.scad`, `carve`).
 
 ## After the print
 
@@ -90,3 +101,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | Date | What happened | Where it is written |
 |---|---|---|
 | 2026-12-10 | proposed: on Omar's results from brick-figures-1 (joints loose, hat engraving wrong and its support hard to remove) and his choices: a joint test with 3 gaps each, the cap upside down with a sticker pocket and no emblem | [brick-figures-1](brick-figures-1.md) |
+| 2026-12-10 | changed (iteration 2): the cap's sticker pocket also cut a wall inside the cap and now starts inside the crown's front wall (the shirt emblem had the same flaw, fixed for the rebuild); marks moved off every joint's hole (arms and the third shoulder piece on a holed tag); the bed order written as a backup to the marks. Real slice still 48 min, 12 g | this page |

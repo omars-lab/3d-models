@@ -385,7 +385,7 @@ def tagged(part, vs, lo, hi, notches):
     return part
 
 
-def marked(part, notches):
+def marked(part, notches, sides):
     """Mark part with notches slots, on the first side that takes them all, else a tag. Slots sit
     1.5 to 4 mm above the bed, so they do not take from what stands on it (a head stands on a thin
     ring), at the outer edge of that band, not of the whole part: a head is round, and its widest
@@ -395,6 +395,8 @@ def marked(part, notches):
     hi = [max(v[i] for v in vs) for i in range(3)]
     band = [v for v in vs if lo[2] + 1.5 < v[2] < lo[2] + 4.0] or vs
     for axis, sign, name in SLOT_SIDES:
+        if name not in sides:
+            continue
         trial = slotted_on(part, vs, band, lo, notches, axis, sign)
         if trial is not None:
             bpy.data.objects.remove(part)
@@ -403,7 +405,7 @@ def marked(part, notches):
 
 
 def mode_trim(args):
-    # trim <in.stl> <out.stl> <xmin> <xmax> <ymin> <ymax> <zmin> <zmax> <notches>: keep only what
+    # trim <in.stl> <out.stl> <xmin> <xmax> <ymin> <ymax> <zmin> <zmax> <notches> [sides]: keep only what
     # lies in the box (a test piece cut from a large part, so a fit test does not print the whole
     # part), then mark it with <notches> small slots (or holes in a tag), so test pieces that look
     # alike can be told apart once off the bed (joint test, 2026-12-10). Give the part's own frame
@@ -411,13 +413,16 @@ def mode_trim(args):
     part, out = load(args[1]), args[2]
     b = [float(a) for a in args[3:9]]
     notches = int(args[9])
+    # sides: where slots may go, comma-separated (back,front,right,left,top), or "tag" for the tag
+    # only: a slot must not land on the joint under test (an arm's wrist hole opens on its side)
+    sides = args[10].split(",") if len(args) > 10 else [s[2] for s in SLOT_SIDES]
     if any(abs(x) < 999 for x in b):
         part = crop_to_box(part, b)
     part = drop_slivers(part)
     before = stats(part)[2]
     side = None
     if notches:
-        part, side = marked(part, notches)
+        part, side = marked(part, notches, sides)
     pieces, open_edges, vol = stats(part)
     # A few hairline open edges where the tag meets a curved part are allowed here: the build
     # mends every piece with admesh and runs Studio's mesh check on it afterwards
