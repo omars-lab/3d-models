@@ -22,8 +22,13 @@ read as lost, a 0 overwriting a real value, an error that could not clear, and m
 found more than run 1. The approach was wrong, not the details: it guessed, in the reader, at what
 the reading code should have guaranteed.
 
-**What replaced it.** `requestStatus` now waits, after the settle, until a full report (one that
-carries `gcode_state`) has arrived since it asked, up to 15 s, and throws if none comes. Every
+**What replaced it.** `requestStatus` now waits, after the settle, until a full report has arrived
+since it asked, up to 15 s, and throws if none comes (at once if the connection closes). A full
+report carries both `gcode_state` and `subtask_name`: a small state-change push can carry the state
+alone. A capture of the X2D mid-print showed a full report about every second, each `push_status`,
+`msg: 0`, with the same 99 fields (`tools/bambu/src/backends/fixtures-x2d-full-report-keys.json`).
+`bambu status monitor` treats one slow report as a missed poll, and `options set` / `for-bed` say
+"sent, not verified" when only the read-back times out. Every
 message is laid over the last, as Bambu's own clients keep the printer's state. The monitor went
 back to its version before #1080: a failed read is a `poll_failed`, which its no-reply window
 already handles, and a status it does get is always whole. Test:

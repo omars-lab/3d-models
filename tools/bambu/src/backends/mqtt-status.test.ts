@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { MqttBackend } from "./mqtt.js";
+import { isFullReport, MqttBackend } from "./mqtt.js";
 
 // requestStatus asks for a full report (pushall) and must return one. Returning after a fixed wait
 // gave back only the printer's small updates when the full report was slow: no state, no job name,
@@ -34,7 +35,41 @@ describe("requestStatus", () => {
 
   it("fails loudly when no full report comes, rather than return a partial status", async () => {
     const b = backend([{ afterMs: 5, report: { nozzle_temper: 220 } }]);
-    await expect(b.requestStatus(20, 300)).rejects.toThrow(/no full report/);
+    await expect(b.requestStatus(20, 300)).rejects.toThrow(/no full report.*only small updates came/);
+  });
+
+  it("says nothing came at all when the printer sent nothing, not that small updates came", async () => {
+    const b = backend([]);
+    await expect(b.requestStatus(20, 300)).rejects.toThrow(/no full report.*nothing came at all/);
+  });
+
+  it("fails at once when the connection closes mid-wait, rather than at the timeout", async () => {
+    const b = backend([]);
+    setTimeout(() => {
+      ((b as unknown as { client: { connected?: boolean } }).client).connected = false;
+    }, 30);
+    const started = Date.now();
+    await expect(b.requestStatus(20, 5000)).rejects.toThrow(/connection to the printer closed/);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it("does not take a small state-change push (a state, no job name) for the full report", async () => {
+    const b = backend([
+      { afterMs: 5, report: { gcode_state: "PAUSE" } },
+      { afterMs: 80, report: { gcode_state: "PAUSE", subtask_name: "plate.plate", layer_num: 7 } },
+    ]);
+    const started = Date.now();
+    const s = await b.requestStatus(20, 2000);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(70);
+    expect(s.subtask_name).toBe("plate.plate");
+  });
+
+  it("counts a real X2D full report as full: its fields carry both markers", () => {
+    const keys = JSON.parse(readFileSync(new URL("./fixtures-x2d-full-report-keys.json", import.meta.url), "utf8")) as string[];
+    expect(keys.length).toBe(99);
+    const report = Object.fromEntries(keys.map((k) => [k, k === "subtask_name" ? "" : 0]));
+    expect(isFullReport(report)).toBe(true);
+    expect(isFullReport({ gcode_state: "PAUSE" })).toBe(false);
   });
 
   it("lays a small update over the last full report: only the fields it carries change", () => {

@@ -106,8 +106,15 @@ export function registerStatus(program: Command): void {
         await mqtt.connect();
         while (!stop) {
           console.log(`\n--- ${new Date().toISOString()} ---`);
-          const s = await mqtt.requestStatus();
-          console.log(opts.json ? JSON.stringify(s, null, 2) : renderStatus(s));
+          // One slow full report is one missed poll, not the end of the watch; a closed connection
+          // still ends it, since every later poll would fail the same way.
+          try {
+            const s = await mqtt.requestStatus();
+            console.log(opts.json ? JSON.stringify(s, null, 2) : renderStatus(s));
+          } catch (err) {
+            if (/connection to the printer closed|not connected/i.test((err as Error).message)) throw err;
+            console.error(`poll failed, trying again: ${(err as Error).message}`);
+          }
           if (!stop) await new Promise((r) => setTimeout(r, intervalMs));
         }
       } catch (err) {

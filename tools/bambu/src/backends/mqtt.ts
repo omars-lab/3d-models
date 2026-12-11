@@ -170,6 +170,11 @@ export function buildPrintControlCommand(command: "pause" | "resume" | "stop", s
   return { print: { sequence_id: sequenceId, command } };
 }
 
+/** A full report from the printer, as against a push of only what changed (see onReport). */
+export function isFullReport(status: Record<string, unknown>): boolean {
+  return status.gcode_state !== undefined && status.subtask_name !== undefined;
+}
+
 export class MqttBackend {
   private client: mqtt.MqttClient | null = null;
   private lastStatus: Record<string, unknown> = {};
@@ -309,14 +314,18 @@ export class MqttBackend {
   /**
    * One message on the report topic. The printer pushes small updates (only what changed) as well
    * as the full report `pushall` asks for; each is laid over the last, the way Bambu's own clients
-   * keep the printer's state. A message that carries `gcode_state` is a full report.
+   * keep the printer's state. A full report carries both `gcode_state` and `subtask_name` (empty
+   * when no job): a small state-change push can carry `gcode_state` alone, and counting it as full
+   * would hand back a state with no job name. Seen on the X2D mid-print (2026-12-11): every full
+   * report was `push_status`, `msg: 0`, 99 fields, both present
+   * (fixtures-x2d-full-report-keys.json).
    */
   onReport(data: Record<string, unknown>): void {
     const status = (data.print ?? data.mc_print) as Record<string, unknown> | undefined;
     if (!status) return;
     this.lastStatus = { ...this.lastStatus, ...status };
     this.lastStatusTime = Date.now();
-    if (status.gcode_state !== undefined) this.fullReports += 1;
+    if (isFullReport(status)) this.fullReports += 1;
   }
 
   /**
@@ -339,11 +348,16 @@ export class MqttBackend {
     });
     await new Promise((r) => setTimeout(r, settleMs));
     while (this.fullReports === before) {
+      // A connection that closed mid-wait will never bring the report: say so now, not at the timeout.
+      if (this.client?.connected === false) {
+        throw new Error("the connection to the printer closed while waiting for its full report (pushall)");
+      }
       if (Date.now() - started >= timeoutMs) {
         ev("mqtt_pushall_timeout", { timeout_ms: timeoutMs });
+        const heard = this.lastStatusTime >= started ? "only small updates came" : "nothing came at all";
         throw new Error(
           `the printer sent no full report within ${timeoutMs / 1000}s of asking (pushall); ` +
-            `only small updates came. Run it again; if it keeps happening, check the printer's Wi-Fi.`,
+            `${heard}. Run it again; if it keeps happening, check the printer's Wi-Fi.`,
         );
       }
       await new Promise((r) => setTimeout(r, 100));
