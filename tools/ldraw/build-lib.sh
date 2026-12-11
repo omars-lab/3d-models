@@ -4,11 +4,16 @@
 log() { printf '%s pid=%s ev=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$" "$1" "${*:2}"; }
 # Any *_failed line stops the build: a step that fails leaves the previous build's file in place,
 # so "the file exists" proves nothing (2026-12-09: a failed rebuild still said build_done).
-blend() { local o; o="$("$blender" -b --factory-startup --python "$@" 2>&1)" || true
-  printf '%s\n' "$o" | grep -E 'ev=(fitted|trimmed|carved|placed|slimmed|read_back|thinned|repaired|boolean_retry|fit_failed|fit_fallback|thin_failed|repair_failed)|Error' || true
-  if printf '%s\n' "$o" | grep -q -E 'ev=(fit_failed|thin_failed|repair_failed)'; then log build_failed "step=$(basename "$1") args=${*:3}"; exit 1; fi; }
+# Blender exits 0 after a Python error in a --python script, so a traceback stops the build too.
+blend() { local o rc=0; o="$("$blender" -b --factory-startup --python "$@" 2>&1)" || rc=$?
+  printf '%s\n' "$o" | grep -E 'ev=(fitted|trimmed|carved|placed|slimmed|read_back|thinned|repaired|boolean_retry|fit_failed|fit_fallback|thin_failed|repair_failed)|Error|Traceback' || true
+  if [ "$rc" != 0 ] || printf '%s\n' "$o" | grep -q -E 'ev=(fit_failed|thin_failed|repair_failed)|^Traceback'; then
+    log build_failed "step=$(basename "$1") exit=$rc args=${*:3}"; exit 1; fi; }
 fit() { blend "$root/.claude/skills/blender-mesh/scripts/fit.py" -- "$@"; }
 scad() { "$openscad" -D "k=$k" "$@" "$src/BrickFigure.scad" 2>&1 | grep -E 'ERROR' || true; }
+# How deep fit.py carve cuts: the shirt emblem, and the cap's sticker pocket (BrickFigure.scad).
+carve_depth=1.0
+patch_depth=0.6
 # need <file> <step>: the step must have written a non-empty file (OpenSCAD's errors do not stop it).
 need() { [ -s "$1" ] || { log build_failed "step=$2 missing=$1"; exit 1; }; }
 

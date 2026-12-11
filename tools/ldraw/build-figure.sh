@@ -63,7 +63,7 @@ for n in hips hand-right hand-left; do cp "$work/posed-$n.stl" "$out/$n.stl"; do
 # 4. The emblem, carved 1 mm into the shirt; a round sticker pocket, 0.6 mm, in the cap's crown
 #    (BrickFigure.scad `patch_prism`: the cap carries no emblem since 2026-12-10).
 for n in torso cap; do
-  depth=1.0; [ "$n" = cap ] && depth=0.6
+  depth=$carve_depth; [ "$n" = cap ] && depth=$patch_depth
   scad -D 'show="emblem"' -D "name=\"$n\"" -o "$work/emblem-$n.stl"
   fit carve "$out/$n.stl" "$work/emblem-$n.stl" "$out/$n-carved.stl" "$depth"
   [ -s "$out/$n-carved.stl" ] || { log build_failed "step=carve part=$n"; exit 1; }

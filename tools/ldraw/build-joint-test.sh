@@ -59,7 +59,7 @@ i=1; for g in 0.00 0.05 0.10; do whole wrist arm-right "$g" "$i" tag hand-right;
 i=1; for g in 0.05 0.10 0.15; do
   v="$work/shoulder-$i"; mkdir -p "$v"
   fit cut "$work/posed-torso.stl" "$v/torso.stl" "$g" "$work/posed-arm-right.stl" "$work/posed-arm-left.stl"; need "$v/torso.stl" cut
-  fit trim "$v/torso.stl" "$v/slotted.stl" -12 -3.5 -7 7 -18 0.5 "$i" back,front; need "$v/slotted.stl" trim   # not the sides: the arm hole opens on one, and its pin reaches near the other
+  fit trim "$v/torso.stl" "$v/slotted.stl" -12 -3.5 -7 7 -18 0.5 "$i" back; need "$v/slotted.stl" trim   # the back only, as the recipe says: the arm hole opens on one side, its pin reaches near the other, and the socket touches the front
   fit place "$v/slotted.stl" "$out/shoulder-$i.stl"; need "$out/shoulder-$i.stl" place
   log piece "joint=shoulder gap_mm=$g slots=$i out=$out/shoulder-$i.stl"; i=$((i + 1))
 done
@@ -72,7 +72,7 @@ scad -D 'show="posed"' -D 'name="cap"' -o "$work/posed-cap.stl"
 need "$work/posed-cap.stl" posed
 fit cut "$work/posed-cap.stl" "$v/cap.stl" 0.15 "$work/posed-head.stl"; need "$v/cap.stl" cut
 scad -D 'show="emblem"' -D 'name="cap"' -o "$v/patch.stl"; need "$v/patch.stl" emblem
-fit carve "$v/cap.stl" "$v/patch.stl" "$v/cap-carved.stl" 0.6; need "$v/cap-carved.stl" carve
+fit carve "$v/cap.stl" "$v/patch.stl" "$v/cap-carved.stl" "$patch_depth"; need "$v/cap-carved.stl" carve
 scad -D 'show="print"' -D 'name="cap"' -D "fitted=\"$v/\"" -o "$v/print.stl"; need "$v/print.stl" print
 fit place "$v/print.stl" "$out/cap-patch.stl"; need "$out/cap-patch.stl" place
 log piece "joint=cap out=$out/cap-patch.stl"

@@ -85,7 +85,9 @@ carve = [
 // y = -16 (at 4x), inside the crown's front wall, to y = -30, just past the crown's front, so it
 // neither reaches the inner walls nor nicks the peak.
 patch_d = 7.0 * k / 1.5;    // mm across: 7 mm at 1.5x, for a 6 to 7 mm round sticker
-patch_depth = 0.6;
+// Its depth (0.6 mm) and the emblem's (1.0) are fit.py carve's argument: patch_depth and
+// carve_depth in tools/ldraw/build-lib.sh, read by both builds. carve_depth here only places the
+// torso prism's start, and must match.
 module patch_prism()
     translate([0, 0, 43 * k / 4]) rotate([90, 0, 0]) translate([0, 0, 16 * k / 4])
         linear_extrude(14 * k / 4) circle(d = patch_d, $fn = 64);

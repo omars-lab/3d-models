@@ -81,6 +81,9 @@ def grown(insert, gap):
     apply(g, m)
     # Solidify gives a hollow shell (the insert's surface to gap outside it), not a solid: join the
     # insert itself in, or what the insert already overlaps as drawn is left as an island.
+    # Not checked by volume: Solidify's shell already measures as the solid it bounds, so a union
+    # that works leaves the volume unchanged (tried 2026-12-10: neck at 0.05 failed the check).
+    # The cut that uses it is checked instead (mode_cut).
     boolean(g, insert, "UNION")
     return g
 
@@ -199,6 +202,7 @@ def written_closed(obj, out, hairlines=0):
     pieces, open_edges, _ = stats(back)
     bpy.data.objects.remove(back)
     log("read_back", socket=obj.name, pieces=pieces, open_edges=open_edges, allowed=hairlines)
+    written_closed.open_edges = open_edges   # the file's own count, for a caller that reports it
     return pieces == 1 and open_edges <= hairlines
 
 
@@ -227,7 +231,8 @@ def mode_cut(args):
     socket, out, gap = load(args[1]), args[2], float(args[3])
     before = stats(socket)[2]
     for path in args[4:]:
-        boolean(socket, grown(load(path), gap), "DIFFERENCE")
+        v = stats(socket)[2]   # every insert given must take something: Manifold's no-op would not
+        socket = boolean_checked(socket, grown(load(path), gap), "DIFFERENCE", lambda o, v=v: stats(o)[2] < v - 0.01)
     socket = drop_slivers(socket)
     pieces, open_edges, vol = stats(socket)
     method = "boolean"
@@ -270,6 +275,13 @@ def mode_carve(args):
     boolean(part, emblem, "DIFFERENCE")
     part = drop_slivers(part)
     pieces, open_edges, vol = stats(part)
+    # Checked on the boolean's own result, before anything is written and before a voxel rebuild,
+    # whose own drift would count as carved.
+    removed = before - vol
+    if removed > most or removed < 0.1:
+        log("fit_failed", socket=part.name, msg="carve took more than the emblem's outline times its depth (inner faces "
+            "inside the prism: start it in front of them), or nothing", removed_mm3=round(removed, 2), most_mm3=round(most, 2))
+        sys.exit(1)
     method = "boolean"
     if pieces != 1 or open_edges or not written_closed(part, out, HAIRLINES):
         log("fit_fallback", socket=part.name, pieces=pieces, open_edges=open_edges, voxel_mm=VOXEL_MM)
@@ -278,15 +290,10 @@ def mode_carve(args):
         bpy.ops.object.voxel_remesh()
         part = drop_slivers(slim(part))
         method = f"voxel-{VOXEL_MM}mm"
-        pieces, open_edges, vol = stats(part)
+        pieces, open_edges, _ = stats(part)
         if pieces != 1 or open_edges or not written_closed(part, out):
             log("fit_failed", socket=part.name, msg="not one closed piece even as voxels", pieces=pieces, open_edges=open_edges)
             sys.exit(1)
-    removed = before - vol
-    if removed > most or removed < 0.1:
-        log("fit_failed", socket=part.name, msg="carve took more than the emblem's outline times its depth (inner faces "
-            "inside the prism: start it in front of them), or nothing", removed_mm3=round(removed, 2), most_mm3=round(most, 2))
-        sys.exit(1)
     log("carved", part=part.name, depth_mm=depth, removed_mm3=round(removed, 2), most_mm3=round(most, 2), method=method, out=out)
 
 
@@ -428,6 +435,9 @@ def marked(part, notches, sides):
         if trial is not None:
             bpy.data.objects.remove(part)
             return trial, name
+    if "tag" not in sides:   # the recipe says where the marks are; a tag it does not name misleads
+        log("fit_failed", socket=part.name, msg="no allowed side took the slots, and tag is not allowed", sides=",".join(sides))
+        sys.exit(1)
     return tagged(part, vs, lo, hi, notches), "tag"
 
 
@@ -440,9 +450,10 @@ def mode_trim(args):
     part, out = load(args[1]), args[2]
     b = [float(a) for a in args[3:9]]
     notches = int(args[9])
-    # sides: where slots may go, comma-separated (back,front,right,left,top), or "tag" for the tag
-    # only: a slot must not land on the joint under test (an arm's wrist hole opens on its side)
-    sides = args[10].split(",") if len(args) > 10 else [s[2] for s in SLOT_SIDES]
+    # sides: where marks may go, comma-separated (back,front,right,left,top,tag), tried in that
+    # order; a slot must not land on the joint under test (an arm's wrist hole opens on its side).
+    # It fails when none of them takes the marks.
+    sides = args[10].split(",") if len(args) > 10 else [s[2] for s in SLOT_SIDES] + ["tag"]
     unknown = set(sides) - {s[2] for s in SLOT_SIDES} - {"tag"}
     if unknown:
         log("fit_failed", msg="unknown side for marks: " + ",".join(sorted(unknown)) + " (back,front,right,left,top,tag)")
@@ -461,8 +472,9 @@ def mode_trim(args):
     if pieces != 1 or open_edges > HAIRLINES or not written_closed(part, out, HAIRLINES):
         log("fit_failed", socket=part.name, msg="trimmed piece is not one closed piece", pieces=pieces, open_edges=open_edges)
         sys.exit(1)
+    filed = written_closed.open_edges   # the float32 file can show more than the mesh in memory
     log("trimmed", part=part.name, notches=notches, side=side, notch_mm3=round(before - vol, 2),
-        open_edges=open_edges, needs_mend=int(open_edges > 0), out=out)
+        open_edges=filed, needs_mend=int(filed > 0), out=out)
 
 
 MODES = {"measure": mode_measure, "cut": mode_cut, "carve": mode_carve, "place": mode_place, "slim": mode_slim,
