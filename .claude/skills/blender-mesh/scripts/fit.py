@@ -212,7 +212,15 @@ def mode_measure(args):
     b = copy(socket)
     boolean(b, g, "INTERSECT")
     log("measured", socket=socket.name, insert=insert.name, overlap_drawn_mm3=round(drawn, 2),
-        cut_at_gap_mm3=round(stats(b)[2], 2), gap_mm=gap)
+        cut_at_gap_mm3=round(stats(b)[2], 2), gap_mm=gap, cut_box=box_of(b))
+
+
+def box_of(obj):
+    """x, y and z ranges in mm, as text: where a cut reaches (to place a crop box, say)."""
+    vs = [v.co for v in obj.data.vertices]
+    if not vs:
+        return "none"
+    return ",".join(f"{min(v[i] for v in vs):.2f}..{max(v[i] for v in vs):.2f}" for i in range(3))
 
 
 def mode_cut(args):
@@ -249,6 +257,11 @@ def mode_carve(args):
     # STL that Studio read as 198 broken edges (1.5x cap) and 21 pieces (1.5x torso), 2026-12-10.
     part, emblem, out, depth = load(args[1]), load(args[2]), args[3], float(args[4])
     before = stats(part)[2]
+    # The most a carve can take: the emblem's outline (a prism along y: its volume over its
+    # length) times the depth. More means the prism also skinned faces inside the part (a socket's
+    # wall, the back wall's inside): the pocket took 48 mm3 against its 23 (2026-12-10).
+    ys = [v.co.y for v in emblem.data.vertices]
+    most = stats(emblem)[2] / (max(ys) - min(ys)) * depth * 1.1
     back = copy(part)
     back.location.y += depth
     bpy.context.view_layer.objects.active = back
@@ -269,7 +282,12 @@ def mode_carve(args):
         if pieces != 1 or open_edges or not written_closed(part, out):
             log("fit_failed", socket=part.name, msg="not one closed piece even as voxels", pieces=pieces, open_edges=open_edges)
             sys.exit(1)
-    log("carved", part=part.name, depth_mm=depth, removed_mm3=round(before - vol, 2), method=method, out=out)
+    removed = before - vol
+    if removed > most or removed < 0.1:
+        log("fit_failed", socket=part.name, msg="carve took more than the emblem's outline times its depth (inner faces "
+            "inside the prism: start it in front of them), or nothing", removed_mm3=round(removed, 2), most_mm3=round(most, 2))
+        sys.exit(1)
+    log("carved", part=part.name, depth_mm=depth, removed_mm3=round(removed, 2), most_mm3=round(most, 2), method=method, out=out)
 
 
 def mode_place(args):
@@ -368,20 +386,29 @@ def tagged(part, vs, lo, hi, notches):
     """No side has room (a small curved arm): a 1 mm tag on the bed under the part's lowest point,
     with notches holes through it, read from below; it also gives a part that touches the bed at a
     point something to stand on. The tag runs 8 mm out toward the side the part reaches less far,
-    and the holes sit at its outer end, clear of the part above."""
+    and the holes sit at its outer end; it fails if the part above fills them."""
     foot = [v for v in vs if v[2] < lo[2] + 0.6]
     cx = sum(v[0] for v in foot) / len(foot)
     cy = sum(v[1] for v in foot) / len(foot)
     out_y = 1.0 if hi[1] - cy < cy - lo[1] else -1.0
     tag = cube(((1.5 * notches + 2.0) / 2, 4.0, 0.5), (cx, cy + out_y * 4.0, lo[2] + 0.5))
+    v0 = stats(part)[2]
+    grew = lambda o: stats(o)[2] - v0 > 0.5   # noqa: E731  (Manifold's silent no-op leaves it unchanged)
+    # The part with a solid tag, to check the holes against: the part above can cover them.
+    solid = boolean_checked(copy(part), tag, "UNION", grew)
+    full = stats(solid)[2]
+    bpy.data.objects.remove(solid)
     for i in range(notches):
         h = cube((0.4, 0.4, 1.0), (cx + (i - (notches - 1) / 2) * 1.5, cy + out_y * 6.5, lo[2] + 0.5))
         boolean(tag, h, "DIFFERENCE")
         bpy.data.objects.remove(h)
-    grow = stats(tag)[2] / 2   # at least half the tag sits outside the part
-    v0 = stats(part)[2]
-    part = boolean_checked(part, tag, "UNION", lambda o: stats(o)[2] - v0 > grow)
+    part = boolean_checked(part, tag, "UNION", grew)
     bpy.data.objects.remove(tag)
+    holes = full - stats(part)[2]   # each hole takes 0.8 x 0.8 x 1 mm from the tag when nothing fills it
+    if holes < 0.9 * notches * 0.64:
+        log("fit_failed", socket=part.name, msg="the part covers the tag's holes, so the mark cannot be read",
+            holes_mm3=round(holes, 2), want_mm3=round(notches * 0.64, 2))
+        sys.exit(1)
     return part
 
 
@@ -416,6 +443,10 @@ def mode_trim(args):
     # sides: where slots may go, comma-separated (back,front,right,left,top), or "tag" for the tag
     # only: a slot must not land on the joint under test (an arm's wrist hole opens on its side)
     sides = args[10].split(",") if len(args) > 10 else [s[2] for s in SLOT_SIDES]
+    unknown = set(sides) - {s[2] for s in SLOT_SIDES} - {"tag"}
+    if unknown:
+        log("fit_failed", msg="unknown side for marks: " + ",".join(sorted(unknown)) + " (back,front,right,left,top,tag)")
+        sys.exit(1)
     if any(abs(x) < 999 for x in b):
         part = crop_to_box(part, b)
     part = drop_slivers(part)
@@ -424,13 +455,14 @@ def mode_trim(args):
     if notches:
         part, side = marked(part, notches, sides)
     pieces, open_edges, vol = stats(part)
-    # A few hairline open edges where the tag meets a curved part are allowed here: the build
-    # mends every piece with admesh and runs Studio's mesh check on it afterwards
-    # (tools/ldraw/build-joint-test.sh), as build-figure.sh does.
+    # Hairline open edges where a tag meets a curved part are let through, so the file is not
+    # finished: whoever calls trim must mend it (admesh) and run Studio's mesh check, as
+    # tools/ldraw/build-lib.sh's mend and studio_check do. The log line says when it is needed.
     if pieces != 1 or open_edges > HAIRLINES or not written_closed(part, out, HAIRLINES):
         log("fit_failed", socket=part.name, msg="trimmed piece is not one closed piece", pieces=pieces, open_edges=open_edges)
         sys.exit(1)
-    log("trimmed", part=part.name, notches=notches, side=side, notch_mm3=round(before - vol, 2), out=out)
+    log("trimmed", part=part.name, notches=notches, side=side, notch_mm3=round(before - vol, 2),
+        open_edges=open_edges, needs_mend=int(open_edges > 0), out=out)
 
 
 MODES = {"measure": mode_measure, "cut": mode_cut, "carve": mode_carve, "place": mode_place, "slim": mode_slim,

@@ -70,19 +70,19 @@ items:
     no_id: "one slot on its back: shoulder gap 0.05 mm"
     parts:
       - stl:     src/BrickFigures/joint-test1.5x/shoulder-1.stl
-        sha256:  1459c3724bfb7d8320d7ca49da273bce4c62e5c2d625b8dbb5bf34da8d6d9dfd
+        sha256:  8556188b7e5a032b688108d86dde03c25c7bd0cb89a293e20aa34403e2f417d7
         region:  shoulder-1
   - label: SHOULDER-2
     no_id: "two slots on its back: shoulder gap 0.10 mm"
     parts:
       - stl:     src/BrickFigures/joint-test1.5x/shoulder-2.stl
-        sha256:  e5f3dd3f5346382873090cec5d15945b666a4641027dda6ba14195fe650d64db
+        sha256:  83b65720b0fe6dcbd62a10d25fd1392629c3bc23ff001361fe65d761991f88e0
         region:  shoulder-2
   - label: SHOULDER-3
-    no_id: "three holes in the tag under it: shoulder gap 0.15 mm"
+    no_id: "three slots on its back: shoulder gap 0.15 mm"
     parts:
       - stl:     src/BrickFigures/joint-test1.5x/shoulder-3.stl
-        sha256:  b9699a4756c329d5b1890e855d446322ef2d9f252fe35c532d7533710935073a
+        sha256:  dfd19f01c14d6b823f727fec6ebaed174bf1e95c4abc5da601db57cfc0109049
         region:  shoulder-3
   - label: CAP
     no_id: "the only cap; its sticker pocket is the mark"

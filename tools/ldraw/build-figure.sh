@@ -24,16 +24,8 @@ out="$src/figure${k}x"
 work="$(mktemp -d)"
 mkdir -p "$lib" "$out/print"
 
-log() { printf '%s pid=%s ev=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$" "$1" "${*:2}"; }
-# Any *_failed line stops the build: a step that fails leaves the previous build's file in place,
-# so "the file exists" proves nothing (2026-12-09: a failed rebuild still said build_done).
-blend() { local o; o="$("$blender" -b --factory-startup --python "$@" 2>&1)" || true
-  printf '%s\n' "$o" | grep -E 'ev=(fitted|carved|placed|slimmed|read_back|thinned|repaired|fit_failed|fit_fallback|thin_failed|repair_failed)|Error' || true
-  if printf '%s\n' "$o" | grep -q -E 'ev=(fit_failed|thin_failed|repair_failed)'; then log build_failed "step=$(basename "$1") args=${*:3}"; exit 1; fi; }
-fit() { blend "$root/.claude/skills/blender-mesh/scripts/fit.py" -- "$@"; }
-scad() { "$openscad" -D "k=$k" "$@" "$src/BrickFigure.scad" 2>&1 | grep -E 'ERROR' || true; }
-# mend (admesh) and studio_check (Studio's own mesh check), shared with build-joint-test.sh.
-. "$root/tools/ldraw/mesh-checks.sh"
+# log, blend, fit, scad, need, mend and studio_check, shared with build-joint-test.sh.
+. "$root/tools/ldraw/build-lib.sh"
 
 log build_start "k=$k work=$work"
 

@@ -65,15 +65,19 @@ carve_depth = 1.0;
 // and where it starts (y, mm). It must start in front of every inner face that looks forward: the
 // carve skins every face that looks toward -y inside the prism, so a prism starting at y = +5 also
 // cut the emblem into the inside of the torso's back wall and the cap's inner wall by the stud
-// (2026-12-10: the cap's 7 mm pocket took 48 mm3, twice its own volume). The torso's starts at its
-// middle, behind the front wall's inner face, which looks backward.
+// (2026-12-10: the cap's 7 mm pocket took 48 mm3, twice its own volume). The torso's starts just
+// behind its skin (the shirt front is at y = -10 units, the skin carve_depth behind it): started
+// at the torso's middle, the 1.75x emblem (x -8.7 to 8.7 mm at 1.5x) also passed through the
+// shoulder sockets' region (x -11.4 to -7.6: fit.py measure). On a torso cut at 0.2 it took
+// 117 mm3 either way (2026-12-10), so no socket wall was cut, but the start now sits in front of
+// them. fit.py carve fails when a cut takes more than the emblem's outline times the depth.
 // Sizes and places are given at 4x and scale with k. The torso's emblem was k times the true-size
 // shirt box (0.3 mm a unit, ShirtTest.scad); on the first 1.5x print it read too small, and Omar
 // asked for "atleast .1.75x bigger" (2026-12-10), so it is 1.75 times that, about 17 mm across at
 // 1.5x, centred on the shirt front (the torso runs 0 to -32 units).
 emblem_grow = 1.75;
 carve = [
-    ["torso", 1.2 * k / 4 * emblem_grow, [0, -16 * S], 95, 0],
+    ["torso", 1.2 * k / 4 * emblem_grow, [0, -16 * S], 95, carve_depth + 0.05 - 10 * S],
 ];
 // The cap carries no emblem: its 0.6 mm lines came out wrong, and Omar wants "an emblem / circle
 // patch placehodler where we cna put a sticker of an icon" (2026-12-10). A round pocket on the

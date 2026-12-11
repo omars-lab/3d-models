@@ -1,7 +1,7 @@
 ---
 plate: brick-figures-3
 recipe: brick-figures-3.yaml
-iteration: 2
+iteration: 3
 stage: proposed
 times_printed: 0
 runs: []
@@ -10,8 +10,8 @@ kind: new
 maturity: experiment
 bets: []
 unblocks: []
-minutes: 48
-grams: 12
+minutes: 51
+grams: 13
 bed_plates: 1
 risk: ok
 pictures:
@@ -27,7 +27,7 @@ number, this plate prints each joint's socket at three gaps, to try on the parts
 It also carries the cap as Omar chose for the next figure: upside down, with no emblem, and a
 round pocket for a sticker. The recipe is [`brick-figures-3.yaml`](brick-figures-3.yaml), built by
 [`build-joint-test.sh`](../../../tools/ldraw/build-joint-test.sh). Time and weight are from the
-real slice (`bambu slice plate`): 48 min, 12 g.
+real slice (`bambu slice plate`): 51 min, 13.4 g.
 
 ![brick-figures-3 on the bed: three heads, three arms, three shoulder pieces and the cap upside down](brick-figures-3-media/bed.png)
 
@@ -43,9 +43,10 @@ printed on brick-figures-1.
 | Shoulder | the torso's right shoulder only, not the whole torso | a printed right arm | 0.05, 0.10, 0.15 mm | 0.2 |
 
 - **The marks tell the pieces apart:** 1, 2 or 3 marks, and one mark is always the tightest.
-  Heads and the first two shoulder pieces have small slots low on their back. Each arm and the
-  third shoulder piece stand on a thin tag with holes in it, read from below. No mark sits where
-  the joint's hole opens.
+  Heads and shoulder pieces have small slots low on their back. Each arm stands on a thin tag
+  with holes in it, read from below. No mark sits where the joint's hole opens.
+- **Each shoulder piece holds the whole arm hole**, from 0.5 mm above it down to 1.2 mm above the
+  torso's bottom (18.5 mm tall), so the hole's lower part is tested too.
 - **The bed order backs up the marks,** since a 0.8 mm slot may come out faint: the pieces lie in
   one diagonal line from back left to front right, in the recipe's order. That is NECK-1, 2, 3,
   then WRIST-1, 2, 3, then SHOULDER-1, 2, 3, then the cap. Take them off in that order.
@@ -102,3 +103,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 |---|---|---|
 | 2026-12-10 | proposed: on Omar's results from brick-figures-1 (joints loose, hat engraving wrong and its support hard to remove) and his choices: a joint test with 3 gaps each, the cap upside down with a sticker pocket and no emblem | [brick-figures-1](brick-figures-1.md) |
 | 2026-12-10 | changed (iteration 2): the cap's sticker pocket also cut a wall inside the cap and now starts inside the crown's front wall (the shirt emblem had the same flaw, fixed for the rebuild); marks moved off every joint's hole (arms and the third shoulder piece on a holed tag); the bed order written as a backup to the marks. Real slice still 48 min, 12 g | this page |
+| 2026-12-11 | changed (iteration 3), from PR #1076's review: the shoulder pieces now hold the whole arm hole (their box stopped at z -12 and cut its lower part off; the cut reaches z -17.2), so they are 18.5 mm tall and all three carry slots on their back; the tag's holes are now checked open. Real slice 51 min, 13.4 g, no warnings | this page |

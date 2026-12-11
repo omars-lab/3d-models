@@ -1,5 +1,18 @@
-# Sourced by build-figure.sh and build-joint-test.sh: the last step every printed part goes
-# through. Needs log() defined by the caller.
+# Sourced by build-figure.sh and build-joint-test.sh, so the two builds run their steps the same
+# way. The caller sets root, k, src, blender and openscad first.
+
+log() { printf '%s pid=%s ev=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$" "$1" "${*:2}"; }
+# Any *_failed line stops the build: a step that fails leaves the previous build's file in place,
+# so "the file exists" proves nothing (2026-12-09: a failed rebuild still said build_done).
+blend() { local o; o="$("$blender" -b --factory-startup --python "$@" 2>&1)" || true
+  printf '%s\n' "$o" | grep -E 'ev=(fitted|trimmed|carved|placed|slimmed|read_back|thinned|repaired|boolean_retry|fit_failed|fit_fallback|thin_failed|repair_failed)|Error' || true
+  if printf '%s\n' "$o" | grep -q -E 'ev=(fit_failed|thin_failed|repair_failed)'; then log build_failed "step=$(basename "$1") args=${*:3}"; exit 1; fi; }
+fit() { blend "$root/.claude/skills/blender-mesh/scripts/fit.py" -- "$@"; }
+scad() { "$openscad" -D "k=$k" "$@" "$src/BrickFigure.scad" 2>&1 | grep -E 'ERROR' || true; }
+# need <file> <step>: the step must have written a non-empty file (OpenSCAD's errors do not stop it).
+need() { [ -s "$1" ] || { log build_failed "step=$2 missing=$1"; exit 1; }; }
+
+# The last step every printed part goes through: mend (admesh) and studio_check (Studio's own check).
 
 # Studio's own mesh check (--info) on a finished part: one piece, manifold. "It sliced" is not enough:
 # the 3x carved cap sliced, and Studio still counted 124 broken edges in it (2026-12-10).
