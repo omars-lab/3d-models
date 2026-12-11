@@ -15,7 +15,7 @@
 #             the shoulder keeps more room than the others.
 #
 # Each piece carries 1, 2 or 3 marks, and 1 mark is the tightest gap: slots low on a head's back
-# or a shoulder piece's back (else a tag), and holes in a thin tag on the bed under each arm,
+# or a shoulder piece's back, and holes in a thin tag on the bed under each arm,
 # clear of its wrist hole (fit.py `trim`). No mark sits where the joint's hole opens.
 # Writes src/BrickFigures/joint-test<k>x/<joint>-<n>.stl, each turned the way the figure's part
 # prints and set on the bed. Needs what build-figure.sh needs, and its ldraw<k>x/ library parts.
@@ -29,7 +29,7 @@ src="$root/src/BrickFigures"
 out="$src/joint-test${k}x"
 work="$(mktemp -d)"
 mkdir -p "$out"
-[ -d "$src/ldraw${k}x" ] || { echo "no $src/ldraw${k}x: run tools/ldraw/build-figure.sh $k first" >&2; exit 1; }
+[ -d "$src/ldraw${k}x" ] || { echo "no $src/ldraw${k}x: run tools/ldraw/build-figure.sh $k <new folder> first" >&2; exit 1; }
 
 # log, blend, fit, scad, need, mend and studio_check, shared with build-figure.sh.
 . "$root/tools/ldraw/build-lib.sh"
@@ -43,7 +43,7 @@ for n in torso head arm-right arm-left hand-right; do
 whole() { local joint="$1" socket="$2" gap="$3" i="$4" sides="$5"; shift 5
   local v="$work/$joint-$i"; mkdir -p "$v"; local ins=(); for p in "$@"; do ins+=("$work/posed-$p.stl"); done
   fit cut "$work/posed-$socket.stl" "$v/$socket.stl" "$gap" "${ins[@]}"; need "$v/$socket.stl" cut
-  scad -D 'show="print"' -D "name=\"$socket\"" -D "fitted=\"$v/\"" -o "$v/print.stl"; need "$v/print.stl" print
+  scad -D 'show="print"' -D "name=\"$socket\"" -D "fitted=\"$v/\"" -D 'head_file="head"' -o "$v/print.stl"; need "$v/print.stl" print   # the test heads carry no face
   fit trim "$v/print.stl" "$v/slotted.stl" -999 999 -999 999 -999 999 "$i" "$sides"; need "$v/slotted.stl" trim
   fit place "$v/slotted.stl" "$out/$joint-$i.stl"; need "$out/$joint-$i.stl" place
   log piece "joint=$joint gap_mm=$gap slots=$i out=$out/$joint-$i.stl"; }

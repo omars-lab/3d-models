@@ -38,6 +38,10 @@ brick-figures-3:
   - {iteration: 1, recipe: 'd896afe2bc12', date: '2026-12-10'}
   - {iteration: 2, recipe: 'a3393a9a84d8', date: '2026-12-10'}
   - {iteration: 3, recipe: 'd5b78037ee7b', date: '2026-12-10'}
+brick-figures-4:
+  - {iteration: 1, recipe: '9e3d72e682c0', date: '2026-12-11'}
+  - {iteration: 2, recipe: '1a9d1b45ebb0', date: '2026-12-11'}
+  - {iteration: 3, recipe: '44ea32c3e5df', date: '2026-12-11'}
 cables-1:
   - {iteration: 1, recipe: 'b5ce75176485', date: '2026-11-10'}
 cedar-stencil-1:

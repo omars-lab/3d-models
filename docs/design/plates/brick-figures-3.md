@@ -2,7 +2,7 @@
 plate: brick-figures-3
 recipe: brick-figures-3.yaml
 iteration: 3
-stage: proposed
+stage: retired
 times_printed: 0
 runs: []
 answers: "Which gap makes the 1.5x figure's neck, shoulder and wrist hold, and does the cap print clean upside down with a sticker pocket?"
@@ -104,3 +104,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-10 | proposed: on Omar's results from brick-figures-1 (joints loose, hat engraving wrong and its support hard to remove) and his choices: a joint test with 3 gaps each, the cap upside down with a sticker pocket and no emblem | [brick-figures-1](brick-figures-1.md) |
 | 2026-12-10 | changed (iteration 2): the cap's sticker pocket also cut a wall inside the cap and now starts inside the crown's front wall (the shirt emblem had the same flaw, fixed for the rebuild); marks moved off every joint's hole (arms and the third shoulder piece on a holed tag); the bed order written as a backup to the marks. Real slice still 48 min, 12 g | this page |
 | 2026-12-10 | changed (iteration 3), from PR #1076's review: the shoulder pieces now hold the whole arm hole (their box stopped at z -12 and cut its lower part off; the cut reaches z -17.2), so they are 18.5 mm tall and all three carry slots on their back; the tag's holes are now checked open. Real slice 51 min, 13.4 g, no warnings | this page |
+| 2026-12-11 | retired, never printed: its nine joint pieces print on brick-figures-4 instead, beside three whole figures (Omar: "are we also adding the permutation of sizes that we can test?"). Its cap is that plate's cap | [brick-figures-4](brick-figures-4.md) |

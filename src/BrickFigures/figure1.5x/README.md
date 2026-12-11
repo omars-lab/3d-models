@@ -1,8 +1,9 @@
 # The 1.5x figure's parts
 
-Generated, not edited by hand: `tools/ldraw/build-figure.sh 1.5` builds every file here from the
-LDraw library (a few minutes). Only `print/` is kept in git, since it is what the plate recipe
-pins; the in-between files are rebuilt by the script.
+Generated, not edited by hand, by `tools/ldraw/build-figure.sh 1.5` as it stood on 2026-12-10.
+Only `print/` is kept in git, since it is what brick-figures-1 pins. The script now refuses to
+write here, so these stay as that plate printed them; the next build is
+[`figure1.5x-2/`](../figure1.5x-2/) (brick-figures-4).
 
 The figure was first built at 4x (16 cm tall), which came to about 18 hours; Omar chose "make
 smaller, one plate" (2026-12-09), so it went to 3x (12 cm). At 3x it overflowed Studio's bed, and
@@ -33,12 +34,12 @@ box) and the cap's crown (7.2 mm), by `fit.py carve` (Omar, 2026-12-09: "a versi
 its carved into hat and shirt"). Its lines are about 0.9 mm wide on the shirt, a little over two
 nozzle widths, so they may come out soft; the shirt test on the same plate shows whether 1.5x reads.
 
-**Changed for the next build (2026-12-10), not yet in these files:** after the first print, the
-shirt emblem is 1.75 times larger (about 17 mm, Omar's "atleast .1.75x bigger"), and the cap
-carries no emblem but a 7 mm round sticker pocket and prints upside down. The joint gaps above
-were all too loose; [brick-figures-3](../../../docs/design/plates/brick-figures-3.md) tests three
-gaps each before the figure is rebuilt. These files stay as brick-figures-1 printed them, since
-its recipe pins them.
+**Changed in the next build, not in these files:** the shirt emblem is 1.75 times larger (about
+17 mm, Omar's "atleast .1.75x bigger"), the cap carries no emblem but a 7 mm round sticker pocket
+and prints upside down, and the neck, wrist and shoulder gaps are tighter (all three were loose
+here). That build is [`figure1.5x-2/`](../figure1.5x-2/), on
+[brick-figures-4](../../../docs/design/plates/brick-figures-4.md);
+[brick-figures-3](../../../docs/design/plates/brick-figures-3.md) tests three gaps for each joint.
 
 ## Print turn
 

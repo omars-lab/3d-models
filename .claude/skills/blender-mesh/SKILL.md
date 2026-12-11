@@ -47,8 +47,8 @@ Every script logs one line per step, `ev=<name> key=value`, and ends with a succ
 
 ## Where it is used
 
-- The brick figure: `tools/ldraw/build-figure.sh <k>` runs `repair.py` on each LDraw part and
-  `fit.py` for the joints, the carved emblem and the print turn
+- The brick figure: `tools/ldraw/build-figure.sh <k> <folder> [shirt ...]` runs `repair.py` on
+  each LDraw part and `fit.py` for the joints, the carved shirts and the print turn
   (`src/BrickFigures/figure1.5x/README.md`).
 - Next: the pins on split coasters and loose pieces (coaster-pipeline backlog, "See where
   Blender can save print time on other plates").

@@ -14,6 +14,7 @@ scad() { "$openscad" -D "k=$k" "$@" "$src/BrickFigure.scad" 2>&1 | grep -E 'ERRO
 # How deep fit.py carve cuts: the shirt emblem, and the cap's sticker pocket (BrickFigure.scad).
 carve_depth=1.0
 patch_depth=0.6
+face_depth=0.5   # the head's eyes and smile: "slight engraving" (Omar, 2026-12-11)
 # need <file> <step>: the step must have written a non-empty file (OpenSCAD's errors do not stop it).
 need() { [ -s "$1" ] || { log build_failed "step=$2 missing=$1"; exit 1; }; }
 
@@ -35,7 +36,25 @@ studio_check() { local i p o n; i="$("$studio" --info "$1" 2>&1)" || true
 # admesh, the standard STL repair tool: joins points a hair apart, closes small holes, and turns
 # every face outward. Volume is logged so a mend that changes the shape shows.
 admesh_bin="${ADMESH:-/opt/homebrew/bin/admesh}"
+# Its --normal-directions pass walks the faces from one it trusts; where four faces share an edge
+# (a carved letter's corner) it can start from a wrong one and turn the whole part inside out: the
+# YARA torso mended to -2197 mm3 and 4 pieces in Studio's check, while unmended it was one piece
+# with one shared edge (2026-12-11). A mend that comes out inside out is redone without that pass,
+# and logged; the redo fails if the part is still inside out or any face is still turned in (that
+# YARA torso had 4 backwards edges, so it would now stop the build), then studio_check decides.
+admesh_run() { "$admesh_bin" --exact --nearby --tolerance=0.0001 --remove-unconnected --fill-holes "$@"; }
+inside_out() { grep -qE 'Volume +: +-' <<<"$1"; }   # admesh's report says the volume is negative
+backwards_line() { grep -E 'Backwards edges' <<<"$1" | sed -E 's/ +: +/=/; s/ +//g'; }
+no_backwards_edges() { grep -qE 'Backwards edges +: +0$' <<<"$1"; }   # true when none
 mend() { local r; [ -x "$admesh_bin" ] || { log build_failed "step=mend msg=\"admesh not found: brew install admesh\""; exit 1; }
-  r="$("$admesh_bin" --exact --nearby --tolerance=0.0001 --remove-unconnected --fill-holes --normal-directions --normal-values --write-binary-stl="$1.mended" "$1" 2>&1)" || { log build_failed "step=mend part=$(basename "$1")"; exit 1; }
+  r="$(admesh_run --normal-directions --normal-values --write-binary-stl="$1.mended" "$1" 2>&1)" || { log build_failed "step=mend part=$(basename "$1")"; exit 1; }
+  if inside_out "$r"; then
+    log mend_inside_out "part=$(basename "$1") msg=\"redone without --normal-directions\""
+    r="$(admesh_run --normal-values --write-binary-stl="$1.mended" "$1" 2>&1)" || { log build_failed "step=mend part=$(basename "$1")"; exit 1; }
+    ! inside_out "$r" || { rm -f "$1.mended"; log build_failed "step=mend part=$(basename "$1") msg=\"still inside out without --normal-directions\""; exit 1; }
+    # Without that pass nothing turns a single face back, so any face still turned in fails here:
+    # admesh counts the edges where two neighbouring faces run opposite ways.
+    no_backwards_edges "$r" || { rm -f "$1.mended"; log build_failed "step=mend part=$(basename "$1") msg=\"faces still turned in after the redo\" $(backwards_line "$r")"; exit 1; }
+  fi
   mv "$1.mended" "$1"
   log mended "part=$(basename "$1") $(printf '%s\n' "$r" | grep -E 'Volume|Facets reversed|Facets added|Edges fixed' | sed -E 's/ +: +/=/g; s/  +/ /g' | tr -d ' ' | tr '\n' ' ')"; }
