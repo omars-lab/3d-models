@@ -1,0 +1,91 @@
+# brick-figures-3 — the 1.5x figure's joint test, and the cap as it prints next
+#
+# Omar, 2026-12-10, after brick-figures-1: "hands are too lose, arms ars loose after snapping and
+# head too loose"; he chose small test pieces with 3 gaps each over one guessed number. Each piece
+# is the socket half of a joint, tried on the parts brick-figures-1 already printed:
+#
+#   NECK-1..3      a whole head, neck hole 0.00 / 0.05 / 0.10 mm a side (was 0.15)
+#   WRIST-1..3     a whole right arm, wrist hole 0.00 / 0.05 / 0.10 (was 0.15)
+#   SHOULDER-1..3  the torso's right shoulder only, arm hole 0.05 / 0.10 / 0.15 (was 0.2)
+#
+# 1, 2 or 3 marks on each piece say which: slots low on its back or side, or holes in a thin tag
+# under an arm that has no room for slots. 1 mark is the tightest.
+#
+#   CAP  the 1.5x cap as Omar chose for the next figure (2026-12-10): upside down, no emblem, a
+#        7 mm round pocket on the crown's front for a sticker. Same head gap as before (0.15).
+#
+# Built by tools/ldraw/build-joint-test.sh 1.5 (src/BrickFigures/joint-test1.5x/), every piece
+# mended by admesh and through Studio's mesh check. One color, supports from the bed only, as on
+# brick-figures-1.
+#
+# Validate (no hardware; slicing is local):
+#   bambu slice coaster docs/design/plates/brick-figures-3.yaml --dry-run
+
+bed: x2d
+profile:
+  settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/supports-bed-only-0.20.json"
+  filament: "Bambu PLA Basic @BBL X2D 0.4 nozzle"
+
+id_code: BFJ
+
+items:
+  - label: NECK-1
+    no_id: "one slot on its back: neck gap 0.00 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/neck-1.stl
+        sha256:  a260104ab55725332d81e8b3b67423788581c6bc4b8bcbc7f951bbf215ab10e2
+        region:  neck-1
+  - label: NECK-2
+    no_id: "two slots on its back: neck gap 0.05 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/neck-2.stl
+        sha256:  8cfe317b149a641bef622a74000fd8770cb0c9737701636d5fa18e3e33ce80c4
+        region:  neck-2
+  - label: NECK-3
+    no_id: "three slots on its back: neck gap 0.10 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/neck-3.stl
+        sha256:  dd9fbe5a03a1e2ed7a260eba67fb05acca512d40f4b081a34dfee46ca28319b3
+        region:  neck-3
+  - label: WRIST-1
+    no_id: "one slot: wrist gap 0.00 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/wrist-1.stl
+        sha256:  53363a122ff54cdd85d294005e18f3bf084d099ba80262b3bfa655a65a771a91
+        region:  wrist-1
+  - label: WRIST-2
+    no_id: "two holes in the tag under it: wrist gap 0.05 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/wrist-2.stl
+        sha256:  a0e195af486670606f2f31e2983eda4ef4d4b417f1aa98c83360ca53579535af
+        region:  wrist-2
+  - label: WRIST-3
+    no_id: "three slots: wrist gap 0.10 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/wrist-3.stl
+        sha256:  187e012089e6cd5f2a74a8204b40e092bdec4dde730808e3c19081af636f4989
+        region:  wrist-3
+  - label: SHOULDER-1
+    no_id: "one slot: shoulder gap 0.05 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/shoulder-1.stl
+        sha256:  1459c3724bfb7d8320d7ca49da273bce4c62e5c2d625b8dbb5bf34da8d6d9dfd
+        region:  shoulder-1
+  - label: SHOULDER-2
+    no_id: "two slots: shoulder gap 0.10 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/shoulder-2.stl
+        sha256:  e5f3dd3f5346382873090cec5d15945b666a4641027dda6ba14195fe650d64db
+        region:  shoulder-2
+  - label: SHOULDER-3
+    no_id: "three slots: shoulder gap 0.15 mm"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/shoulder-3.stl
+        sha256:  af611655acf9cdd877986ead019b986d30477b3e82037e8ffa64104d8c793cc5
+        region:  shoulder-3
+  - label: CAP
+    no_id: "the only cap; its sticker pocket is the mark"
+    parts:
+      - stl:     src/BrickFigures/joint-test1.5x/cap-patch.stl
+        sha256:  188c3c6966469518638f8d9eba9b6aeea7c223a3383d199ac43cc4e386690fcc
+        region:  cap

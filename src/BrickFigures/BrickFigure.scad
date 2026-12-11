@@ -62,14 +62,23 @@ include <emblems/the-cto.scad>
 
 carve_depth = 1.0;
 // name: emblem mm per emblem unit, centre (x, z) in mm, how far forward (-y, mm) the cut reaches.
-// Sizes and places are given at 4x and scale with k. The torso's emblem is k times the true-size
-// shirt box (0.3 mm a unit, ShirtTest.scad); the cap's is
-// two thirds of that to sit on the crown, and its cut stops at y = -30, just past the crown's
-// front, so it does not nick the peak's edge (which rises into the emblem's height out front).
+// Sizes and places are given at 4x and scale with k. The torso's emblem was k times the true-size
+// shirt box (0.3 mm a unit, ShirtTest.scad); on the first 1.5x print it read too small, and Omar
+// asked for "atleast .1.75x bigger" (2026-12-10), so it is 1.75 times that, about 17 mm across at
+// 1.5x, centred on the shirt front (the torso runs 0 to -32 units).
+emblem_grow = 1.75;
 carve = [
-    ["torso", 1.2 * k / 4, [0, -22 * k / 4], 95],
-    ["cap",   0.8 * k / 4, [0, 43 * k / 4],  30 * k / 4],
+    ["torso", 1.2 * k / 4 * emblem_grow, [0, -16 * S], 95],
 ];
+// The cap carries no emblem: its 0.6 mm lines came out wrong, and Omar wants "an emblem / circle
+// patch placehodler where we cna put a sticker of an icon" (2026-12-10). A round pocket on the
+// crown's front, patch_depth deep along y so its floor follows the crown; the cut stops at
+// y = -30 (at 4x), just past the crown's front, so it does not nick the peak.
+patch_d = 7.0 * k / 1.5;    // mm across: 7 mm at 1.5x, for a 6 to 7 mm round sticker
+patch_depth = 0.6;
+module patch_prism()
+    translate([0, 0, 43 * k / 4]) rotate([90, 0, 0]) translate([0, 0, -5])
+        linear_extrude(30 * k / 4 + 5) circle(d = patch_d, $fn = 64);
 fitted = str("figure", k, "x/");
 
 module emblem_prism(unit, at, reach)
@@ -80,7 +89,9 @@ module emblem_prism(unit, at, reach)
 // fails on these meshes):
 //   OpenSCAD -D 'show="emblem"' -D 'name="torso"' -o prism.stl src/BrickFigures/BrickFigure.scad
 //   blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/fit.py -- carve figure<k>x/torso.stl prism.stl out.stl 1.0
-module emblem_for(n) let(c = [for (e = carve) if (e[0] == n) e][0]) emblem_prism(c[1], c[2], c[3]);
+module emblem_for(n)
+    if (n == "cap") patch_prism();
+    else let(c = [for (e = carve) if (e[0] == n) e][0]) emblem_prism(c[1], c[2], c[3]);
 if (show == "emblem") emblem_for(name);
 
 // ── Print orientation ───────────────────────────────────────────────────────────────────────────
@@ -88,15 +99,18 @@ if (show == "emblem") emblem_for(name);
 // prints. Chosen so every pin's layers run along it (a pin printed lying down shears at a layer):
 // torso, head, hips and legs stand as assembled (neck post and hip pins upright, the carved
 // emblem on an upright face, no support on it); each arm stands on its outer side with the
-// shoulder pin up; each hand with its wrist pin up; the cap tilted onto its peak like the
-// true-size cap (BrickCap.scad, 9.8 degrees). fit.py `place` then sets each on z = 0.
+// shoulder pin up; each hand with its wrist pin up; the cap upside down, crown on the bed and its
+// head hole open to the top. It first printed tilted onto its peak like the true-size cap
+// (BrickCap.scad), and the support that filled its head hole was very hard to take off; Omar
+// chose upside down (2026-12-10), knowing it needs about three times the support, all outside.
+// fit.py `place` then sets each on z = 0.
 //   OpenSCAD -D 'show="print"' -D 'name="arm-right"' -o out.stl src/BrickFigures/BrickFigure.scad
-cap_tilt = 9.8;
+// -D 'fitted="<dir>/"' reads the fitted parts from another folder (the joint test's variants).
 // name, file in figure<k>x/, turn applied after the pose is undone
 printed = [
     ["torso",      "torso-carved", [0, 0, 0]],
     ["head",       "head",         [0, 0, 0]],
-    ["cap",        "cap-carved",   [cap_tilt, 0, 0]],
+    ["cap",        "cap-carved",   [180, 0, 0]],
     ["hips",       "hips",         [0, 0, 0]],
     ["leg-right",  "leg-right",    [0, 0, 0]],
     ["leg-left",   "leg-left",     [0, 0, 0]],

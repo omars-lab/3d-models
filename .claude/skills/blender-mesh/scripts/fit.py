@@ -2,6 +2,7 @@
 
     blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/fit.py -- measure <socket.stl> <insert.stl> [gap_mm]
     blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/fit.py -- cut <socket.stl> <out.stl> <gap_mm> <insert.stl> [<insert.stl> ...]
+    (also carve, place, slim and trim: see each mode_ function, and the skill's SKILL.md table)
 
 Both meshes must be in the same frame: the assembled pose (BrickFigure.scad show="posed"). The
 library draws every joint with no gap, and a 4x copy of no gap is still none, so parts printed as
@@ -25,6 +26,7 @@ SOLVER = os.environ.get("FIT_SOLVER", "MANIFOLD")
 SLIVER_MM3 = 1.0
 VOXEL_MM = 0.05
 MAX_TRIS = 200_000
+SLOT_MIN_MM3 = 0.4  # trim: a marking slot that takes less is too shallow to see
 
 
 def log(ev, **kv):
@@ -83,12 +85,32 @@ def grown(insert, gap):
     return g
 
 
-def boolean(a, b, op):
+def boolean(a, b, op, solver=None):
     m = a.modifiers.new(op, "BOOLEAN")
     m.operation = op
-    m.solver = SOLVER
+    m.solver = solver or SOLVER
     m.object = b
     apply(a, m)
+
+
+def boolean_checked(a, b, op, done):
+    """boolean, then done(a) must hold; if not, undo and try the exact solver once, then fail
+    loud. The Manifold solver hands back its input unchanged when it cannot work on a mesh,
+    with no error: a joint test's shoulder piece came back as the whole torso (2026-12-10)."""
+    keep = copy(a)
+    boolean(a, b, op)
+    if done(a):
+        bpy.data.objects.remove(keep)
+        return a
+    log("boolean_retry", part=a.name, op=op, msg="no change with " + SOLVER + ", trying EXACT")
+    name = a.name
+    bpy.data.objects.remove(a)
+    keep.name = name
+    boolean(keep, b, op, "EXACT")
+    if not done(keep):
+        log("fit_failed", socket=name, msg=op + " did nothing with either solver")
+        sys.exit(1)
+    return keep
 
 
 def copy(obj):
@@ -289,7 +311,125 @@ def mode_slim(args):
     log("slim_done", part=part.name, volume_change_mm3=round(vol - before, 2), out=out)
 
 
-MODES = {"measure": mode_measure, "cut": mode_cut, "carve": mode_carve, "place": mode_place, "slim": mode_slim}
+def cube(scale, location):
+    bpy.ops.mesh.primitive_cube_add()
+    c = bpy.context.active_object
+    c.scale, c.location = scale, location
+    bpy.ops.object.transform_apply(location=True, scale=True)
+    return c
+
+
+def crop_to_box(part, b):
+    """Keep what lies in the box b = [xmin, xmax, ymin, ymax, zmin, zmax]."""
+    box = cube(((b[1] - b[0]) / 2, (b[3] - b[2]) / 2, (b[5] - b[4]) / 2),
+               ((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2))
+
+    def inside(o):
+        pts = [v.co for v in o.data.vertices]
+        return bool(pts) and all(b[2 * i] - 0.01 <= min(p[i] for p in pts) and max(p[i] for p in pts) <= b[2 * i + 1] + 0.01
+                                 for i in range(3))
+    part = boolean_checked(part, box, "INTERSECT", inside)
+    bpy.data.objects.remove(box)
+    return part
+
+
+# Where trim tries slots, in order: axis, which way, name. The back (+y) first, then the front and
+# the two sides (an arm lying on its side has no back there), then the top, 1 mm down.
+SLOT_SIDES = ((1, 1, "back"), (1, -1, "front"), (0, 1, "right"), (0, -1, "left"), (2, 1, "top"))
+
+
+def slotted_on(part, vs, band, lo, notches, axis, sign):
+    """A copy of part with notches slots on one side, or None if any slot misses (takes under
+    SLOT_MIN_MM3): then the pieces could not be told apart. Slots are 0.8 mm wide, 1 mm in,
+    2.5 mm tall (top: 1 mm down), 1.5 mm apart."""
+    pool = vs if axis == 2 else band
+    edge = max(sign * v[axis] for v in pool) * sign
+    near = [v for v in pool if abs(v[axis] - edge) < 1.0]
+    other = 0 if axis == 2 else 1 - axis
+    mid = (min(v[other] for v in near) + max(v[other] for v in near)) / 2
+    trial = copy(part)
+    for i in range(notches):
+        sc, loc = [0.4, 0.4, 1.25], [0.0, 0.0, lo[2] + 2.75]
+        if axis == 2:
+            sc, loc = [0.4, 0.4, 1.0], [0.0, (min(v[1] for v in near) + max(v[1] for v in near)) / 2, 0.0]
+        sc[axis], loc[axis] = 1.0, edge
+        loc[other] = mid + (i - (notches - 1) / 2) * 1.5
+        n = cube(sc, loc)
+        v0 = stats(trial)[2]
+        boolean(trial, n, "DIFFERENCE")
+        bpy.data.objects.remove(n)
+        if v0 - stats(trial)[2] < SLOT_MIN_MM3:
+            bpy.data.objects.remove(trial)
+            return None
+    return trial
+
+
+def tagged(part, vs, lo, hi, notches):
+    """No side has room (a small curved arm): a 1 mm tag on the bed under the part's lowest point,
+    with notches holes through it, read from below; it also gives a part that touches the bed at a
+    point something to stand on. The tag runs 8 mm out toward the side the part reaches less far,
+    and the holes sit at its outer end, clear of the part above."""
+    foot = [v for v in vs if v[2] < lo[2] + 0.6]
+    cx = sum(v[0] for v in foot) / len(foot)
+    cy = sum(v[1] for v in foot) / len(foot)
+    out_y = 1.0 if hi[1] - cy < cy - lo[1] else -1.0
+    tag = cube(((1.5 * notches + 2.0) / 2, 4.0, 0.5), (cx, cy + out_y * 4.0, lo[2] + 0.5))
+    for i in range(notches):
+        h = cube((0.4, 0.4, 1.0), (cx + (i - (notches - 1) / 2) * 1.5, cy + out_y * 6.5, lo[2] + 0.5))
+        boolean(tag, h, "DIFFERENCE")
+        bpy.data.objects.remove(h)
+    grow = stats(tag)[2] / 2   # at least half the tag sits outside the part
+    v0 = stats(part)[2]
+    part = boolean_checked(part, tag, "UNION", lambda o: stats(o)[2] - v0 > grow)
+    bpy.data.objects.remove(tag)
+    return part
+
+
+def marked(part, notches):
+    """Mark part with notches slots, on the first side that takes them all, else a tag. Slots sit
+    1.5 to 4 mm above the bed, so they do not take from what stands on it (a head stands on a thin
+    ring), at the outer edge of that band, not of the whole part: a head is round, and its widest
+    point is far above."""
+    vs = [v.co.copy() for v in part.data.vertices]
+    lo = [min(v[i] for v in vs) for i in range(3)]
+    hi = [max(v[i] for v in vs) for i in range(3)]
+    band = [v for v in vs if lo[2] + 1.5 < v[2] < lo[2] + 4.0] or vs
+    for axis, sign, name in SLOT_SIDES:
+        trial = slotted_on(part, vs, band, lo, notches, axis, sign)
+        if trial is not None:
+            bpy.data.objects.remove(part)
+            return trial, name
+    return tagged(part, vs, lo, hi, notches), "tag"
+
+
+def mode_trim(args):
+    # trim <in.stl> <out.stl> <xmin> <xmax> <ymin> <ymax> <zmin> <zmax> <notches>: keep only what
+    # lies in the box (a test piece cut from a large part, so a fit test does not print the whole
+    # part), then mark it with <notches> small slots (or holes in a tag), so test pieces that look
+    # alike can be told apart once off the bed (joint test, 2026-12-10). Give the part's own frame
+    # as it prints: z = its bottom on the bed. A box of +-999 keeps the whole part.
+    part, out = load(args[1]), args[2]
+    b = [float(a) for a in args[3:9]]
+    notches = int(args[9])
+    if any(abs(x) < 999 for x in b):
+        part = crop_to_box(part, b)
+    part = drop_slivers(part)
+    before = stats(part)[2]
+    side = None
+    if notches:
+        part, side = marked(part, notches)
+    pieces, open_edges, vol = stats(part)
+    # A few hairline open edges where the tag meets a curved part are allowed here: the build
+    # mends every piece with admesh and runs Studio's mesh check on it afterwards
+    # (tools/ldraw/build-joint-test.sh), as build-figure.sh does.
+    if pieces != 1 or open_edges > HAIRLINES or not written_closed(part, out, HAIRLINES):
+        log("fit_failed", socket=part.name, msg="trimmed piece is not one closed piece", pieces=pieces, open_edges=open_edges)
+        sys.exit(1)
+    log("trimmed", part=part.name, notches=notches, side=side, notch_mm3=round(before - vol, 2), out=out)
+
+
+MODES = {"measure": mode_measure, "cut": mode_cut, "carve": mode_carve, "place": mode_place, "slim": mode_slim,
+         "trim": mode_trim}
 
 
 def main():
