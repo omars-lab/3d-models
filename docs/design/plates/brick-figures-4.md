@@ -2,7 +2,7 @@
 plate: brick-figures-4
 recipe: brick-figures-4.yaml
 iteration: 3
-stage: proposed
+stage: approved
 times_printed: 0
 runs: []
 answers: "Do three whole 1.5x figures, shirts LANA, YARA and the larger CTO emblem, print clean and hold together, and which of three gaps makes each loose joint hold?"
@@ -108,6 +108,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
+| 2026-12-11 | approved | Omar, in chat | iteration 3 @ 26a9982aa8 in #00AE42 | |
 
 ## Timeline
 
