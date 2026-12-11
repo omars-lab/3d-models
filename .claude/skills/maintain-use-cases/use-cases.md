@@ -2,7 +2,7 @@
 name: use-cases
 description: Actor / use-case map for the whole 3d-models experience, with hash-pinned code pointers validated by the pre-commit hook
 as_of:
-  3d-models: e470911e2e3c4d6f20bd8f35bc043459534f819c
+  3d-models: 3e5a4a7a97af874ac18b0e732f9121613e834657
   bikar: 687992c6f65c82d97790468af0a4212d4b141fc7
   qiyas: 584ae7e5f78b1dbb51b32aab0479c81490b1f2c1
   youtube: 7deb8abbf9e4196a4990a38961ddf08f816223a8
