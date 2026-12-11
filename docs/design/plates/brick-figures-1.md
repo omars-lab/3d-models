@@ -126,6 +126,30 @@ The bed as `slice coaster` lays it out (drawn with `python3 tools/print_review.p
 | The 1.5x figure's surfaces | **Do:** Look at the head, cap and arms closely, and at the carved emblems. **Look for:** flat facets on round faces, and whether the emblem's lines come out clean and separate. | The library draws curves with 16 flat sides, so the head and cap show some facets even at 1.5x. The carved lines are about 0.9 mm (shirt) and 0.6 mm (cap) wide, near the nozzle's limit, so they may blur. | Facets that look poor: smooth the curves in Blender before the next figure (backlog: Blender for other plates). Emblem lines that blur: carve deeper or wider. |
 | The cap | **Do:** Press the cap onto a real figure's head. Hold the figure by the cap and turn it upside down. **Look for:** whether it goes all the way down, whether it holds, and whether the peak and crown came out clean. | It grips if the strip's 4.95 crown grips. The band may bind, since it has no gap round the head. | It grips: the cap is the first real role hat, and other hats follow with the same hole. Its hole differs from the strip's pick: change `seat` in `BrickCap.scad` and reprint. The band binds while the hole fits: the band needs its own fix before more hats. |
 
+### What came out (2026-12-10, Omar, in chat)
+
+- **Joints too loose.** "hands are too lose, arms ars loose after snapping and head too loose": the
+  wrist (0.15 mm a side), shoulder (0.2 mm) and neck (0.15 mm) gaps are all too wide. The arms'
+  lip did pass, so the shoulder needs less room on the shaft behind the lip, not at the lip.
+- **Shirt emblem too small.** "the logo on shirt shoudd be atleast .1.75x bigger": the 1.5x
+  figure's 9.9 mm emblem (0.9 mm lines) should be at least about 17 mm. The shirt front is
+  19.2 mm tall and about 16 mm wide at the shoulders, so 17 mm only just fits.
+- **The cap's engraving looks wrong, and its support was very hard to remove:** "engraging on hat
+  werid and support really hard to trake off on hat". The cap printed tilted onto its peak, with
+  its stud hole facing down, so support filled the hole. Measured on the printed cap: tilted, it
+  has 213 mm² on the bed and 135 mm² of overhang; upside down, 12 mm² on the bed and 386 mm² of
+  overhang. Upside down rests on the domed crown and needs about three times the support.
+- Not answered yet: which hat-seat hole grips, and which shirt-test size reads clean.
+
+### What Omar chose for the next round (2026-12-10)
+
+- **Hats print upside down, with no engraving.** In his words: "i would rather an emblem / circle
+  patch placehodler where we cna put a sticker of an icon". He chose this over the same tilt with
+  a pointed roof on the hole, knowing it rests on a small patch of the rounded top.
+- **The shirt emblem goes to 1.75x**, about 17 mm across.
+- **Joints are settled by a test print first:** small test pieces with 3 gaps each for the neck,
+  the shoulder and the wrist. The figure reprints after that.
+
 ## Approvals
 
 Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A tick under Your call, or a yes in chat, becomes a row here through the manage-approvals skill's `plate_approve.py`; a send spends the open approval, and a recipe change resets it.

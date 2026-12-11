@@ -33,6 +33,13 @@ box) and the cap's crown (7.2 mm), by `fit.py carve` (Omar, 2026-12-09: "a versi
 its carved into hat and shirt"). Its lines are about 0.9 mm wide on the shirt, a little over two
 nozzle widths, so they may come out soft; the shirt test on the same plate shows whether 1.5x reads.
 
+**Changed for the next build (2026-12-10), not yet in these files:** after the first print, the
+shirt emblem is 1.75 times larger (about 17 mm, Omar's "atleast .1.75x bigger"), and the cap
+carries no emblem but a 7 mm round sticker pocket and prints upside down. The joint gaps above
+were all too loose; [brick-figures-3](../../../docs/design/plates/brick-figures-3.md) tests three
+gaps each before the figure is rebuilt. These files stay as brick-figures-1 printed them, since
+its recipe pins them.
+
 ## Print turn
 
 `print/<part>.stl` is each part turned the way it prints and set on the bed (`BrickFigure.scad`

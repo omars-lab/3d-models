@@ -2,6 +2,7 @@
 
     blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/fit.py -- measure <socket.stl> <insert.stl> [gap_mm]
     blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/fit.py -- cut <socket.stl> <out.stl> <gap_mm> <insert.stl> [<insert.stl> ...]
+    (also carve, place, slim and trim: see each mode_ function, and the skill's SKILL.md table)
 
 Both meshes must be in the same frame: the assembled pose (BrickFigure.scad show="posed"). The
 library draws every joint with no gap, and a 4x copy of no gap is still none, so parts printed as
@@ -25,6 +26,7 @@ SOLVER = os.environ.get("FIT_SOLVER", "MANIFOLD")
 SLIVER_MM3 = 1.0
 VOXEL_MM = 0.05
 MAX_TRIS = 200_000
+SLOT_MIN_MM3 = 0.4  # trim: a marking slot that takes less is too shallow to see
 
 
 def log(ev, **kv):
@@ -79,16 +81,39 @@ def grown(insert, gap):
     apply(g, m)
     # Solidify gives a hollow shell (the insert's surface to gap outside it), not a solid: join the
     # insert itself in, or what the insert already overlaps as drawn is left as an island.
+    # Not checked by volume: Solidify's shell already measures as the solid it bounds, so a union
+    # that works leaves the volume unchanged (tried 2026-12-10: neck at 0.05 failed the check).
+    # The cut that uses it is checked instead (mode_cut).
     boolean(g, insert, "UNION")
     return g
 
 
-def boolean(a, b, op):
+def boolean(a, b, op, solver=None):
     m = a.modifiers.new(op, "BOOLEAN")
     m.operation = op
-    m.solver = SOLVER
+    m.solver = solver or SOLVER
     m.object = b
     apply(a, m)
+
+
+def boolean_checked(a, b, op, done):
+    """boolean, then done(a) must hold; if not, undo and try the exact solver once, then fail
+    loud. The Manifold solver hands back its input unchanged when it cannot work on a mesh,
+    with no error: a joint test's shoulder piece came back as the whole torso (2026-12-10)."""
+    keep = copy(a)
+    boolean(a, b, op)
+    if done(a):
+        bpy.data.objects.remove(keep)
+        return a
+    log("boolean_retry", part=a.name, op=op, msg="no change with " + SOLVER + ", trying EXACT")
+    name = a.name
+    bpy.data.objects.remove(a)
+    keep.name = name
+    boolean(keep, b, op, "EXACT")
+    if not done(keep):
+        log("fit_failed", socket=name, msg=op + " did nothing with either solver")
+        sys.exit(1)
+    return keep
 
 
 def copy(obj):
@@ -177,6 +202,7 @@ def written_closed(obj, out, hairlines=0):
     pieces, open_edges, _ = stats(back)
     bpy.data.objects.remove(back)
     log("read_back", socket=obj.name, pieces=pieces, open_edges=open_edges, allowed=hairlines)
+    written_closed.open_edges = open_edges   # the file's own count, for a caller that reports it
     return pieces == 1 and open_edges <= hairlines
 
 
@@ -190,14 +216,23 @@ def mode_measure(args):
     b = copy(socket)
     boolean(b, g, "INTERSECT")
     log("measured", socket=socket.name, insert=insert.name, overlap_drawn_mm3=round(drawn, 2),
-        cut_at_gap_mm3=round(stats(b)[2], 2), gap_mm=gap)
+        cut_at_gap_mm3=round(stats(b)[2], 2), gap_mm=gap, cut_box=box_of(b))
+
+
+def box_of(obj):
+    """x, y and z ranges in mm, as text: where a cut reaches (to place a crop box, say)."""
+    vs = [v.co for v in obj.data.vertices]
+    if not vs:
+        return "none"
+    return ",".join(f"{min(v[i] for v in vs):.2f}..{max(v[i] for v in vs):.2f}" for i in range(3))
 
 
 def mode_cut(args):
     socket, out, gap = load(args[1]), args[2], float(args[3])
     before = stats(socket)[2]
     for path in args[4:]:
-        boolean(socket, grown(load(path), gap), "DIFFERENCE")
+        v = stats(socket)[2]   # every insert given must take something: Manifold's no-op would not
+        socket = boolean_checked(socket, grown(load(path), gap), "DIFFERENCE", lambda o, v=v: stats(o)[2] < v - 0.01)
     socket = drop_slivers(socket)
     pieces, open_edges, vol = stats(socket)
     method = "boolean"
@@ -227,6 +262,11 @@ def mode_carve(args):
     # STL that Studio read as 198 broken edges (1.5x cap) and 21 pieces (1.5x torso), 2026-12-10.
     part, emblem, out, depth = load(args[1]), load(args[2]), args[3], float(args[4])
     before = stats(part)[2]
+    # The most a carve can take: the emblem's outline (a prism along y: its volume over its
+    # length) times the depth. More means the prism also skinned faces inside the part (a socket's
+    # wall, the back wall's inside): the pocket took 48 mm3 against its 23 (2026-12-10).
+    ys = [v.co.y for v in emblem.data.vertices]
+    most = stats(emblem)[2] / (max(ys) - min(ys)) * depth * 1.1
     back = copy(part)
     back.location.y += depth
     bpy.context.view_layer.objects.active = back
@@ -235,6 +275,13 @@ def mode_carve(args):
     boolean(part, emblem, "DIFFERENCE")
     part = drop_slivers(part)
     pieces, open_edges, vol = stats(part)
+    # Checked on the boolean's own result, before anything is written and before a voxel rebuild,
+    # whose own drift would count as carved.
+    removed = before - vol
+    if removed > most or removed < 0.1:
+        log("fit_failed", socket=part.name, msg="carve took more than the emblem's outline times its depth (inner faces "
+            "inside the prism: start it in front of them), or nothing", removed_mm3=round(removed, 2), most_mm3=round(most, 2))
+        sys.exit(1)
     method = "boolean"
     if pieces != 1 or open_edges or not written_closed(part, out, HAIRLINES):
         log("fit_fallback", socket=part.name, pieces=pieces, open_edges=open_edges, voxel_mm=VOXEL_MM)
@@ -243,11 +290,11 @@ def mode_carve(args):
         bpy.ops.object.voxel_remesh()
         part = drop_slivers(slim(part))
         method = f"voxel-{VOXEL_MM}mm"
-        pieces, open_edges, vol = stats(part)
+        pieces, open_edges, _ = stats(part)
         if pieces != 1 or open_edges or not written_closed(part, out):
             log("fit_failed", socket=part.name, msg="not one closed piece even as voxels", pieces=pieces, open_edges=open_edges)
             sys.exit(1)
-    log("carved", part=part.name, depth_mm=depth, removed_mm3=round(before - vol, 2), method=method, out=out)
+    log("carved", part=part.name, depth_mm=depth, removed_mm3=round(removed, 2), most_mm3=round(most, 2), method=method, out=out)
 
 
 def mode_place(args):
@@ -289,7 +336,149 @@ def mode_slim(args):
     log("slim_done", part=part.name, volume_change_mm3=round(vol - before, 2), out=out)
 
 
-MODES = {"measure": mode_measure, "cut": mode_cut, "carve": mode_carve, "place": mode_place, "slim": mode_slim}
+def cube(scale, location):
+    bpy.ops.mesh.primitive_cube_add()
+    c = bpy.context.active_object
+    c.scale, c.location = scale, location
+    bpy.ops.object.transform_apply(location=True, scale=True)
+    return c
+
+
+def crop_to_box(part, b):
+    """Keep what lies in the box b = [xmin, xmax, ymin, ymax, zmin, zmax]."""
+    box = cube(((b[1] - b[0]) / 2, (b[3] - b[2]) / 2, (b[5] - b[4]) / 2),
+               ((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2))
+
+    def inside(o):
+        pts = [v.co for v in o.data.vertices]
+        return bool(pts) and all(b[2 * i] - 0.01 <= min(p[i] for p in pts) and max(p[i] for p in pts) <= b[2 * i + 1] + 0.01
+                                 for i in range(3))
+    part = boolean_checked(part, box, "INTERSECT", inside)
+    bpy.data.objects.remove(box)
+    return part
+
+
+# Where trim tries slots, in order: axis, which way, name. The back (+y) first, then the front and
+# the two sides (an arm lying on its side has no back there), then the top, 1 mm down.
+SLOT_SIDES = ((1, 1, "back"), (1, -1, "front"), (0, 1, "right"), (0, -1, "left"), (2, 1, "top"))
+
+
+def slotted_on(part, vs, band, lo, notches, axis, sign):
+    """A copy of part with notches slots on one side, or None if any slot misses (takes under
+    SLOT_MIN_MM3): then the pieces could not be told apart. Slots are 0.8 mm wide, 1 mm in,
+    2.5 mm tall (top: 1 mm down), 1.5 mm apart."""
+    pool = vs if axis == 2 else band
+    edge = max(sign * v[axis] for v in pool) * sign
+    near = [v for v in pool if abs(v[axis] - edge) < 1.0]
+    other = 0 if axis == 2 else 1 - axis
+    mid = (min(v[other] for v in near) + max(v[other] for v in near)) / 2
+    trial = copy(part)
+    for i in range(notches):
+        sc, loc = [0.4, 0.4, 1.25], [0.0, 0.0, lo[2] + 2.75]
+        if axis == 2:
+            sc, loc = [0.4, 0.4, 1.0], [0.0, (min(v[1] for v in near) + max(v[1] for v in near)) / 2, 0.0]
+        sc[axis], loc[axis] = 1.0, edge
+        loc[other] = mid + (i - (notches - 1) / 2) * 1.5
+        n = cube(sc, loc)
+        v0 = stats(trial)[2]
+        boolean(trial, n, "DIFFERENCE")
+        bpy.data.objects.remove(n)
+        if v0 - stats(trial)[2] < SLOT_MIN_MM3:
+            bpy.data.objects.remove(trial)
+            return None
+    return trial
+
+
+def tagged(part, vs, lo, hi, notches):
+    """No side has room (a small curved arm): a 1 mm tag on the bed under the part's lowest point,
+    with notches holes through it, read from below; it also gives a part that touches the bed at a
+    point something to stand on. The tag runs 8 mm out toward the side the part reaches less far,
+    and the holes sit at its outer end; it fails if the part above fills them."""
+    foot = [v for v in vs if v[2] < lo[2] + 0.6]
+    cx = sum(v[0] for v in foot) / len(foot)
+    cy = sum(v[1] for v in foot) / len(foot)
+    out_y = 1.0 if hi[1] - cy < cy - lo[1] else -1.0
+    tag = cube(((1.5 * notches + 2.0) / 2, 4.0, 0.5), (cx, cy + out_y * 4.0, lo[2] + 0.5))
+    v0 = stats(part)[2]
+    grew = lambda o: stats(o)[2] - v0 > 0.5   # noqa: E731  (Manifold's silent no-op leaves it unchanged)
+    # The part with a solid tag, to check the holes against: the part above can cover them.
+    solid = boolean_checked(copy(part), tag, "UNION", grew)
+    full = stats(solid)[2]
+    bpy.data.objects.remove(solid)
+    for i in range(notches):
+        h = cube((0.4, 0.4, 1.0), (cx + (i - (notches - 1) / 2) * 1.5, cy + out_y * 6.5, lo[2] + 0.5))
+        boolean(tag, h, "DIFFERENCE")
+        bpy.data.objects.remove(h)
+    part = boolean_checked(part, tag, "UNION", grew)
+    bpy.data.objects.remove(tag)
+    holes = full - stats(part)[2]   # each hole takes 0.8 x 0.8 x 1 mm from the tag when nothing fills it
+    if holes < 0.9 * notches * 0.64:
+        log("fit_failed", socket=part.name, msg="the part covers the tag's holes, so the mark cannot be read",
+            holes_mm3=round(holes, 2), want_mm3=round(notches * 0.64, 2))
+        sys.exit(1)
+    return part
+
+
+def marked(part, notches, sides):
+    """Mark part with notches slots, on the first side that takes them all, else a tag. Slots sit
+    1.5 to 4 mm above the bed, so they do not take from what stands on it (a head stands on a thin
+    ring), at the outer edge of that band, not of the whole part: a head is round, and its widest
+    point is far above."""
+    vs = [v.co.copy() for v in part.data.vertices]
+    lo = [min(v[i] for v in vs) for i in range(3)]
+    hi = [max(v[i] for v in vs) for i in range(3)]
+    band = [v for v in vs if lo[2] + 1.5 < v[2] < lo[2] + 4.0] or vs
+    for axis, sign, name in SLOT_SIDES:
+        if name not in sides:
+            continue
+        trial = slotted_on(part, vs, band, lo, notches, axis, sign)
+        if trial is not None:
+            bpy.data.objects.remove(part)
+            return trial, name
+    if "tag" not in sides:   # the recipe says where the marks are; a tag it does not name misleads
+        log("fit_failed", socket=part.name, msg="no allowed side took the slots, and tag is not allowed", sides=",".join(sides))
+        sys.exit(1)
+    return tagged(part, vs, lo, hi, notches), "tag"
+
+
+def mode_trim(args):
+    # trim <in.stl> <out.stl> <xmin> <xmax> <ymin> <ymax> <zmin> <zmax> <notches> [sides]: keep only what
+    # lies in the box (a test piece cut from a large part, so a fit test does not print the whole
+    # part), then mark it with <notches> small slots (or holes in a tag), so test pieces that look
+    # alike can be told apart once off the bed (joint test, 2026-12-10). Give the part's own frame
+    # as it prints: z = its bottom on the bed. A box of +-999 keeps the whole part.
+    part, out = load(args[1]), args[2]
+    b = [float(a) for a in args[3:9]]
+    notches = int(args[9])
+    # sides: where marks may go, comma-separated (back,front,right,left,top,tag), tried in that
+    # order; a slot must not land on the joint under test (an arm's wrist hole opens on its side).
+    # It fails when none of them takes the marks.
+    sides = args[10].split(",") if len(args) > 10 else [s[2] for s in SLOT_SIDES] + ["tag"]
+    unknown = set(sides) - {s[2] for s in SLOT_SIDES} - {"tag"}
+    if unknown:
+        log("fit_failed", msg="unknown side for marks: " + ",".join(sorted(unknown)) + " (back,front,right,left,top,tag)")
+        sys.exit(1)
+    if any(abs(x) < 999 for x in b):
+        part = crop_to_box(part, b)
+    part = drop_slivers(part)
+    before = stats(part)[2]
+    side = None
+    if notches:
+        part, side = marked(part, notches, sides)
+    pieces, open_edges, vol = stats(part)
+    # Hairline open edges where a tag meets a curved part are let through, so the file is not
+    # finished: whoever calls trim must mend it (admesh) and run Studio's mesh check, as
+    # tools/ldraw/build-lib.sh's mend and studio_check do. The log line says when it is needed.
+    if pieces != 1 or open_edges > HAIRLINES or not written_closed(part, out, HAIRLINES):
+        log("fit_failed", socket=part.name, msg="trimmed piece is not one closed piece", pieces=pieces, open_edges=open_edges)
+        sys.exit(1)
+    filed = written_closed.open_edges   # the float32 file can show more than the mesh in memory
+    log("trimmed", part=part.name, notches=notches, side=side, notch_mm3=round(before - vol, 2),
+        open_edges=filed, needs_mend=int(filed > 0), out=out)
+
+
+MODES = {"measure": mode_measure, "cut": mode_cut, "carve": mode_carve, "place": mode_place, "slim": mode_slim,
+         "trim": mode_trim}
 
 
 def main():
