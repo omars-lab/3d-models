@@ -108,7 +108,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
-| 2026-12-11 | approved | Omar, in chat | iteration 3 @ 26a9982aa8 in #00AE42 | |
+| 2026-12-11 | approved | Omar, in chat: "are we ready to rpint" ... "in green" | iteration 3 @ 26a9982aa8 in #00AE42 | |
 
 ## Timeline
 
