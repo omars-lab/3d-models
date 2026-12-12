@@ -978,39 +978,64 @@ def grams_report(plate):
     print(f"{'':<8} {'plate':<24} {sum(p['grams'] for p in data['pieces']) + data['grams_between']:6.2f} g")
 
 
-def renumbered(rows, zf):
-    """The bed map's rows with the 3MF's own object ids. A plate re-saved by the slicer (`bambu slice
-    plate`) gets new ids, but each object keeps its name, `c1: TORSO-EMBLEM`, so each entry's
-    objects are matched in order. Rows that already match, or a 3MF with no such names, pass as
-    they are."""
+def object_names(zf):
+    """{3MF object id: the name the slicer shows for it}; empty when the 3MF has no settings file."""
     try:
         cfg = zf.read("Metadata/model_settings.config").decode()
     except KeyError:
-        return rows
-    entry_of = {}
+        return {}
+    names = {}
     for oid, body in re.findall(r'<object id="(\d+)">(.*?)</object>', cfg, re.S):
-        m = re.search(r'key="name" value="(c\d+):', body)
+        m = re.search(r'key="name" value="([^"]*)"', body)
         if m:
-            entry_of[oid] = m.group(1)
-    if not entry_of or all(entry_of.get(r["object"]) == r.get("entry") for r in rows):
+            names[oid] = m.group(1)
+    return names
+
+
+def renumbered(rows, zf):
+    """The bed map's rows with the 3MF's own object ids. A plate re-saved by the slicer (`bambu slice
+    plate`) gets new ids, but each object keeps its name, so each row's objects are matched by
+    name, in order: `c1: TORSO-EMBLEM` (a `slice coaster` plate) by its entry, `<iteration>.stl`
+    (a `slice compose` plate, `-f<slot>` past slot 1) by the row's iteration. Rows that already
+    match, or a 3MF with no names, pass as they are."""
+    names = object_names(zf)
+    coaster = any(re.match(r"c\d+:", n) for n in names.values())
+
+    def obj_key(name):
+        m = re.match(r"(c\d+):", name)
+        return m.group(1) if coaster and m else name
+
+    def row_key(r):
+        if coaster:
+            return r["entry"]
+        slot = r.get("filament") or 1
+        return f"{r.get('iteration', '')}{f'-f{slot}' if slot > 1 else ''}.stl"
+
+    key_of = {oid: obj_key(n) for oid, n in names.items()}
+    # A row no plate item claimed (entry "") has no name to follow, so it keeps its id.
+    if not key_of or all(key_of.get(r["object"]) == row_key(r) for r in rows if r.get("entry")):
         return rows
     free = {}
-    for oid in sorted(entry_of, key=int):
-        free.setdefault(entry_of[oid], []).append(oid)
+    for oid in sorted(key_of, key=int):
+        free.setdefault(key_of[oid], []).append(oid)
     out = []
     for r in rows:
-        ids = free.get(r.get("entry"))
+        if not r.get("entry"):
+            out.append(r)
+            continue
+        ids = free.get(row_key(r))
         if not ids:
-            sys.exit(f"print_review: the bed map's entry {r.get('entry')} ({r.get('label')}) has no object of that name in the 3MF")
+            sys.exit(f"print_review: the bed map's entry {r['entry']} ({r.get('label')}) has no "
+                     f"object named {row_key(r)!r} in the 3MF")
         out.append({**r, "object": ids.pop(0)})
     return out
 
 
 def footprints(plate, bedmap=None):
     """The bed.json dict for a sliced plate (format in `footprints_sheet`)."""
-    side = Path(bedmap) if bedmap else Path(re.sub(r"\.3mf$", "", str(plate), flags=re.I) + ".bedmap.json")
-    rows = json.loads(side.read_text())["objects"] if side.exists() else []
-    head = json.loads(side.read_text()) if side.exists() else {}
+    side = Path(bedmap) if bedmap else bedmap_for(plate, required=False)
+    head = json.loads(side.read_text()) if side and side.exists() else {}
+    rows = head.get("objects", [])
     with zipfile.ZipFile(plate) as zf:
         rows = renumbered(rows, zf)
         objects = plate_objects(zf)
@@ -1043,15 +1068,23 @@ def footprints(plate, bedmap=None):
     return out
 
 
-def bedmap_for(plate):
-    """The bed map for a plate file: beside it, or beside the composed plate a `sliced/` copy came from."""
-    stem = re.sub(r"\.3mf$", "", Path(plate).name, flags=re.I) + ".bedmap.json"
+def bedmap_for(plate, required=True):
+    """The bed map for a plate file: beside it, or beside the composed plate a sliced copy came from
+    (`bambu slice plate` names it `<plate>.sliced.3mf`, beside it or in a `sliced/` folder). With
+    none, it stops when `required`, else gives None."""
+    base = re.sub(r"\.3mf$", "", Path(plate).name, flags=re.I)
+    stems = [base + ".bedmap.json"]
+    if re.search(r"\.sliced$", base, re.I):
+        stems.append(re.sub(r"\.sliced$", "", base, flags=re.I) + ".bedmap.json")
     here = Path(plate).parent
-    for side in [here / stem] + ([here.parent / stem] if here.name == "sliced" else []):
+    dirs = [here] + ([here.parent] if here.name == "sliced" else [])
+    for side in (d / s for d in dirs for s in stems):
         if side.exists():
             return side
-    sys.exit(f"print_review footprints: no bed map ({stem}) beside {plate} or the plate it was sliced from; "
-             "compose the plate with `bambu slice compose` first, which writes it")
+    if not required:
+        return None
+    sys.exit(f"print_review footprints: no bed map ({stems[-1]}) beside {plate} or the plate it was sliced from; "
+             "make the plate with `bambu slice compose` or `bambu slice coaster` first, which write it")
 
 
 def footprints_sheet(out, plate):
@@ -1087,8 +1120,9 @@ def footprints_sheet(out, plate):
       object marks: the filament each piece costs and what falls outside every piece, read by
       `piece_grams`. They add up to the slice's own grams, which leave out the prime line and the
       color flush.
-    The bed map is read from beside the plate, or, for a plate `bambu slice plate` wrote into a
-    `sliced/` folder, from beside the composed plate one folder up. With neither, it stops: a bed
+    The bed map is read from beside the plate, or, for a copy `bambu slice plate` sliced from it
+    (`<plate>.sliced.3mf`, beside it or in a `sliced/` folder), from beside the composed plate
+    (`bedmap_for`). With none, it stops: a bed
     without labels can't tie a piece to the plate page's questions."""
     data = footprints(plate, bedmap_for(plate))
     Path(out).parent.mkdir(parents=True, exist_ok=True)
@@ -1882,6 +1916,41 @@ def footprints_self_test():
         ("footprints numbers kinds as the --key picture does, and reads the dots",
          (p["2"]["kind"], p["4"]["kind"], p["2"]["dots"], p["6"]["dots"]) == (1, 2, 2, 0)),
         ("footprints names the plate and the bed", data["plate"] == "t" and data["bed"] == {"w": BED_MM, "h": BED_MM}),
+    ] + bedmap_self_test()
+
+
+def bedmap_self_test():
+    """A plate re-sliced with new object ids: a `slice coaster` plate's rows follow their `cN:` names
+    and a `slice compose` plate's their `<iteration>.stl` names; rows that already match are kept.
+    And the bed map of a sliced copy is found beside the plate it was sliced from."""
+    import io
+    import tempfile
+
+    def zf_of(objs):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as w:
+            w.writestr("Metadata/model_settings.config", "<config>" + "".join(
+                f'<object id="{oid}"><metadata key="name" value="{n}"/></object>' for oid, n in objs) + "</config>")
+        return zipfile.ZipFile(buf)
+    coaster = [{"object": "2", "entry": "c1", "label": "A"}, {"object": "4", "entry": "c2", "label": "B"},
+               {"object": "6", "entry": "c2", "label": "B"}]
+    compose = [{"object": "2", "entry": "c1", "label": "A", "iteration": "a-1", "filament": 1},
+               {"object": "4", "entry": "c2", "label": "B", "iteration": "b-1", "filament": 2}]
+    re_c = renumbered(coaster, zf_of([("9", "c2: B #1"), ("7", "c1: A"), ("11", "c2: B #2")]))
+    re_p = renumbered(compose, zf_of([("5", "b-1-f2.stl"), ("3", "a-1.stl")]))
+    kept = renumbered(compose, zf_of([("2", "a-1.stl"), ("4", "b-1-f2.stl")]))
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "sliced").mkdir()
+        (Path(tmp) / "p.plate.bedmap.json").write_text("{}")
+        found = [bedmap_for(Path(tmp) / n) for n in ("p.plate.3mf", "p.plate.sliced.3mf", "sliced/p.plate.3mf",
+                                                    "sliced/p.plate.sliced.3mf")]
+        missing = bedmap_for(Path(tmp) / "q.plate.3mf", required=False)
+    return [
+        ("renumbered follows a coaster plate's cN: names to the new ids", [r["object"] for r in re_c] == ["7", "9", "11"]),
+        ("renumbered follows a composed plate's file names to the new ids", [r["object"] for r in re_p] == ["3", "5"]),
+        ("renumbered keeps rows whose ids already match", kept is compose),
+        ("bedmap_for finds the composed plate's map for each sliced copy",
+         all(f == Path(tmp) / "p.plate.bedmap.json" for f in found) and missing is None),
     ]
 
 
