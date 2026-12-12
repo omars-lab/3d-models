@@ -819,14 +819,15 @@ def keyed(img, d, font, size, objects, labels, kinds, shades, owns, tags, zoom, 
 
 
 def bed_sheet(out, plate, zoom=False, key=False):
-    side = Path(re.sub(r"\.3mf$", "", plate, flags=re.I) + ".bedmap.json")
+    side = bedmap_for(plate, required=False)  # found, and renumbered, as `footprints` does, so the two never drift
     labels, groups = {}, {}
-    if side.exists():
-        rows = json.loads(side.read_text())["objects"]
+    if side:
+        with zipfile.ZipFile(plate) as zf:
+            rows = renumbered(json.loads(side.read_text())["objects"], zf)
         labels = {r["object"]: r["label"] for r in rows}
         groups = {r["object"]: r["group"] for r in rows if r.get("group")}
     else:
-        print(f"no bed map at {side}: naming objects by their 3MF id")
+        print(f"no bed map beside {plate} or the plate it was sliced from: naming objects by their 3MF id")
     img, named, _, rows = bed_picture(plate, labels, zoom=zoom, groups=groups, key=key)
     if key:
         for n, name, copies in rows:
@@ -992,6 +993,19 @@ def object_names(zf):
     return names
 
 
+def ids_by_key(names, key_of):
+    """{object key: its 3MF ids, in order}. A `slice coaster` copy's `#k` sets the order, so copies
+    keep theirs whatever ids the slicer gave them; the id breaks ties."""
+    def copy_no(oid):
+        m = re.search(r" #(\d+)$", names[oid])
+        return int(m.group(1)) if m else 0
+
+    free = {}
+    for oid in sorted(key_of, key=lambda o: (copy_no(o), int(o))):
+        free.setdefault(key_of[oid], []).append(oid)
+    return free
+
+
 def renumbered(rows, zf):
     """The bed map's rows with the 3MF's own object ids. A plate re-saved by the slicer (`bambu slice
     plate`) gets new ids, but each object keeps its name, so each row's objects are matched by
@@ -1012,16 +1026,18 @@ def renumbered(rows, zf):
         return f"{r.get('iteration', '')}{f'-f{slot}' if slot > 1 else ''}.stl"
 
     key_of = {oid: obj_key(n) for oid, n in names.items()}
-    # A row no plate item claimed (entry "") has no name to follow, so it keeps its id.
     if not key_of or all(key_of.get(r["object"]) == row_key(r) for r in rows if r.get("entry")):
         return rows
-    free = {}
-    for oid in sorted(key_of, key=int):
-        free.setdefault(key_of[oid], []).append(oid)
+    free = ids_by_key(names, key_of)
     out = []
     for r in rows:
         if not r.get("entry"):
-            out.append(r)
+            # A row no plate item claimed (entry "") is labeled by its object's name, which it
+            # follows after the claimed rows; with no such object left, its old id is stale and
+            # could name another row's piece, so it is dropped.
+            ids = free.get(r.get("label", ""))
+            if ids:
+                out.append({**r, "object": ids.pop(0)})
             continue
         ids = free.get(row_key(r))
         if not ids:
@@ -1109,8 +1125,9 @@ def footprints_sheet(out, plate):
       `object` is the 3MF object id.
     - `label` is the recipe's label, `name` the piece kind the bed map names (Star, Kite, ...),
       `kind` the number the `--key` bed picture puts on the piece, and `dots` the dots on each
-      half's cut face (the recipe's `dots_<piece>`, 0 when it sets none). A plate without a bed map
-      gets the 3MF ids and nulls.
+      half's cut face (the recipe's `dots_<piece>`, 0 when it sets none). `footprints` itself
+      reads a plate without a bed map with the 3MF ids and nulls (as `grams` does); this sheet
+      stops instead, below.
     Pieces are listed in the bed map's order, which is the recipe's.
     - `bases`, only when the slice lays any: what goes on the bed besides the pieces, read off the
       G-code's first layer, as [{"kind": "support" | "raft" | "brim" | "skirt", "outlines": rings}].
@@ -1939,6 +1956,10 @@ def bedmap_self_test():
     re_c = renumbered(coaster, zf_of([("9", "c2: B #1"), ("7", "c1: A"), ("11", "c2: B #2")]))
     re_p = renumbered(compose, zf_of([("5", "b-1-f2.stl"), ("3", "a-1.stl")]))
     kept = renumbered(compose, zf_of([("2", "a-1.stl"), ("4", "b-1-f2.stl")]))
+    re_k = renumbered(coaster, zf_of([("7", "c1: A"), ("9", "c2: B #2"), ("11", "c2: B #1")]))
+    stray = compose[:1] + [{"object": "4", "entry": "", "label": "x.stl", "iteration": "x", "filament": 1}]
+    re_s = renumbered(stray, zf_of([("4", "a-1.stl"), ("6", "x.stl")]))
+    gone = renumbered(stray, zf_of([("4", "a-1.stl")]))
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "sliced").mkdir()
         (Path(tmp) / "p.plate.bedmap.json").write_text("{}")
@@ -1949,6 +1970,9 @@ def bedmap_self_test():
         ("renumbered follows a coaster plate's cN: names to the new ids", [r["object"] for r in re_c] == ["7", "9", "11"]),
         ("renumbered follows a composed plate's file names to the new ids", [r["object"] for r in re_p] == ["3", "5"]),
         ("renumbered keeps rows whose ids already match", kept is compose),
+        ("renumbered gives a coaster's copies their #k, not the lower id", [r["object"] for r in re_k] == ["7", "11", "9"]),
+        ("renumbered moves an unclaimed row to its object's new id, and drops it when none is left",
+         [r["object"] for r in re_s] == ["4", "6"] and [r["object"] for r in gone] == ["4"]),
         ("bedmap_for finds the composed plate's map for each sliced copy",
          all(f == Path(tmp) / "p.plate.bedmap.json" for f in found) and missing is None),
     ]
