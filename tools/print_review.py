@@ -978,17 +978,46 @@ def grams_report(plate):
     print(f"{'':<8} {'plate':<24} {sum(p['grams'] for p in data['pieces']) + data['grams_between']:6.2f} g")
 
 
+def renumbered(rows, zf):
+    """The bed map's rows with the 3MF's own object ids. A plate re-saved by the slicer (`bambu slice
+    plate`) gets new ids, but each object keeps its name, `c1: TORSO-EMBLEM`, so each entry's
+    objects are matched in order. Rows that already match, or a 3MF with no such names, pass as
+    they are."""
+    try:
+        cfg = zf.read("Metadata/model_settings.config").decode()
+    except KeyError:
+        return rows
+    entry_of = {}
+    for oid, body in re.findall(r'<object id="(\d+)">(.*?)</object>', cfg, re.S):
+        m = re.search(r'key="name" value="(c\d+):', body)
+        if m:
+            entry_of[oid] = m.group(1)
+    if not entry_of or all(entry_of.get(r["object"]) == r.get("entry") for r in rows):
+        return rows
+    free = {}
+    for oid in sorted(entry_of, key=int):
+        free.setdefault(entry_of[oid], []).append(oid)
+    out = []
+    for r in rows:
+        ids = free.get(r.get("entry"))
+        if not ids:
+            sys.exit(f"print_review: the bed map's entry {r.get('entry')} ({r.get('label')}) has no object of that name in the 3MF")
+        out.append({**r, "object": ids.pop(0)})
+    return out
+
+
 def footprints(plate, bedmap=None):
     """The bed.json dict for a sliced plate (format in `footprints_sheet`)."""
     side = Path(bedmap) if bedmap else Path(re.sub(r"\.3mf$", "", str(plate), flags=re.I) + ".bedmap.json")
     rows = json.loads(side.read_text())["objects"] if side.exists() else []
     head = json.loads(side.read_text()) if side.exists() else {}
-    by_oid = {r["object"]: r for r in rows}
     with zipfile.ZipFile(plate) as zf:
+        rows = renumbered(rows, zf)
         objects = plate_objects(zf)
         gcode = next((n for n in zf.namelist() if n.endswith(".gcode")), None)
         base = bases(zf.read(gcode).decode("utf-8", "replace")) if gcode else {}
         grams = piece_grams(zf)
+    by_oid = {r["object"]: r for r in rows}
     labels = {r["object"]: r["label"] for r in rows}
     kinds = kind_order(labels, [oid for oid, _ in objects])
     order = {r["object"]: i for i, r in enumerate(rows)}
@@ -1012,6 +1041,17 @@ def footprints(plate, bedmap=None):
     if base:
         out["bases"] = [{"kind": k, "outlines": v} for k, v in base.items()]
     return out
+
+
+def bedmap_for(plate):
+    """The bed map for a plate file: beside it, or beside the composed plate a `sliced/` copy came from."""
+    stem = re.sub(r"\.3mf$", "", Path(plate).name, flags=re.I) + ".bedmap.json"
+    here = Path(plate).parent
+    for side in [here / stem] + ([here.parent / stem] if here.name == "sliced" else []):
+        if side.exists():
+            return side
+    sys.exit(f"print_review footprints: no bed map ({stem}) beside {plate} or the plate it was sliced from; "
+             "compose the plate with `bambu slice compose` first, which writes it")
 
 
 def footprints_sheet(out, plate):
@@ -1046,8 +1086,11 @@ def footprints_sheet(out, plate):
     - `grams` on each piece and `grams_between` on the plate, only when the slice has G-code with
       object marks: the filament each piece costs and what falls outside every piece, read by
       `piece_grams`. They add up to the slice's own grams, which leave out the prime line and the
-      color flush."""
-    data = footprints(plate)
+      color flush.
+    The bed map is read from beside the plate, or, for a plate `bambu slice plate` wrote into a
+    `sliced/` folder, from beside the composed plate one folder up. With neither, it stops: a bed
+    without labels can't tie a piece to the plate page's questions."""
+    data = footprints(plate, bedmap_for(plate))
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text(json.dumps(data, separators=(",", ":")) + "\n")
     rings = sum(len(p["outlines"]) for p in data["pieces"])

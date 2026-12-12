@@ -44,11 +44,18 @@ Calibration bets a print record names: a number we print by before a print has s
 
 Plates printed and finished but not judged yet. Until they are, what they test is still a guess, and the longer they wait the more a later plate may replace them.
 
-- [brick-figures-4 — three whole figures: LANA, YARA and the CTO emblem](../design/plates/brick-figures-4.md): 0 of 4 questions answered. Still open:
+- [brick-figures-4 — three whole figures: LANA, YARA and the CTO emblem](../design/plates/brick-figures-4.md): 0 of 11 questions answered. Still open:
   - Row 1: whether every letter and the emblem's lines are clean and readable.
   - Row 2: joints that won't go on, or that fall off.
   - Row 3: the loosest of each three that still holds.
   - Row 4: clean support removal, and a crown pocket flat enough for a sticker.
+  - Row 5: how hard it was (by hand, needed pliers or a knife, or wouldn't come off), and any trouble: a broken stud or edge, support left in a corner, a rough face where it sat.
+  - Row 6: how hard it was, and any trouble: support stuck in the neck hole or round the face, a broken stud.
+  - Row 7: how hard it was, and any trouble: support stuck round the leg pins, a pin that broke.
+  - Row 8: how hard it was, and any trouble: support stuck in the hip socket, a rough foot.
+  - Row 9: how hard it was, and any trouble: support stuck in the wrist hole, a shoulder pin that broke.
+  - Row 10: how hard it was, and any trouble: a hand too small to hold, a broken wrist peg.
+  - Row 11: how hard it was, and anything left inside a hole or socket that would change how the joint feels.
 - [closeout-1 — one plate to close the flange coaster's open questions](../design/plates/closeout-1.md): 0 of 5 questions answered. Still open:
   - Row 1: a face that is flat out to its points, with no curve at the edges, and whether any of the four is flatter than STAR-GRID.
   - Row 2: halves that close flat and do not turn, where STAR-STOCK can turn round its one pin; and a bottom as clean as STAR-STOCK's.
