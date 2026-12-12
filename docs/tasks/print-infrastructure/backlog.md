@@ -47,9 +47,10 @@ plate, then anything you can't see before sending, then config ergonomics.
     seen in two captures (16 messages, all full).
   - `status monitor` tells a fatal error from a slow one by its wording, and Ctrl+C can take up to
     17 s to stop it.
-  - **Do first:** a read can still hang forever. The connected check runs once before the
-    publish, and the 15 s deadline is only checked after the publish callback, which mqtt.js
-    never calls for a QoS 0 publish on a closed client. Race the publish against the deadline.
+  - **Do first:** a read can still hang forever. The connected check passes (nothing runs between
+    it and the publish), but a client that closes while the publish is in flight never calls the
+    publish callback, and the 15 s deadline is only checked after that callback. Race the publish
+    against the deadline.
     `publishRequest` (pause, resume, stop, options) has the same hang and no connected check.
   - `isFullReport` counts a field as present whatever its value, so a `gcode_state` of null or
     "" counts.

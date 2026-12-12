@@ -96,12 +96,23 @@ joint test's heads stay plain, which is one more way to tell them from the figur
 
 ## After the print
 
+It finished at 19:54 UTC on 2026-12-11. The print log's two `stopped` rows, at 16:31 and 16:33,
+are not stops: the print ran on, and the watch read a partial status as the printer moving on
+([why](../../issues/partial-printer-reports.md)).
+
 | Pieces | The question | What we expect, and why | What each answer changes |
 |---|---|---|---|
-| The three shirts | **Do:** Look at LANA, YARA and the emblem from arm's length. **Look for:** whether every letter and the emblem's lines are clean and readable. | They read: the strokes are about 0.7 mm, carved 1 mm deep. | Unclear letters: thicker letters, or a two-color shirt. |
-| Heads, arms, hands | **Do:** Put all three figures together. Turn each head, swing each arm, and shake the figure. **Look for:** joints that won't go on, or that fall off. | They hold: these gaps are tighter than brick-figures-1's, which were loose by a clear margin. | Too tight or still loose: reprint only that part at the gap the joint test picks. |
-| The joint test (pieces with slots or tag holes) | **Do:** Press each marked head onto a torso's neck, push a hand into each marked arm, and snap a right arm into each shoulder piece. **Look for:** the loosest of each three that still holds. | The middle one (2 marks), the gap the figures use. | That gap goes into `build-figure.sh`; if it isn't the middle one, the figures' heads, arms or torsos are reprinted with it. |
-| The caps | **Do:** Take the support off and put each cap on a head. **Look for:** clean support removal, and a crown pocket flat enough for a sticker. | As on brick-figures-3. | As on brick-figures-3. |
+| The three shirts: TORSO-EMBLEM, TORSO-LANA, TORSO-YARA | **Do:** Look at LANA, YARA and the emblem from arm's length. **Look for:** whether every letter and the emblem's lines are clean and readable. | They read: the strokes are about 0.7 mm, carved 1 mm deep. | Unclear letters: thicker letters, or a two-color shirt. |
+| Heads, arms, hands: HEAD-1, HEAD-2, HEAD-3, ARM-R-1, ARM-R-2, ARM-R-3, ARM-L-1, ARM-L-2, ARM-L-3, HAND-1, HAND-2, HAND-3, HAND-4, HAND-5, HAND-6 | **Do:** Put all three figures together. Turn each head, swing each arm, and shake the figure. **Look for:** joints that won't go on, or that fall off. | They hold: these gaps are tighter than brick-figures-1's, which were loose by a clear margin. | Too tight or still loose: reprint only that part at the gap the joint test picks. |
+| The joint test (pieces with slots or tag holes): NECK-1, NECK-2, NECK-3, WRIST-1, WRIST-2, WRIST-3, SHOULDER-1, SHOULDER-2, SHOULDER-3 | **Do:** Press each marked head onto a torso's neck, push a hand into each marked arm, and snap a right arm into each shoulder piece. **Look for:** the loosest of each three that still holds. | The middle one (2 marks), the gap the figures use. | That gap goes into `build-figure.sh`; if it isn't the middle one, the figures' heads, arms or torsos are reprinted with it. |
+| The caps: CAP-1, CAP-2, CAP-3 | **Do:** Take the support off and put each cap on a head. **Look for:** clean support removal, and a crown pocket flat enough for a sticker. | As on brick-figures-3. | As on brick-figures-3. |
+| The shirts' support: TORSO-EMBLEM, TORSO-LANA, TORSO-YARA | **Do:** Take the support off each shirt. **Look for:** how hard it was (by hand, needed pliers or a knife, or wouldn't come off), and any trouble: a broken stud or edge, support left in a corner, a rough face where it sat. | Off by hand, with a slightly rough face where it touched: the slicer's usual gap. | Hard, or it marked the part: a bigger support gap, or the part turned so less of it needs support. |
+| The heads' support: HEAD-1, HEAD-2, HEAD-3 | **Do:** Take the support off each head. **Look for:** how hard it was, and any trouble: support stuck in the neck hole or round the face, a broken stud. | As for the shirts. | As for the shirts. |
+| The hips' support: HIPS-1, HIPS-2, HIPS-3 | **Do:** Take the support off each hip piece. **Look for:** how hard it was, and any trouble: support stuck round the leg pins, a pin that broke. | As for the shirts. | As for the shirts. |
+| The legs' support: LEG-R-1, LEG-R-2, LEG-R-3, LEG-L-1, LEG-L-2, LEG-L-3 | **Do:** Take the support off each leg. **Look for:** how hard it was, and any trouble: support stuck in the hip socket, a rough foot. | As for the shirts. | As for the shirts. |
+| The arms' support: ARM-R-1, ARM-R-2, ARM-R-3, ARM-L-1, ARM-L-2, ARM-L-3 | **Do:** Take the support off each arm. **Look for:** how hard it was, and any trouble: support stuck in the wrist hole, a shoulder pin that broke. | As for the shirts. | As for the shirts. |
+| The hands' support: HAND-1, HAND-2, HAND-3, HAND-4, HAND-5, HAND-6 | **Do:** Take the support off each hand. **Look for:** how hard it was, and any trouble: a hand too small to hold, a broken wrist peg. | The hardest of the figure: the smallest parts. | As for the shirts; a hand that broke is reprinted with the joint test's wrist gap. |
+| The joint test's support: NECK-1, NECK-2, NECK-3, WRIST-1, WRIST-2, WRIST-3, SHOULDER-1, SHOULDER-2, SHOULDER-3 | **Do:** Take the support off each test piece. **Look for:** how hard it was, and anything left inside a hole or socket that would change how the joint feels. | As for the shirts. | Support left in a joint makes it read tighter than it is: clean it before trying the joint. |
 
 ## Approvals
 
@@ -119,10 +130,11 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-11 | changed (iteration 2): brick-figures-3's nine joint-test pieces added, on Omar's "are we also adding the permutation of sizes that we can test?". 39 pieces; real slice 3 h 24 min, 57.8 g, no warnings | this page |
 | 2026-12-11 | changed (iteration 3): a face, two eyes and a smile engraved 0.5 mm, on each figure's head, on Omar's "can we add an ecnraving for eyes and smile ? slight engraving". Real slice 3 h 26 min, 57.6 g, no warnings | this page |
 | 2026-12-11 | sent — by `bambu print send`; spends the approval of 2026-12-11, iteration 3 @ 26a9982aa8 in #00AE42 | this page |
+| 2026-12-12 | changed: the after-print questions name each piece by its label, so the judging page can point at them on the bed; a support question added for each kind of part, on Omar's "i also want questions on the support for each and how tough it was to take off" | this page |
 
 ## The print
 
-The print as the chamber camera saw it: 28 pictures from 16:15 to 19:54 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log. The two `stopped` rows there, at 16:31 and 16:33, are not stops: the print ran on, and the watch read a partial status as the printer moving on ([why](../../issues/partial-printer-reports.md)).
+The print as the chamber camera saw it: 28 pictures from 16:15 to 19:54 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log.
 
 ![brick-figures-4 printing, as the chamber camera saw it](brick-figures-4-media/timelapse.webp)
 
