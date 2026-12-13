@@ -57,6 +57,17 @@ plate, then anything you can't see before sending, then config ergonomics.
   - The finish-report fixture has the same field names as the mid-print one, and its test sets
     every value to 0, so it doesn't prove the job name is kept. Save the values too, or test the
     `subtask_name` value directly.
+- **Print review renumbering: leftovers from #1083's review.** In `tools/print_review.py`, where
+  it matches the bed map's rows to the 3MF's object ids (`renumbered`). Accepted in the review of
+  #1083 (2026-12-12), to ride with the next change to print_review renumbering.
+  - When a 3MF object has no name, `bed` stops with an error. It should fall back to naming the
+    object by its id.
+  - Object names read from `Metadata/model_settings.config` are not XML-unescaped, so a name with
+    `&` or `<` in it won't match its row.
+  - The `<object id="N">` match is exact text, so a different attribute order or an extra
+    attribute stops it matching.
+  - The coaster shortcut path skips the `#k` copy order, so copies of one piece may not be
+    numbered in the order their `#k` gives.
 
 ## Waiting on Omar
 

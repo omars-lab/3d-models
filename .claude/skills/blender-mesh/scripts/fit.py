@@ -2,7 +2,7 @@
 
     blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/fit.py -- measure <socket.stl> <insert.stl> [gap_mm]
     blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/fit.py -- cut <socket.stl> <out.stl> <gap_mm> <insert.stl> [<insert.stl> ...]
-    (also carve, place, slim and trim: see each mode_ function, and the skill's SKILL.md table)
+    (also carve, place, slim, trim and lead-in: see each mode_ function, and the skill's SKILL.md table)
 
 Both meshes must be in the same frame: the assembled pose (BrickFigure.scad show="posed"). The
 library draws every joint with no gap, and a 4x copy of no gap is still none, so parts printed as
@@ -477,8 +477,95 @@ def mode_trim(args):
         open_edges=filed, needs_mend=int(filed > 0), out=out)
 
 
+def hole_mouths(obj, radius):
+    """[(x, y, z of the mouth)] of every round hole of this radius that opens upward. A hole's
+    wall faces point at its axis, so each wall face's centre moved `radius` along its normal lands
+    on the axis; faces of one hole land together. A pin's wall points away from its axis and lands
+    scattered, so pins are not found. Needs 24 or more wall faces on one axis (bikar draws 48)."""
+    axes = []   # [(x, y, [faces])]: a face joins the first axis within 0.05 mm of where it lands
+    for f in obj.data.polygons:
+        if abs(f.normal.z) > 0.01:
+            continue
+        c = f.center + f.normal * radius
+        for ax in axes:
+            if abs(ax[0] - c.x) < 0.05 and abs(ax[1] - c.y) < 0.05:
+                ax[2].append(f)
+                break
+        else:
+            axes.append((c.x, c.y, [f]))
+    mouths = []
+    for _, _, faces in axes:
+        if len(faces) < 24:
+            continue
+        xs = [f.center.x + f.normal.x * radius for f in faces]
+        ys = [f.center.y + f.normal.y * radius for f in faces]
+        top = max(obj.data.vertices[i].co.z for f in faces for i in f.vertices)
+        mouths.append((sum(xs) / len(xs), sum(ys) / len(ys), top))
+    return mouths
+
+
+def mode_lead_in(args):
+    # lead-in <in.stl> <out.stl> <hole_diameter_mm> <run_mm>: a 45-degree countersink, run_mm
+    # deep, at the mouth of every round hole of that diameter that opens upward (a pin's socket on
+    # a cut face). The cone starts inside the hole and ends above the face, so it never shares the
+    # part's own surface (see the rule in SKILL.md). Keeps the piece count (a plate object may hold
+    # two halves) and fails when no hole is found or the file does not read back closed.
+    part, out, dia, run = load(args[1]), args[2], float(args[3]), float(args[4])
+    bm = bmesh.new()
+    bm.from_mesh(part.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bm.to_mesh(part.data)
+    bm.free()
+    pieces0, open0, before = stats(part)
+    r = dia / 2
+    mouths = hole_mouths(part, r)
+    log("holes_found", part=part.name, holes=len(mouths), hole_mm=dia, pieces=pieces0, open_edges=open0,
+        at=";".join(f"{x:.2f},{y:.2f},{z:.2f}" for x, y, z in mouths))
+    if not mouths:
+        log("fit_failed", part=part.name, msg="no upward hole of that diameter: check the diameter (pin plus gap)")
+        sys.exit(1)
+    below, above = 0.1, 0.2   # how far the cone reaches past the hole wall and past the face
+    cones = []
+    for x, y, top in mouths:
+        z0, z1 = top - run - below, top + above
+        bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=r - below, radius2=r + run + above,
+                                        depth=z1 - z0, location=(x, y, (z0 + z1) / 2))
+        cones.append(bpy.context.active_object)
+    for o in list(bpy.data.objects):
+        o.select_set(o in cones)
+    bpy.context.view_layer.objects.active = cones[0]
+    if len(cones) > 1:
+        bpy.ops.object.join()
+    cutter = bpy.context.active_object
+    part = boolean_checked(part, cutter, "DIFFERENCE", lambda o: stats(o)[2] < before - 0.001)
+    pieces, open_edges, vol = stats(part)
+    if pieces != pieces0 or open_edges or not written_closed_pieces(part, out, pieces0):
+        log("fit_failed", part=part.name, msg="lead-in changed the piece count or left open edges",
+            pieces=pieces, open_edges=open_edges)
+        sys.exit(1)
+    log("led_in", part=part.name, holes=len(mouths), run_mm=run, removed_mm3=round(before - vol, 3),
+        volume_mm3=round(vol, 1), out=out)
+
+
+def written_closed_pieces(obj, out, pieces):
+    """written_closed for a file that holds `pieces` separate solids (a plate object's two halves)."""
+    for o in list(bpy.data.objects):
+        o.select_set(o == obj)
+    bpy.ops.wm.stl_export(filepath=out, export_selected_objects=True)
+    back = load(out)
+    bm = bmesh.new()
+    bm.from_mesh(back.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bm.to_mesh(back.data)
+    bm.free()
+    got, open_edges, _ = stats(back)
+    bpy.data.objects.remove(back)
+    log("read_back", socket=obj.name, pieces=got, open_edges=open_edges, expected_pieces=pieces)
+    return got == pieces and open_edges == 0
+
+
 MODES = {"measure": mode_measure, "cut": mode_cut, "carve": mode_carve, "place": mode_place, "slim": mode_slim,
-         "trim": mode_trim}
+         "trim": mode_trim, "lead-in": mode_lead_in}
 
 
 def main():
