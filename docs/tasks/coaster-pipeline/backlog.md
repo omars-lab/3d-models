@@ -120,15 +120,35 @@ could share the bed if both wait at once.
     silently do nothing; the trimmed log's notch_mm3 goes negative on a tag.
   - The build command on `brick-figures-4.md` names `figure1.5x-2`, which `build-figure.sh` now
     refuses (it printed): the next rebuild names a new folder there (#1079's review).
-- **See where Blender can save print time on other plates, starting with coaster pins.** Blender
-  is now installed and runs without a window (`blender -b`); the [blender-mesh skill](../../../.claude/skills/blender-mesh/SKILL.md) already uses
-  it to merge overlapping pieces into one closed solid and fill holes (the brick figure, 2026-12-09).
-  Find what else it can do for our plates, ranked by print time saved (fewer failed prints first,
-  then less support and plastic): pins on split coasters and loose pieces (chamfered or rounded
-  pin tips that go in on the first try, measured fits), checking every mesh is closed before a
-  slice, and smoothing faceted curves. Output: a short list with one tried example, and a backlog
-  row for each idea worth doing. Omar, 2026-12-09: "track a task to see how we can use blender for
-  other plates, especially the pins on our coasters"; print time is what to optimize for.
+- **Try a lead-in at the mouth of each pin socket, on the next plate with pins.** bikar already
+  narrows every pin tip by 0.2 mm at 45°, but the socket it goes into has a square edge. A small
+  countersink there may help a pin find its hole on the first try (star-2: "had to tell where to
+  place"). That benefit is a guess. The cost is measured: on closeout-1's middle piece, Blender cut
+  it into all 7 sockets, the part stayed closed, and the slice stayed at 599 to 600 s and 1.22 g.
+  Make a test ring with `fit.py lead-in` (none, 0.2 mm, 0.3 mm on half-pin holes; 0.2 mm at most on
+  the coaster studs' sockets: a 0.3 mm lead-in leaves their 0.7 mm wall 0.4 mm at the mouth,
+  thinner than the slice's 0.42 mm outer wall line). The cut pieces go on the plate as `stl:` items. Fold them into the next plate
+  that has pins, not a plate of its own. Ask two things: does each pin go in more easily, and do
+  the halves still hold as well (the lead-in shortens what holds the pin; the pin complaints on
+  record are loose and turning). If it wins, the lead-in moves into bikar's `writeSocket` so every
+  plate gets it. [Research](../../research/blender-print-time.md),
+  2026-12-13.
+  - Left from #1084's review, for the next change to `fit.py lead-in` (none blocks the test ring,
+    which runs on bikar's own clean sockets):
+    - Each cone's cut is checked only for taking something, not against the countersink's
+      expected volume, so a cone that clips a nearby feature passes.
+    - A hole capped by a sloped roof is not skipped: the capped check looks only for a flat
+      downward face at the wall's top.
+    - Edges shared by three or more faces are reported as "open edges" (`stats` counts any edge
+      without exactly two faces), so the message can name the wrong fault.
+    - `run` and the hole diameter are not checked for zero or negative values.
+- **If brick-figures-4 says support stuck round the pins, report support before slicing.** Its
+  page asks whether support stuck round the leg pins and whether a shoulder pin broke. If either is
+  yes, add a `fit.py` mode that measures the downward-facing area of a ready-made part in the turn
+  the figure build gives it and in a few others, and print each part in the turn that needs least
+  support. Expected: less support plastic
+  and fewer pins snapped during clean-up (a guess). If both are no, drop this row.
+  [Research](../../research/blender-print-time.md), 2026-12-13.
 
 ## Owner-gated
 
