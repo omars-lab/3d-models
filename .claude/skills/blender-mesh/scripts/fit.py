@@ -503,7 +503,9 @@ def hole_mouths(obj, radius):
         ys = [f.center.y + f.normal.y * radius for f in wall]
         x, y = sum(xs) / len(xs), sum(ys) / len(ys)
         at = f"{x:.2f},{y:.2f},{top:.2f}"
-        sectors = {int((math.degrees(math.atan2(-f.normal.y, -f.normal.x)) % 360) // (360 / HOLE_SECTORS)) for f in wall}
+        # The final % keeps a tiny negative angle (which % 360 rounds to 360.0) in sector 0.
+        sectors = {int((math.degrees(math.atan2(-f.normal.y, -f.normal.x)) % 360) // (360 / HOLE_SECTORS)) % HOLE_SECTORS
+                   for f in wall}
         if len(sectors) < HOLE_SECTORS:
             log("hole_skipped", at=at, sectors=len(sectors), msg="its wall does not go all the way round: not a hole")
             continue
@@ -531,7 +533,9 @@ def wall_axes(obj, radius):
         if k is None:
             k = len(axes)
             axes.append([])
-            where[(i, j)] = k
+        # Every face's cell joins its axis, so a hole whose faces land a few cells apart (a wide or
+        # coarse one) stays one group instead of starting a new one past the first cell's neighbours.
+        where.setdefault((i, j), k)
         axes[k].append(f)
     return axes
 

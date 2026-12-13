@@ -133,6 +133,15 @@ could share the bed if both wait at once.
   record are loose and turning). If it wins, the lead-in moves into bikar's `writeSocket` so every
   plate gets it. [Research](../../research/blender-print-time.md),
   2026-12-13.
+  - Left from #1084's review, for the next change to `fit.py lead-in` (none blocks the test ring,
+    which runs on bikar's own clean sockets):
+    - Each cone's cut is checked only for taking something, not against the countersink's
+      expected volume, so a cone that clips a nearby feature passes.
+    - A hole capped by a sloped roof is not skipped: the capped check looks only for a flat
+      downward face at the wall's top.
+    - Edges shared by three or more faces are reported as "open edges" (`stats` counts any edge
+      without exactly two faces), so the message can name the wrong fault.
+    - `run` and the hole diameter are not checked for zero or negative values.
 - **If brick-figures-4 says support stuck round the pins, report support before slicing.** Its
   page asks whether support stuck round the leg pins and whether a shoulder pin broke. If either is
   yes, add a `fit.py` mode that measures the downward-facing area of a ready-made part in the turn

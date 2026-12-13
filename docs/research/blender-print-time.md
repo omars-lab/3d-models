@@ -9,7 +9,7 @@ provenance:
   date: 2026-12-13
   produced-by: Claude Code (Opus 5.5), one session in its own 3d-models worktree
   method: read bikar's pin and socket code (bikar main checkout at c13c8352, clean, CLI built
-    2026-11-30), the plate recipes, plate pages and print records; one Blender run, Bambu Studio's
+    2026-11-30), the plate recipes, plate pages and print records; Blender runs at 0.3 and 0.2 mm, Bambu Studio's
     mesh check and two local slices. Nothing was sent to the printer.
   feeds: docs/tasks/coaster-pipeline/backlog.md (the rows that replaced "See where Blender can
     save print time on other plates, starting with coaster pins")
