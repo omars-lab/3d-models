@@ -1,5 +1,5 @@
-# Sourced by build-figure.sh and build-joint-test.sh, so the two builds run their steps the same
-# way. The caller sets root, k, src, blender and openscad first.
+# Sourced by build-figure.sh, build-joint-test.sh and build-hats.sh, so the builds run their steps
+# the same way. The caller sets root, k and blender first, and src and openscad if it calls scad.
 
 log() { printf '%s pid=%s ev=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$" "$1" "${*:2}"; }
 # Any *_failed line stops the build: a step that fails leaves the previous build's file in place,
