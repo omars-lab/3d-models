@@ -1,0 +1,5 @@
+chef-2.5x.stl: converted from LDraw part 3898.dat "Minifig Cook's Hat"
+(https://library.ldraw.org/library/official/parts/3898.dat) and the LDraw sub-files and primitives it uses, by Lee Gaiteri [LummoxJR]; James Jessiman; Donald Sutter [technog]; Willy Tschager [Holly-Wood].
+LDraw.org Parts Library, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Modified: converted to STL, rescaled 2.5x, made solid with a flat base for display (no head fits it), and a round sticker pocket cut into the crown.
+LEGO® is a trademark of the LEGO Group, which does not sponsor or endorse this project.

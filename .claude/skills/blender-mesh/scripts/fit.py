@@ -477,8 +477,259 @@ def mode_trim(args):
         open_edges=filed, needs_mend=int(filed > 0), out=out)
 
 
+# display: turn a hat (or any part that sits on a head) into a solid display piece. Omar,
+# 2026-12-13: hats at 2x to 3x that stand on a shelf, "Display only, no head".
+GRID_MM = 0.2          # the fill's columns: half a nozzle width
+FILL_INTO_MM = 0.3     # each column runs this far into the hat's own wall, so the union is clean
+CUT_MM = 0.2           # the base is cut flat one layer above the lowest point
+# Round stickers sold by the inch (3/8", 1/2", 5/8", 3/4", 1", 1 1/4", 1 1/2"), in mm. The pocket is the
+# sticker plus POCKET_CLEAR_MM, so the sticker drops in without a fight.
+STICKERS_MM = (9.5, 12.7, 15.9, 19.1, 25.4, 31.8, 38.1)
+POCKET_CLEAR_MM = 0.8
+SAG_MAX_MM = 1.2       # a pocket deeper than its 0.4 mm plus this hides the sticker in a well
+PLUG_MAX_MM = 0.15     # auto: a crease filled up to the floor may be at most this deep (a smooth crown, not a crease)
+
+
+def heights(bvh, pts, z_from, up):
+    """First surface hit along a vertical ray from (x, y, z_from), upward or downward; None on a miss."""
+    from mathutils import Vector
+    d = Vector((0, 0, 1 if up else -1))
+    out = []
+    for x, y in pts:
+        hit = bvh.ray_cast(Vector((x, y, z_from)), d)[0]
+        out.append(None if hit is None else hit.z)
+    return out
+
+
+def bvh_of(obj):
+    from mathutils.bvhtree import BVHTree
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    t = BVHTree.FromBMesh(bm)
+    bm.free()
+    return t
+
+
+def column_fill(hat, r):
+    """A solid filling everything under the hat inside radius r of its socket's axis (z, through
+    the origin, as ldraw-to-stl.mjs --keep-origin leaves it): each 0.2 mm column runs from well
+    below the hat up to the first face above it, plus FILL_INTO_MM. That is the head's room, the
+    stud's socket and any gap round it, however each hat draws its inside, with nothing outside
+    the socket touched, so a crease or a pleat keeps its shape."""
+    bvh = bvh_of(hat)
+    zmin = min(v.co.z for v in hat.data.vertices)
+    floor = zmin - 20
+    n = int(2 * r / GRID_MM) + 2
+    xs = [-r - GRID_MM / 2 + i * (2 * r + GRID_MM) / (n - 1) for i in range(n)]
+    pts = [(x, y) for y in xs for x in xs]
+    tops = heights(bvh, pts, floor, True)
+    inside = [t for (x, y), t in zip(pts, tops) if x * x + y * y <= r * r]
+    if any(t is None for t in inside):
+        log("fit_failed", part=hat.name, msg="a column inside the fill radius found no hat above it: radius too big", r_mm=r)
+        sys.exit(1)
+    low = min(inside)
+    tops = [(low if t is None else t) + FILL_INTO_MM for t in tops]
+    bm = bmesh.new()
+    top = [bm.verts.new((x, y, t)) for (x, y), t in zip(pts, tops)]
+    bot = [bm.verts.new((x, y, floor)) for (x, y) in pts]
+    at = lambda vs, i, j: vs[j * n + i]
+    for j in range(n - 1):
+        for i in range(n - 1):
+            bm.faces.new((at(top, i, j), at(top, i + 1, j), at(top, i + 1, j + 1), at(top, i, j + 1)))
+            bm.faces.new((at(bot, i, j), at(bot, i, j + 1), at(bot, i + 1, j + 1), at(bot, i + 1, j)))
+    ring = [(i, 0) for i in range(n - 1)] + [(n - 1, j) for j in range(n - 1)] + \
+           [(i, n - 1) for i in range(n - 1, 0, -1)] + [(0, j) for j in range(n - 1, 0, -1)]
+    for k in range(len(ring)):
+        (i, j), (i2, j2) = ring[k], ring[(k + 1) % len(ring)]
+        bm.faces.new((at(top, i, j), at(bot, i, j), at(bot, i2, j2), at(top, i2, j2)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new("fill")
+    bm.to_mesh(mesh)
+    bm.free()
+    fill = bpy.data.objects.new("fill", mesh)
+    bpy.context.collection.objects.link(fill)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=r, depth=200, location=(0, 0, floor + 100))
+    cyl = bpy.context.active_object
+    fill = boolean_checked(fill, cyl, "INTERSECT", lambda o: max(v.co.x for v in o.data.vertices) <= r + 0.01)
+    bpy.data.objects.remove(cyl)
+    return fill
+
+
+def lay_flat_tilt(obj):
+    """The tilt about x (front to back) that rests the longest run of the part on the bed, the same
+    search as ldraw-to-stl.mjs --lay-flat (a cap's rim and peak lie on one slanted line)."""
+    import math
+    vs = [(v.co.y, v.co.z) for v in obj.data.vertices]
+    best = (0.0, -1.0)
+    for step in range(-600, 601):
+        deg = step * 0.05
+        s, c = math.sin(math.radians(deg)), math.cos(math.radians(deg))
+        hs = [y * s + z * c for y, z in vs]
+        lo = min(hs)
+        ys = [y for (y, z), h in zip(vs, hs) if h < lo + 0.05]
+        span = max(ys) - min(ys)
+        if span > best[1] + 1e-6:
+            best = (deg, span)
+    return best[0]
+
+
+def tilt_x(obj, deg):
+    """Turn about x by deg the same way ldraw-to-stl.mjs --lay-flat does: y' = y c - z s, z' = y s + z c."""
+    import math
+    s, c = math.sin(math.radians(deg)), math.cos(math.radians(deg))
+    for v in obj.data.vertices:
+        y, z = v.co.y, v.co.z
+        v.co.y, v.co.z = y * c - z * s, y * s + z * c
+    obj.data.update()
+
+
+def ring_pts(cx, cy, r, n=72):
+    import math
+    return [(cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+
+
+def disc_pts(cx, cy, r):
+    out, k = [], int(r / GRID_MM)
+    for j in range(-k, k + 1):
+        for i in range(-k, k + 1):
+            x, y = i * GRID_MM, j * GRID_MM
+            if x * x + y * y <= r * r:
+                out.append((cx + x, cy + y))
+    return out + ring_pts(cx, cy, r)
+
+
+def fill_voids(obj):
+    """Keep the outer shell. A union can seal a pocket of air inside the part (between the fill and
+    a hat's ceiling); its faces point inward, so its signed volume is negative. Such a shell is
+    dropped, which fills it, and logged. Any other second piece is real, and fails."""
+    name = obj.name
+    for o in list(bpy.data.objects):
+        o.select_set(o == obj)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.mesh.separate(type="LOOSE")
+
+    def signed(o):
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        v = bm.calc_volume(signed=True)
+        bm.free()
+        return v
+    bits = sorted(bpy.context.selected_objects, key=signed, reverse=True)
+    dropped, total = 0, 0.0
+    for b in bits[1:]:
+        v = signed(b)
+        if v < 0 or abs(v) <= SLIVER_MM3:
+            dropped, total = dropped + 1, total + abs(v)
+            bpy.data.objects.remove(b)
+            continue
+        log("fit_failed", part=name, msg="a second real piece", volume_mm3=round(v, 2))
+        sys.exit(1)
+    if dropped:
+        log("void_filled", part=name, shells=dropped, volume_mm3=round(total, 2))
+    bits[0].name = name
+    return bits[0]
+
+
+def mode_display(args):
+    # display <in.stl> <out.stl> <fill_r_mm> <tilt_deg|auto> <sticker_mm|auto> [depth_mm]
+    # A hat converted with --keep-origin (its socket's axis on z through the origin) becomes a
+    # solid display piece: the socket and everything under the hat inside fill_r filled
+    # (column_fill), turned by tilt about x (auto: the lay-flat tilt), cut flat CUT_MM above its
+    # lowest point and set on the bed, with a round sticker pocket depth deep (default 0.4) cut
+    # straight down into the top of the crown. Its floor is flat and faces up, so it prints with
+    # no support. The floor sits depth under the lowest point of the crown inside the circle, but
+    # never more than depth + SAG_MAX_MM under its highest; a crease deeper than that is filled up
+    # to the floor (pocket's comment). sticker auto: the largest of STICKERS_MM whose pocket lies
+    # on the crown with at most PLUG_MAX_MM filled.
+    part, out, fill_r = load(args[1]), args[2], float(args[3])
+    depth = float(args[6]) if len(args) > 6 else 0.4
+    import math
+    before = stats(part)[2]
+    # The tilt and the cut come from the hat alone: the fill reaches far below it until the cut.
+    tilt = lay_flat_tilt(part) if args[4] == "auto" else float(args[4])
+    s, c = math.sin(math.radians(tilt)), math.cos(math.radians(tilt))
+    zmin = min(v.co.y * s + v.co.z * c for v in part.data.vertices)
+    fill = column_fill(part, fill_r)
+    v0 = stats(part)[2]
+    part = boolean_checked(part, fill, "UNION", lambda o: stats(o)[2] > v0 + 0.01)
+    bpy.data.objects.remove(fill)
+    part = fill_voids(part)
+    tilt_x(part, tilt)
+    v1 = stats(part)[2]
+    box = cube((500, 500, 50), (0, 0, zmin + CUT_MM - 50))
+    part = boolean_checked(part, box, "DIFFERENCE", lambda o: stats(o)[2] < v1 - 0.001)
+    bpy.data.objects.remove(box)
+    filled = stats(part)[2]
+    vs = [v.co.copy() for v in part.data.vertices]
+    lo = [min(v[i] for v in vs) for i in range(3)]
+    hi = [max(v[i] for v in vs) for i in range(3)]
+    for v in part.data.vertices:
+        v.co.x -= (lo[0] + hi[0]) / 2
+        v.co.y -= (lo[1] + hi[1]) / 2
+        v.co.z -= lo[2]
+    part.data.update()
+    size = [hi[i] - lo[i] for i in range(3)]
+    # The crown's top: the middle of everything within 0.5 mm of the highest point (between a
+    # crease's two ridges, the centre of a flat top).
+    top = max(v.co.z for v in part.data.vertices)
+    near = [v.co for v in part.data.vertices if v.co.z > top - 0.5]
+    cx, cy = sum(p.x for p in near) / len(near), sum(p.y for p in near) / len(near)
+    bvh = bvh_of(part)
+
+    def pocket(sticker):
+        # The floor is depth under the crown's lowest point in the circle, but never more than
+        # depth + SAG_MAX_MM under its highest: a crease running through the circle is filled up
+        # to the floor (plugged) instead of dragging the whole floor down into it.
+        r = (sticker + POCKET_CLEAR_MM) / 2
+        hs = heights(bvh, disc_pts(cx, cy, r), top + 10, False)
+        if any(h is None for h in hs):
+            return None
+        floor = max(min(hs), max(hs) - SAG_MAX_MM) - depth
+        plugged = sum(1 for h in hs if h < floor + depth) / len(hs)
+        return r, floor, max(hs) - floor, min(hs), plugged
+    sizes = STICKERS_MM if args[5] == "auto" else (float(args[5]),)
+    pick = None
+    for s in sizes:
+        p = pocket(s)
+        log("pocket_try", part=part.name, sticker_mm=s, fits=int(p is not None),
+            **({} if p is None else {"deepest_mm": round(p[2], 2), "plugged_share": round(p[4], 2), "plug_mm": round(max(0.0, p[1] - p[3]), 2)}))
+        if p and (args[5] != "auto" or p[1] - p[3] <= PLUG_MAX_MM):
+            pick = (s, p)
+    if pick is None:
+        log("fit_failed", part=part.name, msg="no sticker pocket fits on the crown", sizes=",".join(map(str, sizes)))
+        sys.exit(1)
+    sticker, (r, floor, deepest, lowest, plugged) = pick
+    shallowest = max(0.0, lowest - floor)   # 0 where a crease opens the pocket's wall
+    if lowest < floor:
+        # A nozzle width wider than the pocket: a plug wall on the cutter's own wall left slivers
+        # that read back as 177 open edges on the hard hat (2026-12-13).
+        bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=r + 0.4, depth=floor + 0.3 - (lowest - 0.5),
+                                            location=(cx, cy, (floor + 0.3 + lowest - 0.5) / 2))
+        plug = bpy.context.active_object
+        v2 = stats(part)[2]
+        part = boolean_checked(part, plug, "UNION", lambda o: stats(o)[2] > v2 + 0.001)
+        bpy.data.objects.remove(plug)
+        log("plugged", part=part.name, crease_mm=round(floor - lowest, 2), share_of_circle=round(plugged, 2))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=r, depth=top + 20 - floor, location=(cx, cy, (floor + top + 20) / 2))
+    cutter = bpy.context.active_object
+    v2 = stats(part)[2]
+    part = boolean_checked(part, cutter, "DIFFERENCE", lambda o: stats(o)[2] < v2 - 0.01)
+    bpy.data.objects.remove(cutter)
+    part = fill_voids(part)
+    bed = sum(f.area for f in part.data.polygons if f.normal.z < -0.999 and all(part.data.vertices[i].co.z < 0.01 for i in f.vertices))
+    pieces, open_edges, vol = stats(part)
+    if pieces != 1 or open_edges > HAIRLINES or not written_closed(part, out, HAIRLINES):
+        log("fit_failed", part=part.name, msg="display piece is not one closed piece", pieces=pieces, open_edges=open_edges)
+        sys.exit(1)
+    filed = written_closed.open_edges
+    log("displayed", part=part.name, tilt_deg=round(tilt, 2), size_mm="x".join(f"{s:.1f}" for s in size),
+        on_bed_mm2=round(bed, 1), volume_mm3=round(vol, 1), filled_mm3=round(filled - before, 1),
+        sticker_mm=sticker, pocket_mm=round(2 * r, 1), pocket_depth_mm=f"{shallowest:.2f}..{deepest:.2f}",
+        pocket_centre_mm=f"{cx:.1f},{cy:.1f}", open_edges=filed, needs_mend=int(filed > 0), out=out)
+
+
 MODES = {"measure": mode_measure, "cut": mode_cut, "carve": mode_carve, "place": mode_place, "slim": mode_slim,
-         "trim": mode_trim}
+         "trim": mode_trim, "display": mode_display}
 
 
 def main():

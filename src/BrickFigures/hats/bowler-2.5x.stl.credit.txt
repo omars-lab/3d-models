@@ -1,0 +1,5 @@
+bowler-2.5x.stl: converted from LDraw part 95674.dat "Minifig Hat Bowler"
+(https://library.ldraw.org/library/official/parts/95674.dat) and the LDraw sub-files and primitives it uses, by Philippe Hurbain [Philo]; James Jessiman; Willy Tschager [Holly-Wood].
+LDraw.org Parts Library, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Modified: converted to STL, rescaled 2.5x, made solid with a flat base for display (no head fits it), and a round sticker pocket cut into the crown.
+LEGO® is a trademark of the LEGO Group, which does not sponsor or endorse this project.
