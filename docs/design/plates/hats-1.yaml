@@ -1,0 +1,78 @@
+# hats-1 — display hats: six styles at 2.5x, and the cap at 2x and 3x
+#
+# Omar, 2026-12-13, after brick-figures-4: "refocus our efforts on making hats ... iterate on just
+# the hats, make them bigger, etc, make different versions of them". Asked what the bigger hats sit
+# on, he chose "Display only, no head": hats at 2x to 3x for a stand or the trophy-case shelf, with
+# no fit to any head. Built by tools/ldraw/build-hats.sh (src/BrickFigures/hats/):
+#
+#   solid       the head's room and the stud's socket filled, so nothing prints inside the hat
+#   upright     resting on its own rim, turned only as far as rests the cap's peak and the chef's
+#               band flat on the bed (the lay-flat tilt); the base cut flat one layer up
+#   sticker     a round pocket 0.4 mm deep on top of the crown, its floor flat and facing up, sized
+#               for a round sticker sold by the inch (the size is on the plate page)
+#
+# The styles are LDraw figure hats picked to match the hat shapes on Omar's role icons. The three
+# caps are the same file at three sizes, so holding them picks a size for the next round.
+#
+# Supports from the bed only, as on brick-figures-4: the repo has no gentler support preset yet.
+# Only the brims and the chef's puff that hang over the bed need any.
+#
+# Validate (no hardware; slicing is local):
+#   bambu slice coaster docs/design/plates/hats-1.yaml --dry-run
+
+bed: x2d
+profile:
+  settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/supports-bed-only-0.20.json"
+  filament: "Bambu PLA Basic @BBL X2D 0.4 nozzle"
+
+id_code: HT1
+
+items:
+  - label: CAP-2X
+    no_id: "the smallest of three caps that differ only in size"
+    parts:
+      - stl:     src/BrickFigures/hats/cap-2x.stl
+        sha256:  4eab9606175161db1fd86e7cf7a88e4068781449b26ceed3fcc179146d6a18a7
+        region:  cap-2x
+  - label: CAP-2.5X
+    no_id: "the middle one of three caps that differ only in size"
+    parts:
+      - stl:     src/BrickFigures/hats/cap-2.5x.stl
+        sha256:  7f852a954badfc93429e0f32ae52f90572529c2ab31cea1b3038e5b2ee70d606
+        region:  cap-2-5x
+  - label: CAP-3X
+    no_id: "the largest of three caps that differ only in size"
+    parts:
+      - stl:     src/BrickFigures/hats/cap-3x.stl
+        sha256:  c95a890ed138bce55defe54218961fe10d2d35869fab0a23155e2121d383b9cd
+        region:  cap-3x
+  - label: TOP-HAT
+    no_id: "the only top hat"
+    parts:
+      - stl:     src/BrickFigures/hats/top-hat-2.5x.stl
+        sha256:  56aa8306a2fb0185c393a1d020715a5bc6d022005f92af5eb6664d7b2c0e1665
+        region:  top-hat
+  - label: HARD-HAT
+    no_id: "the only hard hat"
+    parts:
+      - stl:     src/BrickFigures/hats/hard-hat-2.5x.stl
+        sha256:  4dfa1db04a805920e79a7280bff0c03727e871fa6ece67a73410e40476274d18
+        region:  hard-hat
+  - label: CHEF
+    no_id: "the only chef's hat"
+    parts:
+      - stl:     src/BrickFigures/hats/chef-2.5x.stl
+        sha256:  160b12575aff07ccd580dc5469bcb3c4cf694ca8be08f09ce6171659d8417dea
+        region:  chef
+  - label: BOWLER
+    no_id: "the only bowler"
+    parts:
+      - stl:     src/BrickFigures/hats/bowler-2.5x.stl
+        sha256:  83867f99ab75ecb25f84eacce54281f34f848a02b29ccf1a092b27158c1f80b2
+        region:  bowler
+  - label: COWBOY
+    no_id: "the only cowboy hat"
+    parts:
+      - stl:     src/BrickFigures/hats/cowboy-2.5x.stl
+        sha256:  c81c8bb2356dc2957bf829f1b516cc175f5946926e496a38238b95315179261f
+        region:  cowboy

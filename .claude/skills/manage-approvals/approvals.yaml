@@ -61,6 +61,9 @@ dragon-egg-1:
   - {iteration: 2, recipe: '72b05977ab3a', date: '2026-11-06'}
 fidget-star-1:
   - {iteration: 1, recipe: 'b6229fe5629e', date: '2026-11-08'}
+hats-1:
+  - {iteration: 1, recipe: 'ec47697a98db', date: '2026-12-13'}
+  - {iteration: 2, recipe: '5505f5a317b7', date: '2026-12-13'}
 hexfit-1:
   - {iteration: 1, recipe: 'ce10b0895421', date: '2026-10-28'}
   - {iteration: 2, recipe: '26200ae3ed06', date: '2026-10-28'}

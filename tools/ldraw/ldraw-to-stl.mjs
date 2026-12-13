@@ -97,7 +97,9 @@ if (positions.length === 0) { log("no_faces", `part=${part}`); process.exit(1); 
 // level, the cap is not), so upright it would touch the bed at one point with its peak in the air.
 if (args.includes("--lay-flat")) {
   let best = { deg: 0, span: -1 };
-  for (let deg = -30; deg <= 30; deg += 0.05) {
+  // Whole steps, so 0 is exactly 0 (adding 0.05 600 times drifts).
+  for (let step = -600; step <= 600; step++) {
+    const deg = step * 0.05;
     const r = (deg * Math.PI) / 180, s = Math.sin(r), c = Math.cos(r);
     let lo = Infinity;
     for (let i = 0; i < positions.length; i += 3) lo = Math.min(lo, positions[i + 1] * s + positions[i + 2] * c);
@@ -105,7 +107,9 @@ if (args.includes("--lay-flat")) {
     for (let i = 0; i < positions.length; i += 3) {
       if (positions[i + 1] * s + positions[i + 2] * c < lo + 0.05) { yMin = Math.min(yMin, positions[i + 1]); yMax = Math.max(yMax, positions[i + 1]); }
     }
-    if (yMax - yMin > best.span + 1e-6) best = { deg, span: yMax - yMin };
+    // On a tie the angle nearer 0 wins, as in fit.py's lay_flat_tilt.
+    const span = yMax - yMin;
+    if (span > best.span + 1e-6 || (Math.abs(span - best.span) <= 1e-6 && Math.abs(deg) < Math.abs(best.deg))) best = { deg, span };
   }
   const r = (best.deg * Math.PI) / 180, s = Math.sin(r), c = Math.cos(r);
   for (let i = 0; i < positions.length; i += 3) {

@@ -1,12 +1,12 @@
-# Sourced by build-figure.sh and build-joint-test.sh, so the two builds run their steps the same
-# way. The caller sets root, k, src, blender and openscad first.
+# Sourced by build-figure.sh, build-joint-test.sh and build-hats.sh, so the builds run their steps
+# the same way. The caller sets root, k and blender first, and src and openscad if it calls scad.
 
 log() { printf '%s pid=%s ev=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$" "$1" "${*:2}"; }
 # Any *_failed line stops the build: a step that fails leaves the previous build's file in place,
 # so "the file exists" proves nothing (2026-12-09: a failed rebuild still said build_done).
 # Blender exits 0 after a Python error in a --python script, so a traceback stops the build too.
 blend() { local o rc=0; o="$("$blender" -b --factory-startup --python "$@" 2>&1)" || rc=$?
-  printf '%s\n' "$o" | grep -E 'ev=(fitted|trimmed|carved|placed|slimmed|read_back|thinned|repaired|boolean_retry|fit_failed|fit_fallback|thin_failed|repair_failed)|Error|Traceback' || true
+  printf '%s\n' "$o" | grep -E 'ev=(fitted|trimmed|carved|placed|displayed|plugged|void_filled|slimmed|read_back|thinned|repaired|boolean_retry|fit_failed|fit_fallback|thin_failed|repair_failed)|Error|Traceback' || true
   if [ "$rc" != 0 ] || printf '%s\n' "$o" | grep -q -E 'ev=(fit_failed|thin_failed|repair_failed)|^Traceback'; then
     log build_failed "step=$(basename "$1") exit=$rc args=${*:3}"; exit 1; fi; }
 fit() { blend "$root/.claude/skills/blender-mesh/scripts/fit.py" -- "$@"; }

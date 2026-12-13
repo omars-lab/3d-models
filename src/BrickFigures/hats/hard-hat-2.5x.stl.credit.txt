@@ -1,0 +1,5 @@
+hard-hat-2.5x.stl: converted from LDraw part 3833.dat "Minifig Construction Helmet"
+(https://library.ldraw.org/library/official/parts/3833.dat) and the LDraw sub-files and primitives it uses, by Chris Dee [cwdee]; James Jessiman; Willy Tschager [Holly-Wood]; Donald Sutter [technog].
+LDraw.org Parts Library, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Modified: converted to STL, rescaled 2.5x, made solid with a flat base for display (no head fits it), and a round sticker pocket cut into the crown.
+LEGO® is a trademark of the LEGO Group, which does not sponsor or endorse this project.
