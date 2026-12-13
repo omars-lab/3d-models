@@ -36,9 +36,14 @@ The other ideas in the backlog row either are done already or found nothing to f
 - **Each pin tip already has a lead-in.** `writeStud` narrows the top 0.2 mm of every pin at 45°
   (one layer, `STUD_CHAMFER_MM`). So "chamfer the pin tips" is done.
 - **The socket has no lead-in.** `writeSocket` cuts a straight hole with a square edge at its mouth.
-- **Neither needs support.** Every half prints with its cut face up, so pins stand up and sockets
+- **The pins need no support on the piece I measured.** A halved piece prints "each half printed
+  face down", so its cut face is up (the split-07 recipe's own words). Pins stand up and sockets
   open upward. The socket mouth is on the top face, not the bed, so the first layer's squish does
-  not narrow it. Measured on the one piece below: Studio used no support.
+  not narrow it. Measured on the one piece below: Studio used no support. Some pieces print on
+  support for other reasons (closeout-1's sloped STAR-GRID), so this holds for the pins, not for
+  every piece.
+- **On that piece a pin stands 1.3 mm tall** (z 2.1 to 3.4 in the render, the last 0.2 mm the
+  lead-in).
 - **The gap is 0.25 mm across the diameter** for coaster studs and half pins alike
   (`HALF_PIN_GAP_DEFAULT_MM`; the plates set `stud_gap` and `pin_gap` to 0.25).
 
@@ -48,8 +53,8 @@ I searched the print records (`docs/prints/`), the plate pages and the decisions
 near tight, broke, snapped, loose, forced or "fell out". What came back:
 
 - star-2 (2026-11-02): the 0.8 mm pins broke and the halves turned. Omar: "right most pins were
-  had to tell where to place, very thin and fragile". The 1.2 mm pins held, and that size is now
-  every plate's.
+  had to tell where to place, very thin and fragile". The 1.2 mm pins held. split-07 and
+  closeout-1, the two pin recipes I read in full, both use 1.2 mm.
 - split-07 (2026-10-26): the middle piece's "three pins sit wrong" and some joined pieces were
   loose. It was closed without its questions asked, so there is no more detail.
 - brick-figures-4 asks after the print whether support stuck round the leg pins, or a shoulder
@@ -65,7 +70,7 @@ Ranked by print time saved: fewer failed prints first, then less support and pla
 | Rank | Idea | Plates and pieces | Expected effect on print time | Effort | Evidence |
 |---|---|---|---|---|---|
 | 1 | **A lead-in at each socket's mouth.** A 0.2 mm, 45° countersink, like the one the pin tip already has. | Every split coaster (coaster studs) and every halved loose piece (half pins): split-0x, closeout-1, star-*. | A guess: a pin finds its hole and goes in on the first try more often, so fewer halves are forced, broken or reprinted. The cost is measured: no change in slice time or grams. | Small. A test ring on the next plate with pins, made with `fit.py lead-in`. If it wins, one change in bikar's `writeSocket`. | Cost measured (below). Benefit is a guess, resting on star-2's "had to tell where to place". |
-| 2 | **Report support round pins on ready-made parts, and pick the print turn that needs least.** | Brick figures (hips, legs, arms), and any downloaded part with pins. | A guess: less support plastic, less clean-up, and fewer pins snapped while taking support off. | Medium: a new `fit.py` mode that measures downward-facing area for a few turns. | None yet. Only worth building if brick-figures-4's answers say support stuck round the pins or broke one. |
+| 2 | **Report support round pins on ready-made parts, and check the print turn against others.** The figure build already turns each part the way it prints (step 5 of `tools/ldraw/build-figure.sh`, turns set in `src/BrickFigures/BrickFigure.scad`); nothing measures how much support each turn needs. | Brick figures (hips, legs, arms), and any downloaded part with pins. | A guess: less support plastic, less clean-up, and fewer pins snapped while taking support off. | Medium: a new `fit.py` mode that measures downward-facing area in the build's turn and a few others. | None yet. Only worth building if brick-figures-4's answers say support stuck round the pins or broke one. |
 
 ### Looked at, not worth doing now
 
@@ -75,12 +80,13 @@ Ranked by print time saved: fewer failed prints first, then less support and pla
     `--check`, which refuses a mesh that is not closed.
   - Ready-made STLs (`stl:` items) are copied with no check. So I ran Studio's mesh check
     (`BambuStudio --info`) on all 49 STLs the recipes name. None had an open edge.
-  - 12 had edges shared by more than two faces. 11 are brick figure parts with 1 to 13 such
+  - 11 had edges shared by more than two faces. 10 are brick figure parts with 1 to 13 such
     edges. The figure build allows up to 20 on purpose: they are points where two surfaces touch,
     and splitting them broke the torso apart (`EDGES_SHARED` in `tools/ldraw/build-lib.sh`).
-  - The 12th is the downloaded dragon egg, with 80. dragon-egg-1 printed it and Omar judged the
+  - The 11th is the downloaded dragon egg, with 80. dragon-egg-1 printed it and Omar judged the
     result "Clean".
-  - So a check would have refused two sets of parts that printed fine, and caught no bad ones.
+  - So a check that refused shared edges would have refused the egg, which printed clean, and the
+    figure parts the build allows on purpose. A check for open edges would have found none.
 - **A measured fit check of coaster pins (`fit.py measure`).** bikar sets the gap from the
   plate's numbers, so there is nothing to measure that bikar does not already decide. For
   downloaded parts with joints, the brick figure build already uses it.
@@ -105,7 +111,7 @@ P=(size=112.5 stud=1.2 stud_gap=0.25 stud_spacing=6 stud_ring2=54.4 stud_ring2_n
    stud_boss=1 room=0.2 gap=0.1 stud_wall=0.7 halves=1 pin=1.2 pin_gap=0.25 pins_middle=7
    pins_kite=1 pins_star=1 slide=4 slide_gap=0.15 slide_height=0.8 slide_hex=1 slide_outer=1
    dots_middle=1)
-ARGS=(); for kv in $P; do ARGS+=(--param $kv); done
+ARGS=(); for kv in "${P[@]}"; do ARGS+=(--param "$kv"); done
 node ~/Workspace/git/bikar/packages/cli/dist/index.js render \
   ~/Workspace/git/bikar/patterns/Constructions/gBV_JTt3Kxk-split-flange-coaster.bkr \
   --format stl --check --piece Middle "${ARGS[@]}" -o $SCRATCH/middle-stock.stl
@@ -137,9 +143,21 @@ The slice difference is one second either way, which is noise. The lead-in costs
 and no plastic worth counting.
 
 Use 0.2 mm, not 0.3 mm, on the coaster studs' sockets. Those sockets keep a 0.7 mm wall
-(`stud_wall`, D-119). A 0.3 mm lead-in would leave 0.4 mm at the mouth. That is less than one
-0.42 mm line, so the top layer there may print with no wall. The half pins' holes keep 0.9 mm,
-so either size fits them.
+(`stud_wall`, D-119). A 0.3 mm lead-in would leave 0.4 mm at the mouth. The slice above lays
+its outer wall 0.42 mm wide (`outer_wall_line_width` in its settings), so the top layer there
+may print with no wall. The half pins' holes keep 0.9 mm, so either size fits them.
+
+**What a lead-in costs the fit.** A pin holds by its straight length inside the socket. On this
+piece the pin's straight part is about 1.1 mm (1.3 mm less its own 0.2 mm lead-in). A 0.2 mm
+socket lead-in takes the top 0.2 mm of the socket's straight wall, so a little less of the pin
+is held. The pin complaints on record are loose and turning, not "won't go in". So the test
+must ask both: does it go in more easily, and do the halves still hold as well.
+
+**How a Blender-cut piece gets onto a plate.** Recipes render `.bkr` items through bikar. A
+piece cut by `fit.py lead-in` is a ready-made file, so it goes on the plate as an `stl:` item,
+like the brick figure parts. It loses what bikar adds at render time, such as a carved id
+(`no_id:` with a reason covers that). The direct route, if the test wins, is a lead-in knob in
+bikar's `writeSocket`.
 
 ## What I did not verify
 
@@ -150,6 +168,8 @@ so either size fits them.
 - **The hole finder on other meshes.** `fit.py lead-in` was run on one bikar mesh. It needs 24 or
   more wall faces round one axis. bikar draws 48. A voxel-built mesh or a coarse download may give
   fewer, and then the mode finds no hole and stops with an error.
+- **The capped-hole skip.** `fit.py lead-in` skips a hole closed at its top (a well sunk up from
+  the bed face). The piece above has none, so that branch has not run.
 - **The coaster studs' sockets.** Only half-pin holes were cut. A coaster half has 40 sockets
   across 112.5 mm; I did not run it there.
 - **The 0.2 mm lead-in in Studio.** Its volume is from Blender; Studio's check and a slice were

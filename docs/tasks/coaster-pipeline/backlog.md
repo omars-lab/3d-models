@@ -126,14 +126,18 @@ could share the bed if both wait at once.
   place"). That benefit is a guess. The cost is measured: on closeout-1's middle piece, Blender cut
   it into all 7 sockets, the part stayed closed, and the slice stayed at 599 to 600 s and 1.22 g.
   Make a test ring with `fit.py lead-in` (none, 0.2 mm, 0.3 mm on half-pin holes; 0.2 mm at most on
-  the coaster studs' sockets, whose 0.7 mm wall would be thinner than one line at 0.3). Fold it into
-  the next plate that has pins, not a plate of its own. If it wins, the lead-in moves into bikar's
-  `writeSocket` so every plate gets it. [Research](../../research/blender-print-time.md),
+  the coaster studs' sockets, whose 0.7 mm wall would be thinner than the slice's 0.42 mm outer
+  wall line at 0.3). The cut pieces go on the plate as `stl:` items. Fold them into the next plate
+  that has pins, not a plate of its own. Ask two things: does each pin go in more easily, and do
+  the halves still hold as well (the lead-in shortens what holds the pin; the pin complaints on
+  record are loose and turning). If it wins, the lead-in moves into bikar's `writeSocket` so every
+  plate gets it. [Research](../../research/blender-print-time.md),
   2026-12-13.
 - **If brick-figures-4 says support stuck round the pins, report support before slicing.** Its
   page asks whether support stuck round the leg pins and whether a shoulder pin broke. If either is
-  yes, add a `fit.py` mode that measures the downward-facing area of a ready-made part in a few
-  turns, and print each part in the turn that needs least support. Expected: less support plastic
+  yes, add a `fit.py` mode that measures the downward-facing area of a ready-made part in the turn
+  the figure build gives it and in a few others, and print each part in the turn that needs least
+  support. Expected: less support plastic
   and fewer pins snapped during clean-up (a guess). If both are no, drop this row.
   [Research](../../research/blender-print-time.md), 2026-12-13.
 

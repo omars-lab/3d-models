@@ -187,9 +187,10 @@ def slim(obj):
 HAIRLINES = 400
 
 
-def written_closed(obj, out, hairlines=0):
+def written_closed(obj, out, hairlines=0, pieces_expected=1):
     """Write obj to out and read it back: the slicer gets the file, not the mesh in memory.
-    hairlines: how many open edges the read-back may show (see HAIRLINES)."""
+    hairlines: how many open edges the read-back may show (see HAIRLINES). pieces_expected: how
+    many separate solids the file should hold (a plate object may hold a piece's two halves)."""
     for o in list(bpy.data.objects):
         o.select_set(o == obj)
     bpy.ops.wm.stl_export(filepath=out, export_selected_objects=True)
@@ -203,7 +204,7 @@ def written_closed(obj, out, hairlines=0):
     bpy.data.objects.remove(back)
     log("read_back", socket=obj.name, pieces=pieces, open_edges=open_edges, allowed=hairlines)
     written_closed.open_edges = open_edges   # the file's own count, for a caller that reports it
-    return pieces == 1 and open_edges <= hairlines
+    return pieces == pieces_expected and open_edges <= hairlines
 
 
 def mode_measure(args):
@@ -481,7 +482,9 @@ def hole_mouths(obj, radius):
     """[(x, y, z of the mouth)] of every round hole of this radius that opens upward. A hole's
     wall faces point at its axis, so each wall face's centre moved `radius` along its normal lands
     on the axis; faces of one hole land together. A pin's wall points away from its axis and lands
-    scattered, so pins are not found. Needs 24 or more wall faces on one axis (bikar draws 48)."""
+    scattered, so pins are not found. Needs 24 or more wall faces on one axis (bikar draws 48).
+    A hole capped at its top (a well sunk up from the bed face) has a downward face across its
+    top and is skipped, logged."""
     axes = []   # [(x, y, [faces])]: a face joins the first axis within 0.05 mm of where it lands
     for f in obj.data.polygons:
         if abs(f.normal.z) > 0.01:
@@ -499,8 +502,14 @@ def hole_mouths(obj, radius):
             continue
         xs = [f.center.x + f.normal.x * radius for f in faces]
         ys = [f.center.y + f.normal.y * radius for f in faces]
+        x, y = sum(xs) / len(xs), sum(ys) / len(ys)
         top = max(obj.data.vertices[i].co.z for f in faces for i in f.vertices)
-        mouths.append((sum(xs) / len(xs), sum(ys) / len(ys), top))
+        capped = any(f.normal.z < -0.99 and abs(f.center.z - top) < 0.01
+                     and (f.center.x - x) ** 2 + (f.center.y - y) ** 2 < radius ** 2 for f in obj.data.polygons)
+        if capped:
+            log("hole_skipped", at=f"{x:.2f},{y:.2f},{top:.2f}", msg="capped at its top: it opens downward")
+            continue
+        mouths.append((x, y, top))
     return mouths
 
 
@@ -539,29 +548,12 @@ def mode_lead_in(args):
     cutter = bpy.context.active_object
     part = boolean_checked(part, cutter, "DIFFERENCE", lambda o: stats(o)[2] < before - 0.001)
     pieces, open_edges, vol = stats(part)
-    if pieces != pieces0 or open_edges or not written_closed_pieces(part, out, pieces0):
+    if pieces != pieces0 or open_edges or not written_closed(part, out, pieces_expected=pieces0):
         log("fit_failed", part=part.name, msg="lead-in changed the piece count or left open edges",
             pieces=pieces, open_edges=open_edges)
         sys.exit(1)
     log("led_in", part=part.name, holes=len(mouths), run_mm=run, removed_mm3=round(before - vol, 3),
         volume_mm3=round(vol, 1), out=out)
-
-
-def written_closed_pieces(obj, out, pieces):
-    """written_closed for a file that holds `pieces` separate solids (a plate object's two halves)."""
-    for o in list(bpy.data.objects):
-        o.select_set(o == obj)
-    bpy.ops.wm.stl_export(filepath=out, export_selected_objects=True)
-    back = load(out)
-    bm = bmesh.new()
-    bm.from_mesh(back.data)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-    bm.to_mesh(back.data)
-    bm.free()
-    got, open_edges, _ = stats(back)
-    bpy.data.objects.remove(back)
-    log("read_back", socket=obj.name, pieces=got, open_edges=open_edges, expected_pieces=pieces)
-    return got == pieces and open_edges == 0
 
 
 MODES = {"measure": mode_measure, "cut": mode_cut, "carve": mode_carve, "place": mode_place, "slim": mode_slim,
