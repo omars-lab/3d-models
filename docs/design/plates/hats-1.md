@@ -1,7 +1,7 @@
 ---
 plate: hats-1
 recipe: hats-1.yaml
-iteration: 1
+iteration: 2
 stage: proposed
 times_printed: 0
 runs: []
@@ -28,7 +28,7 @@ or the trophy-case shelf, with no fit to any head. That removes the socket-grip 
 This plate prints six hat styles at 2.5 times true size, and the cap again at 2x and 3x, so holding
 the three caps picks a size. The recipe is [`hats-1.yaml`](hats-1.yaml), built by
 [`build-hats.sh`](../../../tools/ldraw/build-hats.sh). Time and weight come from the real slice
-(`bambu slice plate`): 1 h 38 min, 48.1 g, no warnings. Nothing has been sent to the printer.
+(`bambu slice plate`): 1 h 38 min, 48.0 g, no warnings. Nothing has been sent to the printer.
 
 ![hats-1 on the bed: the three caps in front, then the top hat, hard hat, chef's hat, bowler and cowboy hat](hats-1-media/bed.png)
 
@@ -65,7 +65,7 @@ Each style is a hat from the LDraw parts library, picked to match a hat shape on
 | COWBOY | 3629, cowboy hat | Cowboy hat | 46 x 46 x 20 | 1/2 in (12.7 mm) | 13.5 mm |
 
 **Order stickers by the Sticker column.** Each is a round size sold by the inch. The pocket is
-0.8 mm wider, so the sticker drops in. Two sizes cover most of the plate: 1/2 in for five hats,
+0.8 mm wider, so the sticker drops in. Four sizes cover the plate: 1/2 in for five hats,
 plus 3/8 in, 5/8 in and 1 in for one hat each.
 
 **Left out, and why.** The fedora (three of the role-icon hats) has a pinched crown with no flat
@@ -125,4 +125,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | What happened | Where it is written |
 |---|---|---|
-| 2026-12-13 | proposed: Omar chose "Display only, no head" for bigger hats after brick-figures-4. Six styles at 2.5x and the cap at 2x and 3x, built solid with a flat base and a sticker pocket on the crown. Real slice 1 h 38 min, 48.1 g, no warnings | this page |
+| 2026-12-13 | proposed: Omar chose "Display only, no head" for bigger hats after brick-figures-4. Six styles at 2.5x and the cap at 2x and 3x, built solid with a flat base and a sticker pocket on the crown. Real slice 1 h 38 min, 48.0 g, no warnings | this page |

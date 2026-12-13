@@ -568,7 +568,8 @@ def lay_flat_tilt(obj):
         lo = min(hs)
         ys = [y for (y, z), h in zip(vs, hs) if h < lo + 0.05]
         span = max(ys) - min(ys)
-        if span > best[1] + 1e-6:
+        # On a tie the angle nearer 0 wins, so a flat-rimmed hat stands straight, not at -0.05.
+        if span > best[1] + 1e-6 or (abs(span - best[1]) <= 1e-6 and abs(deg) < abs(best[0])):
             best = (deg, span)
     return best[0]
 
@@ -615,17 +616,19 @@ def fill_voids(obj):
         bm.free()
         return v
     bits = sorted(bpy.context.selected_objects, key=signed, reverse=True)
-    dropped, total = 0, 0.0
+    voids, slivers = [], []   # air pockets (filled) and small solid bits (dropped): logged apart
     for b in bits[1:]:
         v = signed(b)
-        if v < 0 or abs(v) <= SLIVER_MM3:
-            dropped, total = dropped + 1, total + abs(v)
+        if v < 0 or v <= SLIVER_MM3:
+            (voids if v < 0 else slivers).append(abs(v))
             bpy.data.objects.remove(b)
             continue
         log("fit_failed", part=name, msg="a second real piece", volume_mm3=round(v, 2))
         sys.exit(1)
-    if dropped:
-        log("void_filled", part=name, shells=dropped, volume_mm3=round(total, 2))
+    if voids:
+        log("void_filled", part=name, shells=len(voids), volume_mm3=round(sum(voids), 2))
+    for v in slivers:
+        log("sliver", socket=name, volume_mm3=round(v, 3))
     bits[0].name = name
     return bits[0]
 
@@ -644,22 +647,28 @@ def mode_display(args):
     part, out, fill_r = load(args[1]), args[2], float(args[3])
     depth = float(args[6]) if len(args) > 6 else 0.4
     import math
-    before = stats(part)[2]
     # The tilt and the cut come from the hat alone: the fill reaches far below it until the cut.
     tilt = lay_flat_tilt(part) if args[4] == "auto" else float(args[4])
     s, c = math.sin(math.radians(tilt)), math.cos(math.radians(tilt))
     zmin = min(v.co.y * s + v.co.z * c for v in part.data.vertices)
+    # The bare hat, turned and cut the same way, so filled_mm3 is what the fill adds to the piece
+    # that prints: the fill reaches far below the cut, and the cut also takes CUT_MM off the rim.
+    bare = copy(part)
     fill = column_fill(part, fill_r)
     v0 = stats(part)[2]
     part = boolean_checked(part, fill, "UNION", lambda o: stats(o)[2] > v0 + 0.01)
     bpy.data.objects.remove(fill)
     part = fill_voids(part)
-    tilt_x(part, tilt)
     v1 = stats(part)[2]
+    tilt_x(part, tilt)
+    tilt_x(bare, tilt)
     box = cube((500, 500, 50), (0, 0, zmin + CUT_MM - 50))
     part = boolean_checked(part, box, "DIFFERENCE", lambda o: stats(o)[2] < v1 - 0.001)
+    vb = stats(bare)[2]
+    bare = boolean_checked(bare, box, "DIFFERENCE", lambda o: stats(o)[2] < vb - 0.001)
     bpy.data.objects.remove(box)
-    filled = stats(part)[2]
+    filled = stats(part)[2] - stats(bare)[2]
+    bpy.data.objects.remove(bare)
     vs = [v.co.copy() for v in part.data.vertices]
     lo = [min(v[i] for v in vs) for i in range(3)]
     hi = [max(v[i] for v in vs) for i in range(3)]
@@ -685,7 +694,7 @@ def mode_display(args):
         if any(h is None for h in hs):
             return None
         floor = max(min(hs), max(hs) - SAG_MAX_MM) - depth
-        plugged = sum(1 for h in hs if h < floor + depth) / len(hs)
+        plugged = sum(1 for h in hs if h < floor) / len(hs)   # the share under the floor, which the plug fills
         return r, floor, max(hs) - floor, min(hs), plugged
     sizes = STICKERS_MM if args[5] == "auto" else (float(args[5]),)
     pick = None
@@ -723,7 +732,7 @@ def mode_display(args):
         sys.exit(1)
     filed = written_closed.open_edges
     log("displayed", part=part.name, tilt_deg=round(tilt, 2), size_mm="x".join(f"{s:.1f}" for s in size),
-        on_bed_mm2=round(bed, 1), volume_mm3=round(vol, 1), filled_mm3=round(filled - before, 1),
+        on_bed_mm2=round(bed, 1), volume_mm3=round(vol, 1), filled_mm3=round(filled, 1),
         sticker_mm=sticker, pocket_mm=round(2 * r, 1), pocket_depth_mm=f"{shallowest:.2f}..{deepest:.2f}",
         pocket_centre_mm=f"{cx:.1f},{cy:.1f}", open_edges=filed, needs_mend=int(filed > 0), out=out)
 

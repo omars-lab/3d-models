@@ -53,10 +53,16 @@ fill_r() { awk -v k="$1" 'BEGIN { printf "%.3f", 5.5 * k }'; }
 
 want=("$@")
 log build_start "out=$out work=$work only=${want[*]:-all}"
+# Every name asked for must be in the table: a typo among good names would otherwise drop that hat
+# and still end in build_done.
+names=" ${HATS[*]%% *} "
+for w in ${want[@]+"${want[@]}"}; do
+  case "$names" in *" $w "*) ;; *) log build_failed "msg=\"no hat in the table is named $w\""; exit 1 ;; esac
+done
 built=()
 for row in "${HATS[@]}"; do
   read -r name part k tilt sticker <<<"$row"
-  if [ "${#want[@]}" -gt 0 ] && ! printf '%s\n' "${want[@]}" | grep -qx "$name"; then continue; fi
+  if [ "${#want[@]}" -gt 0 ]; then case " ${want[*]} " in *" $name "*) ;; *) continue ;; esac; fi
   "$node" "$root/tools/ldraw/ldraw-to-stl.mjs" "$part" --scale "$k" --keep-origin --allow-open --out "$work/$name.stl" | grep -E 'ev=mesh' || true
   need "$work/$name.stl" convert
   blend "$root/.claude/skills/blender-mesh/scripts/repair.py" -- "$work/$name.stl" "$work/repaired-$name.stl"
@@ -69,7 +75,6 @@ for row in "${HATS[@]}"; do
       "$work/$name.stl.credit.txt" > "$out/$name.stl.credit.txt"
   built+=("$out/$name.stl")
 done
-[ "${#built[@]}" -gt 0 ] || { log build_failed "msg=\"no hat in the table is named ${want[*]}\""; exit 1; }
 
 bad=0; for f in "${built[@]}"; do mend "$f"; studio_check "$f" || bad=1; done
 [ "$bad" = 0 ] || { log build_failed "step=studio_check msg=\"a hat failed the Studio mesh check; see the studio_check lines\""; exit 1; }

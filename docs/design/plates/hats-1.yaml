@@ -50,13 +50,13 @@ items:
     no_id: "the only top hat"
     parts:
       - stl:     src/BrickFigures/hats/top-hat-2.5x.stl
-        sha256:  a1dd023b8429331cdc06a133a8e0d8a3925da78559cfa2f561cc33296c082fd6
+        sha256:  56aa8306a2fb0185c393a1d020715a5bc6d022005f92af5eb6664d7b2c0e1665
         region:  top-hat
   - label: HARD-HAT
     no_id: "the only hard hat"
     parts:
       - stl:     src/BrickFigures/hats/hard-hat-2.5x.stl
-        sha256:  a5d9f0f4e63564b62d58d57e7cb231bdaf5d53447c5756f71876d3d034e16801
+        sha256:  4dfa1db04a805920e79a7280bff0c03727e871fa6ece67a73410e40476274d18
         region:  hard-hat
   - label: CHEF
     no_id: "the only chef's hat"
@@ -68,7 +68,7 @@ items:
     no_id: "the only bowler"
     parts:
       - stl:     src/BrickFigures/hats/bowler-2.5x.stl
-        sha256:  9f8349e870620e54decc5c1a10ae626ddef2e17b747819a26ae1a0ffbacdde12
+        sha256:  83867f99ab75ecb25f84eacce54281f34f848a02b29ccf1a092b27158c1f80b2
         region:  bowler
   - label: COWBOY
     no_id: "the only cowboy hat"
