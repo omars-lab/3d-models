@@ -2,7 +2,7 @@
 plate: hats-1
 recipe: hats-1.yaml
 iteration: 2
-stage: proposed
+stage: approved
 times_printed: 0
 runs: []
 answers: "Which size and which of six hat styles read best as solid display pieces on a shelf, do they stand, does the bed support come off clean, and is the sticker pocket on the crown flat?"
@@ -120,6 +120,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
+| 2026-12-13 | approved | Omar, in chat: "lets print it" | iteration 2 @ 1d2e1ff5c0 | |
 
 ## Timeline
 
