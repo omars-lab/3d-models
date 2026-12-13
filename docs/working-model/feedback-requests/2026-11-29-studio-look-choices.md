@@ -67,10 +67,10 @@ in light mode. Dark mode keeps its gold.
 
 **Your answer:**
 
-- [ ] 1. Warm the document pages
+- [x] 1. Warm the document pages
 - [ ] 2. Keep it as it is
 - [ ] 3. Grey side bar, teal accent
-- Notes:
+- Notes: Omar confirmed this pick in Claude Duet on 2026-12-13.
 
 ## Call 2: how light the dim text is in dark mode
 
@@ -108,10 +108,10 @@ and the labels in "Waiting on you" (JUDGE, COMMENT, YES TO PRINT). Light mode do
 
 **Your answer:**
 
-- [ ] 1. Lift it to 4.5 to 1
+- [x] 1. Lift it to 4.5 to 1
 - [ ] 2. Lift it to 7 to 1
 - [ ] 3. Keep today's
-- Notes:
+- Notes: Omar confirmed this pick in Claude Duet on 2026-12-13.
 
 ## Call 3: the code editor on a phone
 
@@ -151,10 +151,10 @@ screen.*
 
 **Your answer:**
 
-- [ ] 1. Stack the code above the picture
+- [x] 1. Stack the code above the picture
 - [ ] 2. One part at a time, with a switch
 - [ ] 3. Picture only on a phone
-- Notes:
+- Notes: Omar confirmed this pick in Claude Duet on 2026-12-13.
 
 ## Where this came from
 
