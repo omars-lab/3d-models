@@ -126,8 +126,8 @@ could share the bed if both wait at once.
   place"). That benefit is a guess. The cost is measured: on closeout-1's middle piece, Blender cut
   it into all 7 sockets, the part stayed closed, and the slice stayed at 599 to 600 s and 1.22 g.
   Make a test ring with `fit.py lead-in` (none, 0.2 mm, 0.3 mm on half-pin holes; 0.2 mm at most on
-  the coaster studs' sockets, whose 0.7 mm wall would be thinner than the slice's 0.42 mm outer
-  wall line at 0.3). The cut pieces go on the plate as `stl:` items. Fold them into the next plate
+  the coaster studs' sockets: a 0.3 mm lead-in leaves their 0.7 mm wall 0.4 mm at the mouth,
+  thinner than the slice's 0.42 mm outer wall line). The cut pieces go on the plate as `stl:` items. Fold them into the next plate
   that has pins, not a plate of its own. Ask two things: does each pin go in more easily, and do
   the halves still hold as well (the lead-in shortens what holds the pin; the pin complaints on
   record are loose and turning). If it wins, the lead-in moves into bikar's `writeSocket` so every

@@ -15,6 +15,7 @@ Logs ev=measured / ev=fitted with volumes in cubic mm; ev=fit_failed and exit 1 
 does not stay one closed piece.
 """
 
+import math
 import os
 import sys
 import time
@@ -478,39 +479,76 @@ def mode_trim(args):
         open_edges=filed, needs_mend=int(filed > 0), out=out)
 
 
+HOLE_FACES = 24    # wall faces (triangles) one hole needs: 12 sides at the least
+# and they must face the axis from all round: one in each 45-degree sector. 12 sides are 30 degrees
+# apart, so each 45-degree sector holds one even when a side's normal sits on a sector's edge.
+HOLE_SECTORS = 8
+
+
 def hole_mouths(obj, radius):
-    """[(x, y, z of the mouth)] of every round hole of this radius that opens upward. A hole's
-    wall faces point at its axis, so each wall face's centre moved `radius` along its normal lands
-    on the axis; faces of one hole land together. A pin's wall points away from its axis and lands
-    scattered, so pins are not found. Needs 24 or more wall faces on one axis (bikar draws 48).
+    """[(x, y, z of the mouth, z of the wall's bottom)] of every round hole of this radius that
+    opens upward. A hole's wall faces point at its axis, so each wall face's centre moved `radius`
+    along its normal lands on the axis; faces of one hole land together. A pin's wall points away
+    from its axis and lands scattered, so pins are not found. Faces on one axis are split by
+    height, so two holes on one axis are two holes. A group counts as a hole only with
+    HOLE_FACES or more faces that face the axis from every HOLE_SECTORS sector: a concave arc of
+    the same radius (a slot's round end) covers only part of the circle and is skipped, logged.
     A hole capped at its top (a well sunk up from the bed face) has a downward face across its
     top and is skipped, logged."""
-    axes = []   # [(x, y, [faces])]: a face joins the first axis within 0.05 mm of where it lands
+    walls = [run for faces in wall_axes(obj, radius) if len(faces) >= HOLE_FACES
+             for run in by_height(obj, faces) if len(run[2]) >= HOLE_FACES]
+    mouths = []
+    for bottom, top, wall in walls:
+        xs = [f.center.x + f.normal.x * radius for f in wall]
+        ys = [f.center.y + f.normal.y * radius for f in wall]
+        x, y = sum(xs) / len(xs), sum(ys) / len(ys)
+        at = f"{x:.2f},{y:.2f},{top:.2f}"
+        sectors = {int((math.degrees(math.atan2(-f.normal.y, -f.normal.x)) % 360) // (360 / HOLE_SECTORS)) for f in wall}
+        if len(sectors) < HOLE_SECTORS:
+            log("hole_skipped", at=at, sectors=len(sectors), msg="its wall does not go all the way round: not a hole")
+            continue
+        capped = any(f.normal.z < -0.99 and abs(f.center.z - top) < 0.01
+                     and (f.center.x - x) ** 2 + (f.center.y - y) ** 2 < radius ** 2 for f in obj.data.polygons)
+        if capped:
+            log("hole_skipped", at=at, msg="capped at its top: it opens downward")
+            continue
+        mouths.append((x, y, top, bottom))
+    return mouths
+
+
+def wall_axes(obj, radius):
+    """[[faces]] of the upright faces, grouped by where each lands when moved radius along its
+    normal. Faces land in 0.05 mm cells; a face joins the axis already in its cell or a cell next
+    to it. A dict, not a search through every axis, so a 200,000-face mesh takes seconds."""
+    cell = 0.05
+    axes, where = [], {}   # where: cell -> index in axes
     for f in obj.data.polygons:
         if abs(f.normal.z) > 0.01:
             continue
         c = f.center + f.normal * radius
-        for ax in axes:
-            if abs(ax[0] - c.x) < 0.05 and abs(ax[1] - c.y) < 0.05:
-                ax[2].append(f)
-                break
+        i, j = round(c.x / cell), round(c.y / cell)
+        k = next((where[(i + di, j + dj)] for di in (-1, 0, 1) for dj in (-1, 0, 1) if (i + di, j + dj) in where), None)
+        if k is None:
+            k = len(axes)
+            axes.append([])
+            where[(i, j)] = k
+        axes[k].append(f)
+    return axes
+
+
+def by_height(obj, faces):
+    """[[bottom, top, [faces]]]: the faces of one axis split where their z ranges stop touching,
+    so two holes on one axis at different heights are two holes."""
+    vz = lambda f: [obj.data.vertices[i].co.z for i in f.vertices]   # noqa: E731
+    runs = []
+    for f in sorted(faces, key=lambda f: min(vz(f))):
+        lo, hi = min(vz(f)), max(vz(f))
+        if runs and lo <= runs[-1][1] + 0.01:
+            runs[-1][1] = max(runs[-1][1], hi)
+            runs[-1][2].append(f)
         else:
-            axes.append((c.x, c.y, [f]))
-    mouths = []
-    for _, _, faces in axes:
-        if len(faces) < 24:
-            continue
-        xs = [f.center.x + f.normal.x * radius for f in faces]
-        ys = [f.center.y + f.normal.y * radius for f in faces]
-        x, y = sum(xs) / len(xs), sum(ys) / len(ys)
-        top = max(obj.data.vertices[i].co.z for f in faces for i in f.vertices)
-        capped = any(f.normal.z < -0.99 and abs(f.center.z - top) < 0.01
-                     and (f.center.x - x) ** 2 + (f.center.y - y) ** 2 < radius ** 2 for f in obj.data.polygons)
-        if capped:
-            log("hole_skipped", at=f"{x:.2f},{y:.2f},{top:.2f}", msg="capped at its top: it opens downward")
-            continue
-        mouths.append((x, y, top))
-    return mouths
+            runs.append([lo, hi, [f]])
+    return runs
 
 
 def mode_lead_in(args):
@@ -526,31 +564,45 @@ def mode_lead_in(args):
     bm.to_mesh(part.data)
     bm.free()
     pieces0, open0, before = stats(part)
+    if open0:
+        # A lead-in can't be checked on a mesh that is already open: mend it first.
+        log("fit_failed", part=part.name, open_edges=open0,
+            msg="the input already has open edges: mend it first (admesh), then run lead-in")
+        sys.exit(1)
     r = dia / 2
-    mouths = hole_mouths(part, r)
-    log("holes_found", part=part.name, holes=len(mouths), hole_mm=dia, pieces=pieces0, open_edges=open0,
+    below, above = 0.1, 0.2   # how far the cone reaches past the hole wall and past the face
+    mouths = []
+    for x, y, top, bottom in hole_mouths(part, r):
+        # The cone's tip goes run + below down the hole; a shallower hole would be drilled through
+        # its floor. Skipped and logged, with 0.1 mm of wall kept under the cone.
+        if top - run - below < bottom + 0.1:
+            log("hole_skipped", at=f"{x:.2f},{y:.2f},{top:.2f}", depth_mm=round(top - bottom, 2),
+                msg="too shallow for this run: the cone would reach its floor")
+            continue
+        mouths.append((x, y, top))
+    log("holes_found", part=part.name, holes=len(mouths), hole_mm=dia, pieces=pieces0,
         at=";".join(f"{x:.2f},{y:.2f},{z:.2f}" for x, y, z in mouths))
     if not mouths:
-        log("fit_failed", part=part.name, msg="no upward hole of that diameter: check the diameter (pin plus gap)")
+        log("fit_failed", part=part.name, msg="no hole to lead in: check the diameter (pin plus gap), and any hole_skipped lines above")
         sys.exit(1)
-    below, above = 0.1, 0.2   # how far the cone reaches past the hole wall and past the face
-    cones = []
+    # One cone at a time: joined, the cones of two close sockets overlap, and Manifold refuses a
+    # cutter that crosses itself. Each must take something (Manifold's silent no-op).
     for x, y, top in mouths:
         z0, z1 = top - run - below, top + above
         bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=r - below, radius2=r + run + above,
                                         depth=z1 - z0, location=(x, y, (z0 + z1) / 2))
-        cones.append(bpy.context.active_object)
-    for o in list(bpy.data.objects):
-        o.select_set(o in cones)
-    bpy.context.view_layer.objects.active = cones[0]
-    if len(cones) > 1:
-        bpy.ops.object.join()
-    cutter = bpy.context.active_object
-    part = boolean_checked(part, cutter, "DIFFERENCE", lambda o: stats(o)[2] < before - 0.001)
+        cone = bpy.context.active_object
+        v = stats(part)[2]
+        part = boolean_checked(part, cone, "DIFFERENCE", lambda o, v=v: stats(o)[2] < v - 0.001)
+        bpy.data.objects.remove(cone)
     pieces, open_edges, vol = stats(part)
-    if pieces != pieces0 or open_edges or not written_closed(part, out, pieces_expected=pieces0):
-        log("fit_failed", part=part.name, msg="lead-in changed the piece count or left open edges",
-            pieces=pieces, open_edges=open_edges)
+    if pieces != pieces0 or open_edges:
+        log("fit_failed", part=part.name, msg="lead-in changed the piece count or left open edges, in Blender",
+            pieces=pieces, pieces_before=pieces0, open_edges=open_edges)
+        sys.exit(1)
+    if not written_closed(part, out, pieces_expected=pieces0):
+        log("fit_failed", part=part.name, msg="the written file is not closed, or its piece count changed",
+            open_edges_in_file=written_closed.open_edges, pieces_before=pieces0)
         sys.exit(1)
     log("led_in", part=part.name, holes=len(mouths), run_mm=run, removed_mm3=round(before - vol, 3),
         volume_mm3=round(vol, 1), out=out)

@@ -121,9 +121,13 @@ blender -b --factory-startup --python .claude/skills/blender-mesh/scripts/fit.py
   lead-in $SCRATCH/middle-stock.stl $SCRATCH/middle-stock-lead.stl 1.45 0.3
 
 # 3. Studio's mesh check, on both
+/Applications/BambuStudio.app/Contents/MacOS/BambuStudio --info $SCRATCH/middle-stock.stl
 /Applications/BambuStudio.app/Contents/MacOS/BambuStudio --info $SCRATCH/middle-stock-lead.stl
 
 # 4. Slice each on this Mac (no printer is involved), then read the estimate
+tools/bambu/bin/bambu slice plate $SCRATCH/middle-stock.stl \
+  --settings "Bambu Lab X2D 0.4 nozzle;0.20mm Standard @BBL X2D" \
+  --filament "Bambu PLA Basic @BBL X2D 0.4 nozzle"
 tools/bambu/bin/bambu slice plate $SCRATCH/middle-stock-lead.stl \
   --settings "Bambu Lab X2D 0.4 nozzle;0.20mm Standard @BBL X2D" \
   --filament "Bambu PLA Basic @BBL X2D 0.4 nozzle"
@@ -166,7 +170,7 @@ bikar's `writeSocket`.
 - **Whether the lead-in shows.** It sits on the cut face, which is hidden when the halves close.
   I did not look at a print of it.
 - **The hole finder on other meshes.** `fit.py lead-in` was run on one bikar mesh. It needs 24 or
-  more wall faces round one axis. bikar draws 48. A voxel-built mesh or a coarse download may give
+  more wall faces (triangles) round one axis. bikar draws 48 sides, so 96 or more. A voxel-built mesh or a coarse download may give
   fewer, and then the mode finds no hole and stops with an error.
 - **The capped-hole skip.** `fit.py lead-in` skips a hole closed at its top (a well sunk up from
   the bed face). The piece above has none, so that branch has not run.
