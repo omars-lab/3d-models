@@ -1,8 +1,9 @@
 ---
 plate: hats-1
+print_log: '[[print-logs/hats-1|print log]]'
 recipe: hats-1.yaml
 iteration: 2
-stage: approved
+stage: sent
 times_printed: 0
 runs: []
 answers: "Which size and which of six hat styles read best as solid display pieces on a shelf, do they stand, does the bed support come off clean, and is the sticker pocket on the crown flat?"
@@ -28,7 +29,8 @@ or the trophy-case shelf, with no fit to any head. That removes the socket-grip 
 This plate prints six hat styles at 2.5 times true size, and the cap again at 2x and 3x, so holding
 the three caps picks a size. The recipe is [`hats-1.yaml`](hats-1.yaml), built by
 [`build-hats.sh`](../../../tools/ldraw/build-hats.sh). Time and weight come from the real slice
-(`bambu slice plate`): 1 h 38 min, 48.0 g, no warnings. Nothing has been sent to the printer.
+(`bambu slice plate`): 1 h 38 min, 48.0 g, no warnings. It was sent to the printer at 22:28 local
+on 2026-12-13 (04:28 UTC on 2026-12-14); see "The print" below.
 
 ![hats-1 on the bed: the three caps in front, then the top hat, hard hat, chef's hat, bowler and cowboy hat](hats-1-media/bed.png)
 
@@ -109,6 +111,14 @@ takes that question on, printed the right way up.
 | The creased crowns: COWBOY, CHEF | **Do:** Look at where the pocket crosses the cowboy hat's crease and the chef's pleats. **Look for:** whether the filled part looks right, or spoils the hat's shape. | It reads as a flat badge on the crown, though the crease is shorter. | Spoils it: the sticker goes on a pad on the crown's front instead, or the style is dropped. |
 | Every style: TOP-HAT, HARD-HAT, CHEF, BOWLER, COWBOY, and the cap | **Do:** Pick the styles worth keeping for the next round. **Look for:** which read clearly as their hat from across the room. | The cap, top hat and cowboy hat: the strongest shapes. | Kept styles go on the next plate at the picked size; dropped ones come off. The fedora and the wizard hat can take a free place. |
 
+## The print
+
+The print as the chamber camera saw it: 13 pictures from 04:28 to 06:15 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log.
+
+![hats-1 printing, as the chamber camera saw it](hats-1-media/timelapse.webp)
+
+![hats-1 finished, on the bed](hats-1-media/finished.webp)
+
 ## Your call
 
 - [ ] **Approve as it stands** — eight hats, one bed, 1 h 38 min, 48 g
@@ -120,10 +130,15 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
-| 2026-12-13 | approved | Omar, in chat: "lets print it" | iteration 2 @ 1d2e1ff5c0 | |
+| 2026-12-13 | approved | Omar, in chat: "lets print it" | iteration 2 @ 1d2e1ff5c0 | sent 2026-12-13 |
 
 ## Timeline
+
+Dates under Approvals and Timeline are local time (US Central), as `plate_approve.py` stamps them.
+The print log and "The print" above use UTC. So the send at 22:28 local on 2026-12-13 is the
+04:28 UTC row on 2026-12-14 in the print log: one send, two clocks.
 
 | Date | What happened | Where it is written |
 |---|---|---|
 | 2026-12-13 | proposed: Omar chose "Display only, no head" for bigger hats after brick-figures-4. Six styles at 2.5x and the cap at 2x and 3x, built solid with a flat base and a sticker pocket on the crown. Real slice 1 h 38 min, 48.0 g, no warnings | this page |
+| 2026-12-13 | sent — by `bambu print send`; spends the approval of 2026-12-13, iteration 2 @ 1d2e1ff5c0 | this page |

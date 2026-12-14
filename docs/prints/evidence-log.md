@@ -62,6 +62,14 @@ Plates printed and finished but not judged yet. Until they are, what they test i
   - Row 3: halves that close flat and hold without rocking. MIDDLE-STOCK has a centre pin and six round it, MIDDLE-PINS5 a centre pin and four.
   - Row 4: which kites go in without forcing and do not rattle. Both copies should agree.
   - Row 5: a brim kite whose bottom edge is straighter and whose corners are sharper than its plain twin, with no lip left from the brim, and whether it still fits the pocket like its twin.
+- [hats-1 — display hats: six styles at 2.5x, and the cap at 2x and 3x](../design/plates/hats-1.md): 0 of 7 questions answered. Still open:
+  - Row 1: the size that reads best as a display piece.
+  - Row 2: any hat that rocks or tips over.
+  - Row 3: how hard it was (by hand, needed pliers or a knife, or wouldn't come off), and any mark it left under the chef's puff or under a brim.
+  - Row 4: a clean flat underside, or any droop or rough patch.
+  - Row 5: a flat, clean floor, and whether the sticker lies flat and fits.
+  - Row 6: whether the filled part looks right, or spoils the hat's shape.
+  - Row 7: which read clearly as their hat from across the room.
 - [toys-1 — a magic cube, an airless ping-pong ball and an 8-point fidget star](../design/plates/toys-1.md): 0 of 3 questions answered. Still open:
   - Row 1: 1. Take the cube off the bed. 2. If it has moving parts, try to move them. Does it come out clean and, if it is meant to move, does it move? Clean, rough, or stuck
   - Row 2: 1. Take the ball off the bed. 2. Pull off any support, inside and out, and look at its bottom, where it stood. 3. Squeeze it gently. Did it print round all the way up, did the supports come out, and does it bounce? Clean, supports stuck inside, rough, or failed
