@@ -145,9 +145,18 @@ could share the bed if both wait at once.
     - `wall_axes` can split one coarse hole into two groups and logs nothing when it does, so a
       hole can get two cones, or none, with no line saying why.
 - **Next hats plate: answer hats-1's questions first, then change the hats.** hats-1 printed in
-  black on 2026-12-14 (1 h 47 min, no faults in the 13 photos). Its page asks whether each hat
-  stands without rocking, whether the peak and brim undersides are clean, and whether the stickers
-  fit. Open choices for the next one: smooth the faceted curves, and add the fedora and wizard hat.
+  black, sent 22:28 local on 2026-12-13 (04:28 UTC on 2026-12-14), 1 h 47 min, no faults in the 13
+  photos. Its page's "After the print" table holds all seven questions; the first and last decide
+  the next plate:
+  1. Which cap size reads best (2x, 2.5x or 3x). It becomes the size of every style.
+  2. Does each hat stand without rocking?
+  3. How did the support come off the chef's hat, bowler and cowboy hat, and did it leave a mark?
+  4. Are the undersides of the caps' peaks and the top hat's and hard hat's brims clean?
+  5. Are the sticker pockets flat, and does a sticker fit?
+  6. Does the pocket spoil the cowboy hat's crease or the chef's pleats?
+  7. Which styles to keep.
+  Open choices for the next one: smooth the faceted curves, and add the fedora and wizard hat.
+  [hats-1](../../design/plates/hats-1.md#after-the-print)
   - Left from #1085's review: a sticker size set by hand on `fit.py display` skips the fill
     checks, so a hand-set size can leave a void under the sticker with no warning.
 - **If brick-figures-4 says support stuck round the pins, report support before slicing.** Its

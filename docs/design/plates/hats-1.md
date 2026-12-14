@@ -133,6 +133,10 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 ## Timeline
 
+Dates under Approvals and Timeline are local time (US Central), as `plate_approve.py` stamps them.
+The print log and "The print" above use UTC. So the send at 22:28 local on 2026-12-13 is the
+04:28 UTC row on 2026-12-14 in the print log: one send, two clocks.
+
 | Date | What happened | Where it is written |
 |---|---|---|
 | 2026-12-13 | proposed: Omar chose "Display only, no head" for bigger hats after brick-figures-4. Six styles at 2.5x and the cap at 2x and 3x, built solid with a flat base and a sticker pocket on the crown. Real slice 1 h 38 min, 48.0 g, no warnings | this page |
