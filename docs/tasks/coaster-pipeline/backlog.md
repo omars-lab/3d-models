@@ -142,6 +142,14 @@ could share the bed if both wait at once.
     - Edges shared by three or more faces are reported as "open edges" (`stats` counts any edge
       without exactly two faces), so the message can name the wrong fault.
     - `run` and the hole diameter are not checked for zero or negative values.
+    - `wall_axes` can split one coarse hole into two groups and logs nothing when it does, so a
+      hole can get two cones, or none, with no line saying why.
+- **Next hats plate: answer hats-1's questions first, then change the hats.** hats-1 printed in
+  black on 2026-12-14 (1 h 47 min, no faults in the 13 photos). Its page asks whether each hat
+  stands without rocking, whether the peak and brim undersides are clean, and whether the stickers
+  fit. Open choices for the next one: smooth the faceted curves, and add the fedora and wizard hat.
+  - Left from #1085's review: a sticker size set by hand on `fit.py display` skips the fill
+    checks, so a hand-set size can leave a void under the sticker with no warning.
 - **If brick-figures-4 says support stuck round the pins, report support before slicing.** Its
   page asks whether support stuck round the leg pins and whether a shoulder pin broke. If either is
   yes, add a `fit.py` mode that measures the downward-facing area of a ready-made part in the turn
