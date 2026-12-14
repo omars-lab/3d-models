@@ -29,7 +29,8 @@ or the trophy-case shelf, with no fit to any head. That removes the socket-grip 
 This plate prints six hat styles at 2.5 times true size, and the cap again at 2x and 3x, so holding
 the three caps picks a size. The recipe is [`hats-1.yaml`](hats-1.yaml), built by
 [`build-hats.sh`](../../../tools/ldraw/build-hats.sh). Time and weight come from the real slice
-(`bambu slice plate`): 1 h 38 min, 48.0 g, no warnings. Nothing has been sent to the printer.
+(`bambu slice plate`): 1 h 38 min, 48.0 g, no warnings. It was sent to the printer at 22:28 local
+on 2026-12-13 (04:28 UTC on 2026-12-14); see "The print" below.
 
 ![hats-1 on the bed: the three caps in front, then the top hat, hard hat, chef's hat, bowler and cowboy hat](hats-1-media/bed.png)
 

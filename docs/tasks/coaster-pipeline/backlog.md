@@ -155,8 +155,8 @@ could share the bed if both wait at once.
   5. Are the sticker pockets flat, and does a sticker fit?
   6. Does the pocket spoil the cowboy hat's crease or the chef's pleats?
   7. Which styles to keep.
-  Open choices for the next one: smooth the faceted curves, and add the fedora and wizard hat.
-  [hats-1](../../design/plates/hats-1.md#after-the-print)
+  - Open choices for the next one: smooth the faceted curves, and add the fedora and wizard hat.
+    [hats-1](../../design/plates/hats-1.md#after-the-print)
   - Left from #1085's review: a sticker size set by hand on `fit.py display` skips the fill
     checks, so a hand-set size can leave a void under the sticker with no warning.
 - **If brick-figures-4 says support stuck round the pins, report support before slicing.** Its
