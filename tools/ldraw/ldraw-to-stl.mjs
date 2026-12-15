@@ -2,8 +2,10 @@
 // Turn one LDraw library part into a printable STL, the route picked in
 // docs/research/ldraw-figure-base-consolidated.md §3.1: three.js LDrawLoader + STLExporter.
 //
-//   node tools/ldraw/ldraw-to-stl.mjs 4485b --out src/BrickFigures/ldraw/4485b.stl [--scale 1]
+//   node tools/ldraw/ldraw-to-stl.mjs 4485b --out src/BrickFigures/ldraw/4485b.stl [--scale 1] [--hi-res]
 //
+// - --hi-res swaps in the library's 48-sided primitives where they exist (see fetchHiRes); off by
+//   default, so the figure parts' fits do not change.
 // - Part files are fetched from the official library on first use and kept in tools/ldraw/.cache
 //   (gitignored), so a rerun works offline.
 // - Scaled 0.4 mm per LDraw unit times --scale, turned so LDraw's -Y up becomes +Z up, and moved so
@@ -37,6 +39,7 @@ const out = flag("--out") ?? usage("--out is required");
 const scale = Number(flag("--scale") ?? 1);
 if (!(scale > 0)) usage("--scale must be a positive number");
 const allowOpen = args.includes("--allow-open");
+const hiRes = args.includes("--hi-res");
 
 // Every file read, so the credit line can name every author and the newest library update.
 const files = new Map(); // path -> text
@@ -54,8 +57,28 @@ async function fetchFile(path) {
   return text;
 }
 
+// --hi-res: use the library's 48-sided version of a primitive (p/48/<name>) where one exists, as
+// LDView's "high-res primitives" setting does, instead of the 16-sided one the part names. A name
+// with no p/48 twin is noted once in the cache (<path>.missing) so a rerun does not ask again.
+async function fetchHiRes(name) {
+  const path = `p/48/${name}`;
+  const local = join(CACHE, path);
+  if (existsSync(`${local}.missing`)) return null;
+  const text = await fetchFile(path);
+  if (text === null) { mkdirSync(dirname(local), { recursive: true }); writeFileSync(`${local}.missing`, ""); return null; }
+  files.set(path, text);
+  hiResSwaps.add(name);
+  return text;
+}
+const hiResSwaps = new Set();
+
 async function fetchData(fileName) {
   const name = fileName.replace(/\\/g, "/").toLowerCase();
+  // Primitives only: a name with no folder that is not a part. Parts and subparts (s/) are left alone.
+  if (hiRes && !name.includes("/") && name !== `${part}.dat`) {
+    const text = await fetchHiRes(name);
+    if (text !== null) return text;
+  }
   // The loader sometimes passes a path that already names its folder ("parts/s/4485bs01.dat").
   const tries = /^(parts|p)\//.test(name) ? [name] : [`parts/${name}`, `p/${name}`];
   // A file already fetched is read from the cache, wherever it was found, before asking the server.
@@ -206,7 +229,8 @@ for (let round = 0; round < 10; round++) {
 // Blender (.claude/skills/blender-mesh/scripts/repair.py), which also merges a part's overlapping pieces; this script only reports them.
 const open = openEdges().length;
 const size = [0, 1, 2].map((k) => (max[k] - min[k]).toFixed(2)).join(" x ");
-log("mesh", `part=${part} triangles=${tris.length} open_edges=${open} open_before_repair=${before} size_mm="${size}"`);
+log("mesh", `part=${part} triangles=${tris.length} open_edges=${open} open_before_repair=${before} size_mm="${size}"`
+  + (hiRes ? ` hi_res_swaps=${hiResSwaps.size} swapped="${[...hiResSwaps].sort().join(" ")}"` : ""));
 if (open > 0 && !allowOpen) {
   log("open_mesh", `part=${part} open_edges=${open} msg="not a closed solid; pass --allow-open and repair it with .claude/skills/blender-mesh/scripts/repair.py"`);
   process.exit(1);

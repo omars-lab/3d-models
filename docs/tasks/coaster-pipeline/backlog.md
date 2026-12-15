@@ -147,15 +147,21 @@ could share the bed if both wait at once.
 - **Next hats plate: on hold; Omar did not like hats-1.** Omar, in chat, 2026-12-14: "i didnt
   really like the hats"; "i thought the middle woudl be empty"; "i want to hold with printing for
   now". Asked what put him off, he picked three: the curves are faceted and blocky, they look like
-  toy hats rather than real ones, and the print finish was rough. The facets come from the
-  primitives the parts name (mostly 16-sided); `ldraw-to-stl.mjs` loads each file as named and
-  never swaps in the library's 48-sided `p/48/` versions where they exist, so how much of the
-  faceting a hi-res swap removes is untested. He expected a hollow hat, but `fit.py display` fills
-  the middle solid. So a next plate is not "hats-1 at a picked size". It needs smooth curves (try
-  the hi-res swap first), real-hat shapes (likely modelled by us rather than copied from LDraw), an
-  open middle, and a cleaner finish. The open middle undoes what the solid fill was for: a hat
-  printed upright and hollow has its crown's inside as an overhang, so support grows inside it
-  (brick-figures-1's stud-hole trouble). It needs its own answer, such as ball-1's support blocker.
+  toy hats rather than real ones, and the print finish was rough. Tested on screen on 2026-12-15
+  ([write-up](../../issues/hats-faceting.md)): the 48-sided primitive swap
+  (`ldraw-to-stl.mjs --hi-res`) smooths only the top hat, since the other domes are drawn face by
+  face in the part files, and it opens seams. `fit.py smooth` (subdivision, with edges sharper than
+  35° kept crisp) makes the cap, top hat and bowler smooth. The hard hat, chef's hat and cowboy hat
+  still need it: their repair falls back to voxels, which is too dense to subdivide. He expected a
+  hollow hat, but `fit.py display` fills the middle solid. So a next plate is not "hats-1 at a
+  picked size". It needs smooth curves (`fit.py smooth`, wired into `build-hats.sh`), real-hat
+  shapes (likely modelled by us rather than copied from LDraw), an open middle, and a cleaner
+  finish. The open middle undoes what the solid fill was for: a hat printed upright and hollow has
+  its crown's inside as an overhang, so support grows inside it (brick-figures-1's stud-hole
+  trouble). ball-1's support blocker is the likely answer for a round crown: it kept support out of
+  a hollow ball whose inside roof curves the same way, and that printed well ("Ball good"). A
+  flat-topped crown (the top hat) has a flat inside roof, a bridge rather than a curve, which no
+  print here has tried.
   Printing upside down with the brim on the bed is not a free option: brick-figures-3 and -4 printed
   the cap that way, the sticker pocket came out empty and the peak's top was rough, and Omar said
   "we should go back to printing the hat normally, not up side down"

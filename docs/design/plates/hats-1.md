@@ -101,20 +101,21 @@ takes that question on, printed the right way up.
 
 ## After the print
 
-Superseded in part by Omar's verdict on 2026-12-14 (he did not like these hats, and printing is on
-hold): the cap size picked in the first row, and the styles kept in the last, no longer carry
-straight onto the next plate. See the backlog's
+Omar's verdict on 2026-12-14 (he did not like these hats, and printing is on hold) changes what
+two answers do, not which questions are asked: all seven stay open. The cap size picked in the
+first row, and the styles kept in the last, are now a guide for remodelled hats, not something that
+carries straight onto the next plate. Both rows say so. See the backlog's
 [Next hats plate](../../tasks/coaster-pipeline/backlog.md) row.
 
 | Pieces | The question | What we expect, and why | What each answer changes |
 |---|---|---|---|
-| The three caps: CAP-2X, CAP-2.5X, CAP-3X | **Do:** Put the three caps side by side on the shelf, then hold each one. **Look for:** the size that reads best as a display piece. | 2.5x or 3x: 2x is only 36 mm long, about the size of a bottle cap. | The size picked becomes the size of every style on the next plate. |
+| The three caps: CAP-2X, CAP-2.5X, CAP-3X | **Do:** Put the three caps side by side on the shelf, then hold each one. **Look for:** the size that reads best as a display piece. | 2.5x or 3x: 2x is only 36 mm long, about the size of a bottle cap. | ~~The size picked becomes the size of every style on the next plate.~~ Since 2026-12-14: a guide for the remodelled hats' size. |
 | Every hat: CAP-2X, CAP-2.5X, CAP-3X, TOP-HAT, HARD-HAT, CHEF, BOWLER, COWBOY | **Do:** Stand each hat on a flat shelf and tap it lightly. **Look for:** any hat that rocks or tips over. | They all stand: each rests on a flat base cut one layer up, and the solid fill keeps the weight low. | A hat that rocks gets a wider base, or a different tilt, on the next plate. |
 | The hats that had support: CHEF, BOWLER, COWBOY | **Do:** Take the support off each one. **Look for:** how hard it was (by hand, needed pliers or a knife, or wouldn't come off), and any mark it left under the chef's puff or under a brim. | Off by hand, with a slightly rough face where it touched. It sits outside the hat, where it is easy to reach, not in the stud hole. | Hard, or it marked the hat: a gentler support setting on the next plate (a bigger gap between the support and the hat). |
 | The hats with no support: CAP-2X, CAP-2.5X, CAP-3X, TOP-HAT, HARD-HAT | **Do:** Look at the underside of the caps' peaks and the top hat's and hard hat's brims. **Look for:** a clean flat underside, or any droop or rough patch. | Clean: they rest flat on the bed and need no support. | Rough: the tilt or the cut is looked at again for that hat. |
 | Every sticker pocket: CAP-2X, CAP-2.5X, CAP-3X, TOP-HAT, HARD-HAT, CHEF, BOWLER, COWBOY | **Do:** Look into each pocket, then lay a sticker of the size in the table (or a paper circle cut to it) in it. **Look for:** a flat, clean floor, and whether the sticker lies flat and fits. | Flat and clean: the floor faces up and prints with no support. On the round crowns the pocket is deeper in the middle (up to 1.6 mm), so the sticker sits a little low there. | Rough: a smaller pocket, or a raised flat pad in its place. A sticker that sits too low: a shallower pocket, or a flat pad on top of the crown. |
 | The creased crowns: COWBOY, CHEF | **Do:** Look at where the pocket crosses the cowboy hat's crease and the chef's pleats. **Look for:** whether the filled part looks right, or spoils the hat's shape. | It reads as a flat badge on the crown, though the crease is shorter. | Spoils it: the sticker goes on a pad on the crown's front instead, or the style is dropped. |
-| Every style: TOP-HAT, HARD-HAT, CHEF, BOWLER, COWBOY, and the cap | **Do:** Pick the styles worth keeping for the next round. **Look for:** which read clearly as their hat from across the room. | The cap, top hat and cowboy hat: the strongest shapes. | Kept styles go on the next plate at the picked size; dropped ones come off. The fedora and the wizard hat can take a free place. |
+| Every style: TOP-HAT, HARD-HAT, CHEF, BOWLER, COWBOY, and the cap | **Do:** Pick the styles worth keeping for the next round. **Look for:** which read clearly as their hat from across the room. | The cap, top hat and cowboy hat: the strongest shapes. | ~~Kept styles go on the next plate at the picked size; dropped ones come off.~~ Since 2026-12-14: a guide to which shapes to remodel first. The fedora and the wizard hat are still to add. |
 
 ## The print
 
