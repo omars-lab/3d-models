@@ -74,7 +74,7 @@ The hard hat, chef's hat and cowboy hat come out of the converter with holes. Ea
 union for its own reason: the hard hat and cowboy hat keep open edges after it (338 and 70), and
 the chef's hat stays three closed pieces. So `repair.py` falls back to a voxel rebuild of more than
 a million faces, which `fit.py smooth` refuses. The way round: smooth the converter's own output
-first (`fit.py smooth ... open`, with open edges creased so a hole's rim stays put), then repair.
+first (`fit.py smooth ... open`, which merges close points and makes the face winding agree first; pieces that only overlap can part a little along the join, which the voxels then seal), then repair.
 The 0.1 mm voxels keep the smooth curve, and the volumes stay close (4,511 → 4,520, 10,548 →
 10,268 and 7,381 → 7,286 mm³). Top row as converted, bottom row smoothed then repaired:
 
@@ -99,7 +99,9 @@ its flat base and sticker pocket). All eight hats pass Studio's mesh check:
 
 - The cowboy hat and chef's hat, above. A finer voxel for the cowboy hat's brim, or a light cage
   (decimate, crease, subdivide) for either, are the next things to try.
-- The smoothed hard hat's brim edge looks slightly wavy in the render. Check it in the slice
-  preview before it prints.
+- The smoothed hard hat: the wavy brim edge seen first went away once the face winding was made
+  to agree before smoothing (#1092's review). Two small things remain in the render: the brim's
+  outline still looks slightly many-sided from behind, and small nubs stand up where the ribs meet
+  the sticker pocket. Check both in the slice preview before it prints.
 - Smoothing fixes one of Omar's three reasons. The other two, toy shapes rather than real hats and
   a rough print finish, are not touched here, and nor is his wish for a hollow middle.

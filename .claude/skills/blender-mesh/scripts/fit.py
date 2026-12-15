@@ -349,7 +349,12 @@ def mode_smooth(args):
     # open: take the converter's own output, open edges and overlapping pieces included, and leave
     # closing it to repair.py afterwards. The hard hat, chef's hat and cowboy hat need repair.py's
     # voxel rebuild, which is too dense to subdivide, so they are smoothed first: the 0.1 mm voxels
-    # then keep the smooth curve (2026-12-15). Open edges are creased, so a hole's rim stays put.
+    # then keep the smooth curve (2026-12-15). Open mode first merges points within 0.1 um
+    # (repair.py's distance), so pieces that meet at the same points are smoothed as one. A hole's
+    # rim is not held in place: Catmull-Clark smooths a boundary along its own length, as a crease.
+    # Pieces that only overlap (a T-junction, no shared points) are smoothed apart, so a gap can
+    # open between them, which the voxel rebuild then seals as a notch or a step. Check the render
+    # (the hard hat's brim edge, 2026-12-15, may be one).
     opened = "open" in args[3:]
     args = [a for a in args if a != "open"]
     part, out = load(args[1]), args[2]
@@ -365,7 +370,11 @@ def mode_smooth(args):
     before = stats(part)[2]
     bm = bmesh.new()
     bm.from_mesh(part.data)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4 if opened else 1e-5)
+    # The converter's faces do not all wind the same way. A flipped neighbour makes a flat edge read
+    # as about 180 degrees (creased) and a sharp one as small (rounded), so make the winding agree
+    # before the join and the angle test.
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bmesh.ops.join_triangles(bm, faces=bm.faces, angle_face_threshold=math.radians(10),
                              angle_shape_threshold=math.radians(60))
     bm.to_mesh(part.data)
@@ -387,7 +396,7 @@ def mode_smooth(args):
     bm.edges.ensure_lookup_table()
     creased = 0
     for e in bm.edges:
-        hard = (opened and len(e.link_faces) != 2) or (len(e.link_faces) == 2 and e.calc_face_angle(0.0) > sharp)
+        hard = len(e.link_faces) == 2 and e.calc_face_angle(0.0) > sharp
         crease.data[e.index].value = 1.0 if hard else 0.0
         creased += hard
     bm.free()
