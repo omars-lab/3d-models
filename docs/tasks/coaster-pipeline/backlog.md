@@ -155,8 +155,11 @@ could share the bed if both wait at once.
   the hi-res swap first), real-hat shapes (likely modelled by us rather than copied from LDraw), an
   open middle, and a cleaner finish. The open middle undoes what the solid fill was for: a hat
   printed upright and hollow has its crown's inside as an overhang, so support grows inside it
-  (brick-figures-1's stud-hole trouble). It needs its own answer, such as ball-1's support blocker
-  or printing upside down with the brim on the bed. Nothing is printed until he lifts the hold. hats-1 printed in black, sent 22:28 local on 2026-12-13 (04:28
+  (brick-figures-1's stud-hole trouble). It needs its own answer, such as ball-1's support blocker.
+  Printing upside down with the brim on the bed is not a free option: brick-figures-3 and -4 printed
+  the cap that way, the sticker pocket came out empty and the peak's top was rough, and Omar said
+  "we should go back to printing the hat normally, not up side down"
+  ([hats-1](../../design/plates/hats-1.md#what-earlier-hats-taught)), so it needs his say first. Nothing is printed until he lifts the hold. hats-1 printed in black, sent 22:28 local on 2026-12-13 (04:28
   UTC on 2026-12-14), and ran 1 h 47 min; the watcher's 13 photos showed no strings, blobs or
   loose parts, which says nothing about the faceting or the finish he saw in hand. Its page's
   "After the print" table holds seven questions; they stay open but no longer decide the next plate:
