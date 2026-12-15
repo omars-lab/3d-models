@@ -68,13 +68,38 @@ A voxel remesh (0.15 mm) followed by a volume-keeping Laplacian smooth: 559,000 
 minutes, and the facets stayed. The smooth only softened their edges, since each facet is about
 5 mm across at 2.5x.
 
+## Smoothing before the repair (2026-12-15, later)
+
+The hard hat, chef's hat and cowboy hat come out of the converter with holes. Each fails the exact
+union for its own reason: the hard hat and cowboy hat keep open edges after it (338 and 70), and
+the chef's hat stays three closed pieces. So `repair.py` falls back to a voxel rebuild of more than
+a million faces, which `fit.py smooth` refuses. The way round: smooth the converter's own output
+first (`fit.py smooth ... open`, with open edges creased so a hole's rim stays put), then repair.
+The 0.1 mm voxels keep the smooth curve, and the volumes stay close (4,511 → 4,520, 10,548 →
+10,268 and 7,381 → 7,286 mm³). Top row as converted, bottom row smoothed then repaired:
+
+![Hard hat, chef's hat and cowboy hat, before and after smoothing](hats-faceting-media/smooth-before-repair.webp)
+
+`SMOOTH=1 tools/ldraw/build-hats.sh` does this for every hat and writes to
+`src/BrickFigures/hats-smooth/`, so the files hats-1 printed stay as they are. In the full build
+two hats still fail a later check, so the script's `no_smooth` list leaves them faceted:
+
+- **Cowboy hat:** the voxel repair pinches the smoothed brim. 396 edges are shared by more than two
+  faces (admesh, which counts only open edges, sees none), and `fit.py slim` refuses it at any
+  face count.
+- **Chef's hat:** after the sticker pocket is cut, Studio's mesh check finds 21 edges shared by
+  three or more faces, one over the 20 allowed.
+
+The finished display pieces from that build (cap, top hat, hard hat and bowler at 2.5x, each with
+its flat base and sticker pocket). All eight hats pass Studio's mesh check:
+
+![Four smoothed display hats](hats-faceting-media/display-smooth.webp)
+
 ## Still open
 
-- The hard hat, chef's hat and cowboy hat come out of the converter with holes, and `repair.py`
-  falls back to a voxel rebuild of more than a million faces. Subdividing that would run for many
-  minutes, so `fit.py smooth` refuses it. To smooth these three, smooth before the voxel repair,
-  or mend the converted mesh by exact union first.
-- `build-hats.sh` does not run `smooth` yet. Its output files are the ones plate hats-1 printed,
-  so wiring it in waits for the next hats plate, after Omar lifts the print hold.
+- The cowboy hat and chef's hat, above. A finer voxel for the cowboy hat's brim, or a light cage
+  (decimate, crease, subdivide) for either, are the next things to try.
+- The smoothed hard hat's brim edge looks slightly wavy in the render. Check it in the slice
+  preview before it prints.
 - Smoothing fixes one of Omar's three reasons. The other two, toy shapes rather than real hats and
   a rough print finish, are not touched here, and nor is his wish for a hollow middle.

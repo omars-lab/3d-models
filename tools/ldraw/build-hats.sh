@@ -22,13 +22,27 @@
 #   4. mended (admesh) and through Studio's own mesh check, as every brick-figure part is.
 # The ev=displayed line says each hat's size, how much rests on the bed and the pocket's size.
 #
+# SMOOTH=1 adds step 1b: fit.py smooth ... open rounds the 16-sided domes before the repair
+# (docs/issues/hats-faceting.md, docs/research/smooth-curved-prints-consolidated.md). Off by
+# default: the files in src/BrickFigures/hats are the ones plate hats-1 printed. With SMOOTH=1 the
+# hats go to src/BrickFigures/hats-smooth instead, unless HATS_OUT names another folder.
+#
 # Needs: node 22 (tools/ldraw has its own package), Blender, admesh, Bambu Studio (--info).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 node="${NODE:-$HOME/.nvm/versions/node/v22.22.3/bin/node}"
 blender="${BLENDER:-blender}"
-out="$root/src/BrickFigures/hats"
+smooth="${SMOOTH:-0}"
+# Hats SMOOTH=1 still leaves faceted, each with its reason (2026-12-15):
+# - cowboy-2.5x: once smoothed, the 0.1 mm voxel repair pinches its thin brim (396 edges shared by
+#   more than two faces), and fit.py slim refuses it. Backlog: Next hats plate.
+# - chef-2.5x: smoothed, it reaches Studio's mesh check with 21 edges shared by three or more faces,
+#   one over the 20 allowed (the sticker pocket cut across the softened pleats leaves them).
+no_smooth=" cowboy-2.5x chef-2.5x "
+smoothed_note=""; [ "$smooth" = 1 ] && smoothed_note=" Facets rounded by subdivision."
+case "$smooth" in 0) default_out=hats ;; 1) default_out=hats-smooth ;; *) echo "SMOOTH must be 0 or 1" >&2; exit 2 ;; esac
+out="${HATS_OUT:-$root/src/BrickFigures/$default_out}"
 work="$(mktemp -d)"
 mkdir -p "$out"
 k=1   # build-lib.sh's scad() reads k; this build does not use OpenSCAD
@@ -65,13 +79,20 @@ for row in "${HATS[@]}"; do
   if [ "${#want[@]}" -gt 0 ]; then case " ${want[*]} " in *" $name "*) ;; *) continue ;; esac; fi
   "$node" "$root/tools/ldraw/ldraw-to-stl.mjs" "$part" --scale "$k" --keep-origin --allow-open --out "$work/$name.stl" | grep -E 'ev=mesh' || true
   need "$work/$name.stl" convert
+  if [ "$smooth" = 1 ] && [[ "$no_smooth" == *" $name "* ]]; then
+    log smooth_skipped "hat=$name msg=\"left faceted; see no_smooth\""
+  elif [ "$smooth" = 1 ]; then
+    fit smooth "$work/$name.stl" "$work/smooth-$name.stl" 35 3 open; need "$work/smooth-$name.stl" smooth
+    mv "$work/smooth-$name.stl" "$work/$name.stl"
+  fi
   blend "$root/.claude/skills/blender-mesh/scripts/repair.py" -- "$work/$name.stl" "$work/repaired-$name.stl"
   need "$work/repaired-$name.stl" repair
   fit slim "$work/repaired-$name.stl" "$work/slim-$name.stl"; need "$work/slim-$name.stl" slim
   fit display "$work/slim-$name.stl" "$out/$name.stl" "$(fill_r "$k")" "$tilt" "$sticker"; need "$out/$name.stl" display
   # The converter's credit line, renamed for the file it now goes with, saying what was changed.
+  note="$smoothed_note"; [[ "$no_smooth" == *" $name "* ]] && note=""
   sed -e "1s|^[^:]*:|$name.stl:|" \
-      -e "s|^Modified: .*|Modified: converted to STL, rescaled ${k}x, made solid with a flat base for display (no head fits it), and a round sticker pocket cut into the crown.|" \
+      -e "s|^Modified: .*|Modified: converted to STL, rescaled ${k}x, made solid with a flat base for display (no head fits it), and a round sticker pocket cut into the crown.${note}|" \
       "$work/$name.stl.credit.txt" > "$out/$name.stl.credit.txt"
   built+=("$out/$name.stl")
 done

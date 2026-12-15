@@ -339,13 +339,19 @@ def mode_slim(args):
 
 
 def mode_smooth(args):
-    # smooth <in.stl> <out.stl> [sharp_deg] [levels]: round off a low-poly closed mesh's facets.
+    # smooth <in.stl> <out.stl> [sharp_deg] [levels] [open]: round off a low-poly mesh's facets.
     # The LDraw hats draw their domes as a few flat faces (16 to a turn), so the 48-sided primitive
     # swap does not reach them (2026-12-15), and a voxel remesh plus Laplacian smooth only softened
     # the facets' edges (each facet is about 5 mm across at 2.5x). So: join the triangles into
     # quads, mark every edge whose faces meet at more than sharp_deg as a full crease (a brim's
     # rim, a peak's edge, a band's step stay crisp), and apply Catmull-Clark subdivision, which
     # turns the rest into a smooth curve through the facets.
+    # open: take the converter's own output, open edges and overlapping pieces included, and leave
+    # closing it to repair.py afterwards. The hard hat, chef's hat and cowboy hat need repair.py's
+    # voxel rebuild, which is too dense to subdivide, so they are smoothed first: the 0.1 mm voxels
+    # then keep the smooth curve (2026-12-15). Open edges are creased, so a hole's rim stays put.
+    opened = "open" in args[3:]
+    args = [a for a in args if a != "open"]
     part, out = load(args[1]), args[2]
     sharp = math.radians(float(args[3]) if len(args) > 3 else 35)
     levels = int(args[4]) if len(args) > 4 else 3
@@ -381,7 +387,7 @@ def mode_smooth(args):
     bm.edges.ensure_lookup_table()
     creased = 0
     for e in bm.edges:
-        hard = len(e.link_faces) == 2 and e.calc_face_angle(0.0) > sharp
+        hard = (opened and len(e.link_faces) != 2) or (len(e.link_faces) == 2 and e.calc_face_angle(0.0) > sharp)
         crease.data[e.index].value = 1.0 if hard else 0.0
         creased += hard
     bm.free()
@@ -389,10 +395,14 @@ def mode_smooth(args):
     mod.levels = mod.render_levels = levels
     apply(part, mod)
     pieces, open_edges, vol = stats(part)
-    if pieces != 1 or open_edges or not written_closed(part, out):
+    if opened:
+        for o in list(bpy.data.objects):
+            o.select_set(o == part)
+        bpy.ops.wm.stl_export(filepath=out, export_selected_objects=True)
+    elif pieces != 1 or open_edges or not written_closed(part, out):
         log("fit_failed", socket=part.name, msg="smoothed mesh is not one closed piece", pieces=pieces, open_edges=open_edges)
         sys.exit(1)
-    log("smoothed", part=part.name, sharp_deg=round(math.degrees(sharp)), levels=levels, creased_edges=creased,
+    log("smoothed", part=part.name, open=int(opened), pieces=pieces, open_edges=open_edges, sharp_deg=round(math.degrees(sharp)), levels=levels, creased_edges=creased,
         triangles=sum(len(p.vertices) - 2 for p in part.data.polygons), expected_triangles=grown_tris, volume_change_mm3=round(vol - before, 2), out=out)
 
 
