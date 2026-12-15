@@ -151,10 +151,19 @@ could share the bed if both wait at once.
   ([write-up](../../issues/hats-faceting.md)): the 48-sided primitive swap
   (`ldraw-to-stl.mjs --hi-res`) smooths only the top hat, since the other domes are drawn face by
   face in the part files, and it opens seams. `fit.py smooth` (subdivision, with edges sharper than
-  35° kept crisp) makes the cap, top hat and bowler smooth. The hard hat, chef's hat and cowboy hat
-  still need it: their repair falls back to voxels, which is too dense to subdivide. He expected a
+  35° kept crisp) makes the cap, top hat and bowler smooth. `SMOOTH=1 tools/ldraw/build-hats.sh`
+  now smooths the converter's output before the repair (`fit.py smooth ... open`), which also takes
+  the hard hat, and writes to `src/BrickFigures/hats-smooth/`, leaving hats-1's files alone. Two
+  hats stay faceted for now, each named with its reason in the script's `no_smooth` list: the
+  cowboy hat (the 0.1 mm voxel repair pinches its thinned brim, and `fit.py slim` refuses it) and
+  the chef's hat (21 shared edges at Studio's mesh check, one over the 20 allowed). The research
+  behind this is [smooth-curved-prints-consolidated](../../research/smooth-curved-prints-consolidated.md):
+  round the mesh first; then slice on the X2D's "0.12mm High Quality" profile with variable layer
+  height (Adaptive, then Smooth); arc fitting, ironing and a coarser Resolution do not help.
+  Smoothing makes ring-brimmed hats about 2.5% narrower and about 1% lower; whether to scale the
+  width back is open. He expected a
   hollow hat, but `fit.py display` fills the middle solid. So a next plate is not "hats-1 at a
-  picked size". It needs smooth curves (`fit.py smooth`, wired into `build-hats.sh`), real-hat
+  picked size". It needs smooth curves (`SMOOTH=1`, with the cowboy and chef hats still to fix), real-hat
   shapes (likely modelled by us rather than copied from LDraw), an open middle, and a cleaner
   finish. The open middle undoes what the solid fill was for: a hat printed upright and hollow has
   its crown's inside as an overhang, so support grows inside it (brick-figures-1's stud-hole
