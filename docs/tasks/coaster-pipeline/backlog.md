@@ -144,10 +144,17 @@ could share the bed if both wait at once.
     - `run` and the hole diameter are not checked for zero or negative values.
     - `wall_axes` can split one coarse hole into two groups and logs nothing when it does, so a
       hole can get two cones, or none, with no line saying why.
-- **Next hats plate: answer hats-1's questions first, then change the hats.** hats-1 printed in
-  black, sent 22:28 local on 2026-12-13 (04:28 UTC on 2026-12-14), 1 h 47 min, no faults in the 13
-  photos. Its page's "After the print" table holds all seven questions; the first and last decide
-  the next plate:
+- **Next hats plate: on hold; Omar did not like hats-1.** Omar, in chat, 2026-12-14: "i didnt
+  really like the hats"; "i thought the middle woudl be empty"; "i want to hold with printing for
+  now". Asked what put him off, he picked three: the curves are faceted and blocky (the LDraw
+  library draws them with few sides), they look like toy hats rather than real ones, and the print
+  finish was rough. He expected a hollow hat, but `fit.py display` fills the middle solid. So a
+  next plate is not "hats-1 at a picked size". It needs smooth curves, real-hat shapes (likely
+  modelled by us rather than copied from LDraw), an open middle, and a cleaner finish. Nothing is
+  printed until he lifts the hold. hats-1 printed in black, sent 22:28 local on 2026-12-13 (04:28
+  UTC on 2026-12-14), and ran 1 h 47 min; the watcher's 13 photos showed no strings, blobs or
+  loose parts, which says nothing about the faceting or the finish he saw in hand. Its page's
+  "After the print" table holds seven questions; they stay open but no longer decide the next plate:
   1. Which cap size reads best (2x, 2.5x or 3x). It becomes the size of every style.
   2. Does each hat stand without rocking?
   3. How did the support come off the chef's hat, bowler and cowboy hat, and did it leave a mark?
