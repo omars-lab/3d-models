@@ -144,18 +144,34 @@ could share the bed if both wait at once.
     - `run` and the hole diameter are not checked for zero or negative values.
     - `wall_axes` can split one coarse hole into two groups and logs nothing when it does, so a
       hole can get two cones, or none, with no line saying why.
-- **Next hats plate: answer hats-1's questions first, then change the hats.** hats-1 printed in
-  black, sent 22:28 local on 2026-12-13 (04:28 UTC on 2026-12-14), 1 h 47 min, no faults in the 13
-  photos. Its page's "After the print" table holds all seven questions; the first and last decide
-  the next plate:
-  1. Which cap size reads best (2x, 2.5x or 3x). It becomes the size of every style.
+- **Next hats plate: on hold; Omar did not like hats-1.** Omar, in chat, 2026-12-14: "i didnt
+  really like the hats"; "i thought the middle woudl be empty"; "i want to hold with printing for
+  now". Asked what put him off, he picked three: the curves are faceted and blocky, they look like
+  toy hats rather than real ones, and the print finish was rough. The facets come from the
+  primitives the parts name (mostly 16-sided); `ldraw-to-stl.mjs` loads each file as named and
+  never swaps in the library's 48-sided `p/48/` versions where they exist, so how much of the
+  faceting a hi-res swap removes is untested. He expected a hollow hat, but `fit.py display` fills
+  the middle solid. So a next plate is not "hats-1 at a picked size". It needs smooth curves (try
+  the hi-res swap first), real-hat shapes (likely modelled by us rather than copied from LDraw), an
+  open middle, and a cleaner finish. The open middle undoes what the solid fill was for: a hat
+  printed upright and hollow has its crown's inside as an overhang, so support grows inside it
+  (brick-figures-1's stud-hole trouble). It needs its own answer, such as ball-1's support blocker.
+  Printing upside down with the brim on the bed is not a free option: brick-figures-3 and -4 printed
+  the cap that way, the sticker pocket came out empty and the peak's top was rough, and Omar said
+  "we should go back to printing the hat normally, not up side down"
+  ([hats-1](../../design/plates/hats-1.md#what-earlier-hats-taught)), so it needs his say first. Nothing is printed until he lifts the hold. hats-1 printed in black, sent 22:28 local on 2026-12-13 (04:28
+  UTC on 2026-12-14), and ran 1 h 47 min; the watcher's 13 photos showed no strings, blobs or
+  loose parts, which says nothing about the faceting or the finish he saw in hand. Its page's
+  "After the print" table holds seven questions; they stay open but no longer decide the next plate:
+  1. Which cap size reads best (2x, 2.5x or 3x). A guide for the remodelled hats, no longer a
+     size every style just takes.
   2. Does each hat stand without rocking?
   3. How did the support come off the chef's hat, bowler and cowboy hat, and did it leave a mark?
   4. Are the undersides of the caps' peaks and the top hat's and hard hat's brims clean?
   5. Are the sticker pockets flat, and does a sticker fit?
   6. Does the pocket spoil the cowboy hat's crease or the chef's pleats?
   7. Which styles to keep.
-  - Open choices for the next one: smooth the faceted curves, and add the fedora and wizard hat.
+  - Still open for the next one: add the fedora and wizard hat.
     [hats-1](../../design/plates/hats-1.md#after-the-print)
   - Left from #1085's review: a sticker size set by hand on `fit.py display` skips the fill
     checks, so a hand-set size can leave a void under the sticker with no warning.

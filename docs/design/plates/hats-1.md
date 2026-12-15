@@ -101,6 +101,11 @@ takes that question on, printed the right way up.
 
 ## After the print
 
+Superseded in part by Omar's verdict on 2026-12-14 (he did not like these hats, and printing is on
+hold): the cap size picked in the first row, and the styles kept in the last, no longer carry
+straight onto the next plate. See the backlog's
+[Next hats plate](../../tasks/coaster-pipeline/backlog.md) row.
+
 | Pieces | The question | What we expect, and why | What each answer changes |
 |---|---|---|---|
 | The three caps: CAP-2X, CAP-2.5X, CAP-3X | **Do:** Put the three caps side by side on the shelf, then hold each one. **Look for:** the size that reads best as a display piece. | 2.5x or 3x: 2x is only 36 mm long, about the size of a bottle cap. | The size picked becomes the size of every style on the next plate. |
