@@ -349,12 +349,12 @@ def mode_smooth(args):
     part, out = load(args[1]), args[2]
     sharp = math.radians(float(args[3]) if len(args) > 3 else 35)
     levels = int(args[4]) if len(args) > 4 else 3
-    # Each level multiplies the faces by four. A mesh repair.py rebuilt from voxels is already
-    # dense (and no longer low-poly), so subdividing it would pass MAX_TRIS and run for many minutes.
-    grown_tris = len(part.data.polygons) * 4 ** levels
-    if grown_tris > MAX_TRIS:
+    # The least it can grow to, before the join: joined at best, each input triangle gives 2 quads
+    # at the first level. Refusing here spares joining a voxel mesh of a million faces first.
+    least = 4 * len(part.data.polygons) * 4 ** (levels - 1) if levels > 0 else 0
+    if least > MAX_TRIS:
         log("fit_failed", socket=part.name, msg="too many faces to subdivide; smooth the converted mesh before a voxel repair, or lower levels",
-            faces=len(part.data.polygons), would_be=grown_tris, max=MAX_TRIS)
+            faces=len(part.data.polygons), would_be_at_least=least, max=MAX_TRIS)
         sys.exit(1)
     before = stats(part)[2]
     bm = bmesh.new()
@@ -364,6 +364,17 @@ def mode_smooth(args):
                              angle_shape_threshold=math.radians(60))
     bm.to_mesh(part.data)
     bm.free()
+    # Counted after the join, from the faces the subdivision really gets: its first level turns an
+    # n-sided face into n quads (a triangle the join left alone into 3, not 4), each later level
+    # turns a quad into 4, and the STL writes each quad as 2 triangles. A mesh repair.py rebuilt
+    # from voxels is already dense (no longer low-poly), so subdividing it would pass MAX_TRIS and
+    # run for many minutes.
+    sides = [len(p.vertices) for p in part.data.polygons]
+    grown_tris = 2 * sum(sides) * 4 ** (levels - 1) if levels > 0 else sum(n - 2 for n in sides)
+    if grown_tris > MAX_TRIS:
+        log("fit_failed", socket=part.name, msg="too many faces to subdivide; smooth the converted mesh before a voxel repair, or lower levels",
+            faces=len(sides), would_be=grown_tris, max=MAX_TRIS)
+        sys.exit(1)
     crease = part.data.attributes.new("crease_edge", "FLOAT", "EDGE")
     bm = bmesh.new()
     bm.from_mesh(part.data)
@@ -382,7 +393,7 @@ def mode_smooth(args):
         log("fit_failed", socket=part.name, msg="smoothed mesh is not one closed piece", pieces=pieces, open_edges=open_edges)
         sys.exit(1)
     log("smoothed", part=part.name, sharp_deg=round(math.degrees(sharp)), levels=levels, creased_edges=creased,
-        triangles=sum(len(p.vertices) - 2 for p in part.data.polygons), volume_change_mm3=round(vol - before, 2), out=out)
+        triangles=sum(len(p.vertices) - 2 for p in part.data.polygons), expected_triangles=grown_tris, volume_change_mm3=round(vol - before, 2), out=out)
 
 
 def cube(scale, location):

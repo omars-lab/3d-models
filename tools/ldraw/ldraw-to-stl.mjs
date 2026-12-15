@@ -44,12 +44,15 @@ const hiRes = args.includes("--hi-res");
 // Every file read, so the credit line can name every author and the newest library update.
 const files = new Map(); // path -> text
 
-async function fetchFile(path) {
+// reply: an optional object that gets the server's status, for a caller that must tell a 404 from
+// a failure (the loader fetches several files at once, so a shared "last status" would race).
+async function fetchFile(path, reply = {}) {
   const local = join(CACHE, path);
   if (existsSync(local)) return readFileSync(local, "utf8");
   log("fetch_start", `path=${path}`);
   const res = await fetch(LIBRARY + path, { signal: AbortSignal.timeout(30000) });
   log("fetch_end", `path=${path} status=${res.status}`);
+  reply.status = res.status;
   if (!res.ok) return null;
   const text = await res.text();
   mkdirSync(dirname(local), { recursive: true });
@@ -59,18 +62,31 @@ async function fetchFile(path) {
 
 // --hi-res: use the library's 48-sided version of a primitive (p/48/<name>) where one exists, as
 // LDView's "high-res primitives" setting does, instead of the 16-sided one the part names. A name
-// with no p/48 twin is noted once in the cache (<path>.missing) so a rerun does not ask again.
+// with no p/48 twin (the library answers 404) is noted once in the cache (<path>.missing) so a rerun
+// does not ask again. Any other failure (a 5xx, a rate limit, no network) falls back to the named
+// primitive for this run only, and is not noted, so the next run asks again.
+const hiResSwaps = new Set();
 async function fetchHiRes(name) {
   const path = `p/48/${name}`;
-  const local = join(CACHE, path);
-  if (existsSync(`${local}.missing`)) return null;
-  const text = await fetchFile(path);
-  if (text === null) { mkdirSync(dirname(local), { recursive: true }); writeFileSync(`${local}.missing`, ""); return null; }
+  const missing = join(CACHE, `${path}.missing`);
+  if (existsSync(missing)) return null;
+  const reply = {};
+  let text;
+  try {
+    text = await fetchFile(path, reply);
+  } catch (err) {
+    log("hi_res_fallback", `path=${path} msg="${err.message}"`);
+    return null;
+  }
+  if (text === null) {
+    if (reply.status === 404) { mkdirSync(dirname(missing), { recursive: true }); writeFileSync(missing, ""); }
+    else log("hi_res_fallback", `path=${path} status=${reply.status}`);
+    return null;
+  }
   files.set(path, text);
   hiResSwaps.add(name);
   return text;
 }
-const hiResSwaps = new Set();
 
 async function fetchData(fileName) {
   const name = fileName.replace(/\\/g, "/").toLowerCase();
