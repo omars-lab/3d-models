@@ -28,13 +28,20 @@ These come from reading the code and three real 3MF files, not from the web.
    X2D 0.16 stock value and change nothing. The maker's diff was against a P2S 0.20 preset. So
    "differs from stock" must be computed against our printer's stock, never copied or stored
    (research §1.5).
-2. **The maker's filament settings were dropped.** The maker printed silk at 220 °C and
-   7.5 mm³/s. balloon-names-1 uses stock Bambu PLA Silk at 230 °C and 12 mm³/s. The plate page
-   says "the maker's settings", which is true for the process only. The design needs filament and
+2. **The maker's filament settings did not reach the recipe.** The maker printed silk at
+   220 °C and 7.5 mm³/s. balloon-names-1 uses stock Bambu PLA Silk at 230 °C and 12 mm³/s. The
+   plate page says "the maker's settings", which is true for the process only. This was most
+   likely not a choice: find-model's `threemf_to_stl.py` reports only the per-object settings
+   in the maker's `model_settings.config`, and the filament values sit in
+   `project_settings.config`, which it does not read. PR #1093 does not mention them. The maker
+   also used Generic PLA Silk on a P2S, so 220 °C may not carry to Bambu silk on the X2D (K10). The design needs filament and
    per-piece scopes, not only process (research §1.5).
 3. **A preset edit does not make a new iteration.** The plate iteration hash and the piece id
    `it-…` both read the recipe YAML and the preset's *name*, not the preset's content. So an edit
-   to a preset file changes the print but keeps the approval (research §1.2). This breaks D-097's
+   to a preset file changes the print but keeps the approval (research §1.2). The send's
+   freshness check (`tools/bambu/src/slice-fresh.ts`) compares the same recipe hash, so a slice
+   made before the preset edit also passes as fresh. No hook or gate here names the presets
+   folder (grep of `.githooks`, `.claude/gates` and the manage-approvals scripts). This breaks D-097's
    intent for settings changes.
 4. **We cannot read our own diff back from our 3MF.** Bambu Studio writes
    `different_settings_to_system` when the GUI saves a project. Our CLI slices leave it almost
@@ -49,10 +56,13 @@ These come from reading the code and three real 3MF files, not from the web.
 
 ## 2. New skill or not
 
-CLAUDE.md asks us to read two precedent docs first. Both concluded "no skill, a gate instead",
-because the proposed skill had no measured recurrence
-([dsl-extension-skill-evaluation.md](process/dsl-extension-skill-evaluation.md),
-[issue-register-evaluation.md](process/issue-register-evaluation.md)).
+CLAUDE.md asks us to read two precedent docs first. The DSL-skill evaluation found the skill's
+premise false and built a gate instead: "the fix is a detector, not more documentation"
+([dsl-extension-skill-evaluation.md](process/dsl-extension-skill-evaluation.md) §3). The
+issue-register evaluation found that all three proposed mechanisms already existed and that "the
+missing piece is not a register at all"
+([issue-register-evaluation.md](process/issue-register-evaluation.md)). Both measured before
+building.
 
 What is measured here: 4 presets, and per-piece settings in 18 of 75 plate recipes. On the one
 preset taken from a maker, 6 of 24 keys do nothing, and the maker's filament values (at least 4
@@ -85,15 +95,27 @@ The rule is "store decisions, work out the rest" (global CLAUDE.md).
 | The full resolved settings | Worked out | `bambu settings`, with the repo's `flattenPreset` |
 | Which settings differ from stock, and the stock value | Worked out | The same command, against the installed Studio's presets |
 | A setting that equals stock (a line that does nothing) | Worked out, and a gate failure | Same |
-| Which prints came from which iteration | Worked out | Approvals table `Covers: iteration N` → the send → the print record |
+| Which prints came from which iteration | Worked out today by order; one new fact proposed (below) | The print log's `sent` rows, paired in order with the Approvals rows "sent …", whose `Covers` names the iteration |
 | Minutes and grams per iteration | Worked out | The slice (already on the page frontmatter) |
 | Labels and categories ("Outer wall speed", "Speed") | Generated, marked generated | A key catalog harvested from `PrintConfig.cpp` at the installed Studio tag |
 
+**How a print finds its iteration today.** The hub's server plates.ts pairs each `sent` row of
+the plate's print log with the Approvals rows whose "Spent by" starts with "sent", **by order**
+(its own comment: both of split-10's rows say only "sent 2026-10-27"). Both tables are in git,
+so this works from the hub's read-only worktree. It breaks if a send has no Approvals row or a
+row is added out of order. The print records under `.bambu/records/` are gitignored, and the
+records in `docs/prints/` carry piece ids `it-…`, not the plate iteration.
+
+**One fact to store, at the send.** The `sent` row of the print log should name the plate
+iteration and the Bambu Studio version that sliced it, for example
+"sent iteration 2 @ 1d2e1ff5c0, Studio 02.09.02.65". Both happened, so storing them is allowed.
+The iteration makes the pairing exact instead of by order. The Studio version fixes the next
+problem.
+
 **Stock moves with Studio.** A Studio update can change a stock value. For an iteration that was
-never printed, the diff is worked out against today's Studio. For a print, the resolved values
-are a fact that happened, so the send step adds one line to the print record: the Studio version
-it sliced with. The diff of a past print is then worked out from that version's presets, read
-from the BambuStudio repository at that tag. Nothing else about stock is saved.
+never printed, the diff is worked out against today's Studio. For a print, the diff is worked
+out against the presets of the Studio version on its `sent` row, read from the BambuStudio
+repository at that tag. Nothing else about stock is saved.
 
 **Three layers, not two.** A setting's stock value comes from, in order: Studio's built-in
 default (`PrintConfig.cpp`), then the system preset chain, then our preset or per-piece setting.
@@ -110,18 +132,25 @@ built-in default (for example `brim_type` auto_brim). The diff shows which layer
 - Why one file a plate, not one a iteration: suggestions carry across iterations (accepted in 1,
   applied in 2), and one file keeps that link in one place.
 
-### 3.2 Fix the iteration hash (a change to existing code, proposed, not made here)
+### 3.2 Fix the iteration hash (proposed, not made here; its cost is an open question)
 
 Finding 3 needs one fix in one home: the plate recipe hash should cover the content of every
 preset file the recipe names by path. Then a preset edit makes a new iteration and resets the
-approval, as a recipe edit does. `iterations.py` and `tools/bambu/src/recipe-hash.ts` compute
-the hash and are tested against each other, so both change together. A shared preset edit then
-makes a new iteration on every plate that uses it, which is correct: each of those plates now
-prints differently.
+approval, as a recipe edit does, and the send's freshness check sees it too.
+`iterations.py` and `tools/bambu/src/recipe-hash.ts` compute the hash and are tested against
+each other, so both change together.
+
+**The cascade.** 9 of the 75 recipes name a preset file today (ball-1, balloon-names-1,
+bedface-1, brick-figures-1 to 4, hats-1, toys-1). On the day the hash rule changes, each of the
+9 hashes differently with no content change. The plates gate (P9) would then see a recipe whose
+hash is not its last iteration's, and each would need one `--iterate`, which resets any open
+approval (balloon-names-1 has none yet; check the others). Past rows in `approvals.yaml` and past
+"Covers" hashes stay as they are. A softer form: add the preset hashes as a second value beside
+the recipe hash, checked only for new iterations. Which form is open question 7.
 
 ## 4. The JSON Schema
 
-Draft 2020-12. Files:
+Draft 2020-12. The full schema is inline at the end of this section. Files:
 [plate-settings.schema.json](print-settings-b/plate-settings.schema.json) for the plate file and
 [preset-reasons.schema.json](print-settings-b/preset-reasons.schema.json) for the preset sidecar.
 The worked example is
@@ -138,7 +167,6 @@ The shape, in short:
     {
       "iteration": 1,
       "recipe": "514ae0a04735",
-      "reasons": { "object:LANA A": { "infill_wall_overlap": { "why": "…", "source": { "kind": "research", "ref": "…" } } } },
       "suggestions": [
         {
           "id": "S-1", "scope": "filament:1", "key": "nozzle_temperature", "to": "220",
@@ -151,6 +179,13 @@ The shape, in short:
     }
   ]
 }
+```
+
+A reason on one piece looks like this (a bedface item, since an outside mesh such as a balloon
+letter takes no per-piece settings):
+
+```json
+"reasons": { "object:OVERLAP 55 A": { "infill_wall_overlap": { "why": "…", "source": { "kind": "research", "ref": "…" } } } }
 ```
 
 What the schema enforces (structure only):
@@ -167,6 +202,165 @@ What the schema enforces (structure only):
 What the schema does not check, and the gate does (section 7): that a key is a real Studio
 option, that a reason's key really differs from stock, that every differing key has a reason, and
 that the recipe hash matches `approvals.yaml`.
+
+The full plate schema, as in [plate-settings.schema.json](print-settings-b/plate-settings.schema.json):
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/omars-lab/3d-models/blob/master/docs/design/print-settings-b/plate-settings.schema.json",
+  "title": "A plate's print-settings decisions, naqsh.plate_settings.v1",
+  "description": "What a person decided about one plate's slicer settings: the reason for each setting that differs from the stock Bambu preset, and each suggestion with its accept or reject. Only decisions are stored. The resolved settings, the diff against stock, the time and grams, and the prints of each iteration are worked out when read (docs/design/print-settings-b.md, section 3).",
+  "type": "object",
+  "required": ["schema", "plate", "iterations"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "naqsh.plate_settings.v1" },
+    "plate": {
+      "description": "The plate's name, the same as docs/design/plates/<plate>.yaml.",
+      "$ref": "#/$defs/plate_name"
+    },
+    "intent": { "$ref": "#/$defs/intent" },
+    "iterations": {
+      "description": "One entry per plate iteration that has a reason or a suggestion, oldest first. An iteration with nothing to say has no entry.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/iteration" }
+    }
+  },
+  "$defs": {
+    "plate_name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "setting_key": {
+      "description": "A Bambu Studio option name, as PrintConfig.cpp defines it at the installed Studio's tag. The gate checks the name against that list; the schema checks only its shape.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "scope": {
+      "description": "Where the setting is set: the process preset, a filament slot (filament:1 is the first), or one recipe item by its label (object:<label>).",
+      "type": "string",
+      "pattern": "^(process|machine|filament:[1-9][0-9]?|object:.+)$"
+    },
+    "setting_value": {
+      "description": "A value as Studio writes it: a string, or one string per extruder variant. A string set over a list means every variant gets it (the sliced balloon plate wrote outer_wall_speed = 40,40).",
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+      ]
+    },
+    "source": {
+      "description": "Where a reason or a suggestion comes from. A rule or research source names its link; a calibration bet names its CAL id; Omar's own call quotes him.",
+      "type": "object",
+      "required": ["kind", "ref"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["maker", "vendor", "research", "rule", "calibration", "print", "omar"] },
+        "ref": {
+          "description": "A URL, a repo path, a CAL-* id, a run key such as 2026-12-14-hats-1, or Omar's words.",
+          "type": "string",
+          "minLength": 1
+        },
+        "read": {
+          "description": "Whether the source itself was read (fetched) or only seen as a search snippet.",
+          "enum": ["fetched", "snippet", "local"]
+        }
+      }
+    },
+    "reason": {
+      "type": "object",
+      "required": ["why", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "why": { "type": "string", "minLength": 8 },
+        "source": { "$ref": "#/$defs/source" }
+      }
+    },
+    "intent": {
+      "description": "What the plate is for. Omar's answer, asked once per plate; it steers the suggestions.",
+      "type": "object",
+      "required": ["use"],
+      "additionalProperties": false,
+      "properties": {
+        "use": { "enum": ["display", "functional", "gift", "experiment", "calibration"] },
+        "look": {
+          "description": "What matters most about how it looks.",
+          "type": "array",
+          "items": { "enum": ["glossy-face", "smooth-curves", "sharp-detail", "flat-bed-face", "hidden-seam", "strength"] },
+          "uniqueItems": true
+        },
+        "words": { "description": "Omar's own words, if he gave them.", "type": "string" }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "required": ["by", "date", "words"],
+      "additionalProperties": false,
+      "properties": {
+        "by": { "type": "string", "minLength": 1 },
+        "date": { "type": "string", "format": "date" },
+        "words": { "description": "Omar's words, quoted. Required for a reject too, so the next suggestion knows why.", "type": "string", "minLength": 1 }
+      }
+    },
+    "suggestion": {
+      "type": "object",
+      "required": ["id", "scope", "key", "to", "why", "source", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "S-<n>, unique within the file, never reused.", "type": "string", "pattern": "^S-[1-9][0-9]*$" },
+        "scope": { "$ref": "#/$defs/scope" },
+        "key": { "$ref": "#/$defs/setting_key" },
+        "to": { "$ref": "#/$defs/setting_value" },
+        "why": { "type": "string", "minLength": 8 },
+        "source": { "$ref": "#/$defs/source" },
+        "trade": { "description": "What it costs or risks, in plain words (time, grams, a known downside).", "type": "string" },
+        "status": { "enum": ["open", "accepted", "rejected", "withdrawn"] },
+        "decision": { "$ref": "#/$defs/decision" },
+        "applied_in": {
+          "description": "The plate iteration whose recipe or preset carries the accepted change.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "enum": ["accepted", "rejected"] } } },
+          "then": { "required": ["decision"] }
+        },
+        {
+          "if": { "properties": { "status": { "const": "open" } } },
+          "then": { "not": { "required": ["decision"] } }
+        },
+        {
+          "if": { "required": ["applied_in"] },
+          "then": { "properties": { "status": { "const": "accepted" } } }
+        }
+      ]
+    },
+    "iteration": {
+      "type": "object",
+      "required": ["iteration", "recipe"],
+      "additionalProperties": false,
+      "properties": {
+        "iteration": { "description": "The plate iteration number in approvals.yaml.", "type": "integer", "minimum": 1 },
+        "recipe": { "description": "That iteration's recipe hash, copied from approvals.yaml so a mismatch is caught.", "type": "string", "pattern": "^[0-9a-f]{12}$" },
+        "reasons": {
+          "description": "Why each setting set in the recipe or its own preset differs from stock, by scope then key. A key set in a shared preset takes its reason from that preset's sidecar file instead.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/scope" },
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": { "$ref": "#/$defs/setting_key" },
+            "additionalProperties": { "$ref": "#/$defs/reason" }
+          }
+        },
+        "suggestions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/suggestion" }
+        }
+      }
+    }
+  }
+}
+```
 
 ## 5. The skill `tune-settings`
 
@@ -206,6 +400,16 @@ judging a print (review-print).
 suggestion, record a decision; the only writer of the file, as `plate_approve.py` is for
 approvals), `settings_check.py` (the gate in section 7). The diff itself is one new command in
 the bambu CLI, `bambu settings`, because it reuses `tools/bambu/src/preset-chain.ts`.
+
+**What `bambu settings` reuses and what is new.** The slice verb already flattens our preset
+(`flattenPreset`, `studioPresetLookup`) and checks that the slice carries every value the chain
+sets (`compareSliceToPresets`, which writes the `*.plate.verify.json` beside each slice). Its
+private `carries()` already holds the scalar-over-a-list rule (a scalar must hold in every
+element), and `PRESET_META_KEYS` and `COLLAPSED_TO_FIRST` already list the keys to skip or read
+specially. New: a second comparison of the *same* flattened values against the stock chain (the
+`inherits` parent flattened alone) plus Studio's built-in defaults, the "same as stock" flag, the
+join with the reasons, and labels and categories from the key catalog. `carries()` would be
+exported, not copied.
 
 **Rules for a suggestion.** One setting per suggestion. A suggestion with a snippet-only source
 says so. Two sources that disagree (silk at 220 or 235 °C) are both named, and the suggestion
@@ -255,26 +459,33 @@ with work waiting shows in the list.
 
 ## 7. How to check it
 
-**Validator:** a plate settings file is well-formed if it passes
-`plate-settings.schema.json` under a draft 2020-12 validator with format checking (python
-`jsonschema` 4.x, already installed here), every preset sidecar passes
-`preset-reasons.schema.json`, and `settings_check.py` passes: every `iterations[].recipe` equals
-that iteration's hash in `approvals.yaml`; every key named is an option in `PrintConfig.cpp` at
-the installed Studio tag; every setting that `bambu settings` reports as differing from stock has
-a reason in the plate file or the preset's sidecar; no reason names a key that equals stock; no
-preset or `object_settings` line equals its stock value.
+Two checks, because the schema sees one file and the gate sees the file against the recipe,
+the preset and Studio.
+
+**Validator:** the schema check. A plate settings file passes
+`plate-settings.schema.json`, and a preset sidecar passes `preset-reasons.schema.json`, under a
+draft 2020-12 validator with format checking (python `jsonschema` 4.x, installed here).
 
 PASS: [balloon-names-1.settings.json](print-settings-b/examples/balloon-names-1.settings.json)
-passes the schema (run on 2026-12-19: "PASS"). With the three reasons in
-[foil-balloon-standing-0.16.why.json](print-settings-b/examples/foil-balloon-standing-0.16.why.json)
-it would still fail `settings_check.py` today, correctly: 15 differing keys have no reason and 6
-lines equal stock.
+and [foil-balloon-standing-0.16.why.json](print-settings-b/examples/foil-balloon-standing-0.16.why.json)
+both pass (run 2026-12-19).
 
 FAIL: [fail-accepted-without-words.settings.json](print-settings-b/examples/fail-accepted-without-words.settings.json)
-marks S-1 `accepted` and `applied_in: 2` with no `decision`; the schema refuses it ("'decision'
-is a required property", run 2026-12-19). The hard case for the gate is the balloon preset as it
-stands: its `layer_height: "0.16"` equals the stock 0.16 and must fail even though the schema is
-happy, because only the worked-out diff can see it.
+marks S-1 `accepted` with `applied_in: 2` and no `decision`. The schema refuses it with
+"'decision' is a required property" (run 2026-12-19).
+
+**Validator:** the gate, `settings_check.py`. For each plate: every `iterations[].recipe` equals
+that iteration's hash in `approvals.yaml`; every key named is an option in `PrintConfig.cpp` at
+the installed Studio tag; every setting that `bambu settings` reports as differing from stock has
+a reason in the plate file or the preset's sidecar; no reason names a key that equals stock; and
+no preset or `object_settings` line equals its stock value.
+
+PASS: the bed-face preset `tools/bambu/presets/bed-face-0.20.json` sets 3 keys, all 3 differ
+from X2D 0.20 stock (measured 2026-12-19). With a sidecar giving each a reason, it passes.
+
+FAIL: the balloon preset as it stands. Its `layer_height: "0.16"` equals the stock 0.16, so it
+fails even though both files pass the schema; only the worked-out diff can see it. It also has 15
+differing keys with no reason, against the 3 reasons in the example sidecar.
 
 **Validator:** `bambu settings` reads a scalar over a list as every variant getting that value.
 
@@ -308,3 +519,6 @@ FAIL: the same preset reported as "unchanged" or as six separate changes.
    it; the caller should raise it with Omar.
 6. **Past prints' stock.** Reading old presets from the BambuStudio repository at a tag needs the
    network. If that is too slow for the hub, a generated cache per Studio version is the fallback.
+7. **How to fix the iteration hash (section 3.2):** cover preset content in the recipe hash
+   (9 recipes re-iterate once), or keep preset hashes as a second value checked only for new
+   iterations (no re-iterate, two values to keep in step).

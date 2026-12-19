@@ -84,8 +84,8 @@ I unzipped three 3MF files. (local)
   the process, one per filament, one for the printer. A GUI save fills it. Our CLI slices leave it
   near empty, so we cannot read our own diff back from our own 3MF files. (local)
 - Per-object settings live in `Metadata/model_settings.config` as
-  `<metadata key="…" value="…"/>` lines under each `<object>`. The maker's file carries its 26
-  process keys there too. (local)
+  `<metadata key="…" value="…"/>` lines under each `<object>`. The maker's file carries 25 of its 26
+  process keys there too; `print_sequence`, a plate-wide setting, is not among them. (local)
 - **Finding (scalar against a list).** On the X2D, many speed keys are lists, one value per
   extruder variant (`print_extruder_variant` has 6 entries). Stock `outer_wall_speed` for
   "0.16mm Standard @BBL X2D" is `["200","200","200","50","50","50"]`. Our preset sets the scalar
@@ -188,8 +188,7 @@ Bambu's own `different_settings_to_system`.
 | Pattern | Mark | What to borrow |
 |---|---|---|
 | Bambu Studio unsaved-changes dialog | fetched (gh) | Two value columns, old and new, grouped by preset; the user keeps or drops changes. Omar already knows this look. |
-| Bambu Studio and PrusaSlicer changed-setting markers | snippet | A changed setting is marked next to its field and can be reset to the system value. |
-| PrusaSlicer Compare presets | fetched | Side by side, two presets, one tab at a time. |
+| PrusaSlicer Compare presets | fetched (the article) and snippet (the layout) | The article says only that it compares two profiles in a special view. "Each value side by side" comes from a search snippet of Prusa's Custom G-code article, not opened. |
 | GitHub suggested changes | fetched | A reviewer proposes an exact replacement; the author clicks "Commit suggestion" or adds it to a batch; applying makes one commit with the suggester as co-author. The page describes no "reject" button. |
 | Terraform plan | fetched | `+`, `-`, `~` per change, a one-line tally ("Plan: 2 to add, 1 to change, 2 to destroy"), and a saved plan so the apply runs exactly what was reviewed; re-check the plan before applying. |
 | Renovate Dependency Dashboard | fetched | Updates wait for approval via a checkbox; a closed PR moves to "Closed/Ignored" and can be reopened by ticking a box. |
