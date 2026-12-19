@@ -92,6 +92,12 @@ deliberately cloud-decoupled, so Handy's *remote* one-click will not see a LAN-o
 to print the same model therefore are: (a) **Studio → LAN dispatch** (our pipeline), or (b) rebind the
 printer to the cloud to use Handy's remote print — a mode choice, not a limitation of this skill.
 
+## Scripts — when to use each
+
+| Script | What it does | When to use | Exact command |
+|---|---|---|---|
+| `scripts/threemf_to_stl.py` | Takes the mesh out of a downloaded slicer project (`.3mf`), placed as the maker placed it, and prints its size, triangle count, sha256 and the maker's per-object settings (layers, supports, walls, infill, outer-wall speed) | A model came as a `.3mf` and a plate recipe needs an `stl:` item, or you want to read a project's settings to copy into a preset (balloon-yara-1, 2026-12-19) | `python3 -I .claude/skills/find-model/scripts/threemf_to_stl.py <project.3mf> .bambu/imports/<name>.stl`, or `--info <project.3mf> ...` to read only |
+
 ## Rules
 
 - **The trigger is "find …", the exit is the owner gate.** This skill is the on-ramp; it always ends

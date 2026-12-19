@@ -1,0 +1,50 @@
+# balloon-yara-1 — YARA in standing foil-balloon letters, a gift
+#
+# Omar, 2026-12-19: "i want to make a standing ballon for YARA and LANA". One name a plate, so a
+# failed letter costs one name's bed, not both. This plate is Y, A, R, A at the maker's full size:
+#
+#   Y  x1   scale 1   84.8 x 35.9 x 86.6 mm
+#   A  x2   scale 1   92.3 x 35.9 x 86.6 mm
+#   R  x1   scale 1   82.6 x 35.9 x 86.6 mm
+#
+# The letters are the Standing Foil Balloon Letters by 3D Printed Mom (3dprintedmom.com), bought
+# by Omar and downloaded 2026-12-19. They are puffy on both sides, with a crimped seam round the
+# middle, and stand on a small flat spot under the rounded bottom. License: personal use only,
+# gifts included; the files may not be shared or uploaded anywhere. So they stay out of git (this
+# repo is public): each mesh sits in the gitignored imports folder (.bambu/imports, a link to
+# Omar's iCloud folder CloudDesktop/data/3d-models/imports, a README row each), taken out of the
+# maker's Bambu Studio project unchanged by find-model's threemf_to_stl.py, and the recipe holds
+# each to its sha256.
+#
+# The maker's settings go in a preset (tools/bambu/presets/foil-balloon-standing-0.16.json),
+# because a recipe cannot set per-object settings on an outside mesh: 0.16 mm layers, tree
+# supports at a 30 degree threshold (the round bottoms and curve undersides need them), 3 walls,
+# 8% gyroid, 7 top layers, a slow 40 mm/s outer wall for a smooth silk face, no brim. Silk PLA for
+# the foil look; the color is picked at the send.
+#
+# Validate (no hardware; slicing is local):
+#   bambu slice compose docs/design/plates/balloon-yara-1.yaml --dry-run
+
+bed: x2d
+profile:
+  settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/foil-balloon-standing-0.16.json"
+  filament: "Bambu PLA Silk @BBL X2D 0.4 nozzle"
+
+id_code: YR1
+
+items:
+  - stl:     .bambu/imports/foil-balloon-standing-y.stl # Foil Balloon Y - Standing.3mf, its one mesh
+    sha256:   3fccab2d93de508e4491e6c1a76744696f2f60fd4e6b80db9909f497a1e55674
+    count:    1
+    label:    Y
+    no_id:    "a gift letter, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
+  - stl:     .bambu/imports/foil-balloon-standing-a.stl # Foil Balloon A - Standing.3mf, its one mesh
+    sha256:   e741e16035988219794b8817b455ac2a9c50511781945d4e3270879a2649f32c
+    count:    2
+    label:    A
+    no_id:    "a gift letter, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
+  - stl:     .bambu/imports/foil-balloon-standing-r.stl # Foil Balloon R - Standing.3mf, its one mesh
+    sha256:   f8cbdfbfbbec02ac304c3d625f17706a693f75b28f936479358c3d917db97e59
+    count:    1
+    label:    R
+    no_id:    "a gift letter, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
