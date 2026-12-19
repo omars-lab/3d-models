@@ -57,7 +57,7 @@ traced or sampled by our code.
 | Fredoka under OFL, shapes welcome | yes | yes | Agreed. Raw text confirmed (check §1, S7 to S12). |
 | No Reserved Font Name | not checked | yes | B only. Confirmed. |
 | Support threshold 30° from horizontal | yes | yes | Agreed. Cite Bambu's source, not PrintPal (check §1, S13). |
-| Mesh is one closed part | planned | edge count only | admesh shows 1 part. The check must ask for more (section 5). |
+| Mesh is one closed part | planned | edge count only | admesh shows 1 part, but Bambu Studio reads the Y as not manifold (section 5). |
 | Depth 29.5 against 35.9 mm | open | open | Open (section 8). |
 | Letters that tip | F, P, 4; 7 marginal | F, P; 7 stands | Mesh re-run: F, P, 4 tip; 7 stands with 3.2 mm. A's list holds. |
 | Y foot length | 18.8 mm | 22.8 mm | Each from its own glyph and grow. 22.8 mm at our values. |
@@ -81,14 +81,24 @@ Why `p = 2`, `z0 = 3.0`, `a = 12`:
 
 - **Both fits pass it.** At these values the formula stays inside every measured band at the
   narrowest and the widest measured stroke (half-width 14 and 23 mm) with 0.40 mm to spare. That
-  is B's own test. A's test passes it too.
+  is B's own test. A's tool, re-run at these values on the offset "L", passes every row too.
 - **The plateau join is smooth.** At `p = 2` the slope falls to zero in a straight line and the
   curvature stays finite. At `p = 1.5` the curvature is unbounded where the shoulder meets the
-  plateau, which can print as a line. Numbers in check §2.3.
-- **The edge row passes.** A's `z0 = 2.4` sits under the 2.6 to 3.8 mm band on the formula; it
-  passes on the mesh only because the bin reads above `z0`. `z0 = 3.0` passes both ways.
-- **Reach 12 is the narrowest that fits at `p = 2`.** Reach 9 fails at `p = 2`; reach 10 is
-  marginal; 11 to 13 pass (check §2.3).
+  plateau. That it would show as a line on the print is a guess, not a measurement. Numbers in
+  check §2.3.
+- **The edge value sits in its band.** A's `z0 = 2.4` is under the 2.6 to 3.8 mm band on the
+  formula. `z0 = 3.0` is inside it. The d = 0 row cannot settle this on a mesh (section 5).
+- **Reach 12 has the widest margin at `p = 2`.** Reach 9 fails at `p = 2`; reach 10 is
+  marginal; 11 to 13 pass, and 12 gives the most room (check §2.3).
+
+What the pick gives up. Fredoka Bold with a 2 mm grow has stems about 25 mm wide: the centre
+line of the stems of L, Y, A, R and N sits 12.5 to 12.8 mm in (median, check §2.7). With reach
+12, a stem reaches the plateau only in a strip about 1 mm wide down its middle. So our stems are
+round across, with almost no flat top, and the two faces meet at a soft crease. Branches of the
+medial axis that run into convex corners sit under 12 mm and crease more. B's values (reach 9,
+`p = 1.5`) give a flat strip about 7 mm wide, at the cost of the curvature line above. This is a
+look call: render the "A" both ways side by side before the plate (section 6). Wider strokes
+(Fredoka's `wdth` axis) would widen the plateau for either.
 
 | Knob | Starting value | Basis |
 |---|---|---|
@@ -102,8 +112,9 @@ Validator uses, so passing it shows only that this formula *can* match the targe
 confirm them before any becomes a default, and then a calibration bet is registered.
 
 Condition for the plateau: a stroke reaches `H` only where its half-width is at least `a`.
-Fredoka Bold with a 2 mm grow has a largest half-width of 13.7 to 17.9 mm per letter, so every
-letter reaches it. A thinner weight does not (section 5, FAIL).
+On the nine Fredoka Bold glyphs run (grow 2), the stem centre lines sit at 12.5 to 12.8 mm and
+the joins reach 13.7 to 17.9 mm, so each of them reaches `H`. A thinner weight does not
+(section 5, FAIL).
 
 ### 3.2 The rule not picked: square-root Poisson
 
@@ -161,9 +172,9 @@ Taste values (both researchers say so; nobody has judged them):
 | Voxel | 0.3 mm |
 
 Medial creases: where a stroke is narrower than `2a`, or a corner radius is under `a`, the faces
-meet in a ridge. With `a = 12` this happens at the apex of "A" and the fork of "Y". Fixes, by
-cost: blur `Z` with a small Gaussian before meshing (A), or a larger grow. Judge on the render
-first.
+meet in a ridge. With `a = 12` that is a soft crease down most stems and a sharper one along
+the corner branches (section 3.1). Fixes, by cost: blur `Z` with a small Gaussian before meshing
+(A), a smaller reach with `p < 2` (B), or wider strokes. Judge on the render first.
 
 **Transfer (K10).** Every length here is in mm for a letter 86.6 mm tall. It does not carry to
 the 38 mm keychain or the 51 mm magnet as it is. Scale every length by the height ratio. Then
@@ -180,8 +191,11 @@ read the same way in our [print-validation audit](../research/print-validation-g
 "From horizontal" is our reading of "slope angle", not the tooltip's words.
 
 Area under 30° when standing, at our values (check §2.5): L 0 mm², N 14, Y 20, R 383, 7 454,
-A 468. So only letters with a crossbar or a closed bowl need much support. The supported area is
-the seam band and the first ~2 mm of puff along every downward edge: a ceiling about 6 mm wide.
+A 468. So only letters with a crossbar or a closed bowl need much support. At our profile, a
+downward edge needs support for the first 1.55 mm up from the seam. Across the depth that band
+runs to 8.8 mm each side of the seam, so 17.6 mm of the 29.5 mm depth, including the flat seam
+band (6 mm wide) and the bead. (My arithmetic on the formula; the areas come from B's tool, which
+counts faces whose normal is within 30° of straight down, above the foot.)
 
 | Way | Gives | Gives up | What it verifies |
 |---|---|---|---|
@@ -198,37 +212,46 @@ print it (quality over efficiency, CLAUDE.md).
 **Validator:** the profile check reads the meshed STL, not the formula. It needs the STL and the
 glyph outline. It casts a ray along `z` through the STL on a 0.25 mm grid in `x, y`, and keeps
 the front hit as the half-depth. It leaves out the foot (1 mm above the cut). It bins the points
-by `d`, the distance in from the grown outline: 0, 0.5, 1, 2, 3, 4 and 6 mm, each ±0.25 mm. The
+by `d`, the distance in from the grown outline, at 0.5, 1, 2, 3, 4 and 6 mm, each ±0.25 mm. The
 median of each bin must sit inside its measured band. The plateau row is scored too: the median
 of points 10 mm or more inside must sit in 14.0 to 15.5 mm, and a letter with no such point
-fails. Two changes from B's tool: B takes medians of mesh vertices, which snap to the 0.3 mm grid
-planes on the steep rim (both profiles read 6.25 mm at d = 0.5); and B logs the plateau but does
-not score it (check §2.4).
+fails. The d = 0 row prints as INFO and is not scored. Its bin straddles the vertical seam band,
+and half of it falls outside the outline on the bead, so it reads the bin, not the shape (1.73 mm
+on the "Y" below; 3.79 mm for the inside half alone). Researcher A said so first.
 
-PASS: Fredoka Bold "Y", grow 2, at the picked values (z0 3.0, H 14.75, a 12, p 2). Every band
-passes and the plateau reads 14.72 mm (B's tool, re-run 2026-12-19; the bands read through the
-vertex reader until the ray reader exists).
+Two changes from B's tool. B takes medians of mesh vertices, which snap to the 0.3 mm grid planes
+on the steep rim (every run reads 6.25 mm at d = 0.5). And B logs the plateau but does not score
+it (check §2.4).
+
+PASS: Fredoka Bold "Y", grow 2, at the picked values (z0 3.0, H 14.75, a 12, p 2), read by rays
+through the STL (check §2.8): 6.33, 7.66, 9.46, 10.76, 11.75 and 13.17 mm at d = 0.5 to 6, each
+inside its band. The plateau reads 14.73 mm over 9,918 points.
 
 FAIL: Fredoka "L" at weight 400, no grow, same values. Its largest half-width is 6.2 mm, under
-the 12 mm reach. Every one of the seven bands passes, and B's tool exits 0. But no point is
-10 mm or more inside, so the plateau row has nothing to read and fails. This is the hard case: a
-thin stroke that never reaches the plateau and still matches every band near the edge.
+the 12 mm reach. By rays all six scored bands pass (6.33 to 13.13 mm), and B's tool exits 0. But
+no point is 10 mm or more inside, so the plateau row has nothing to read and fails. This is the
+hard case: a thin stroke that never reaches the plateau and still matches every band near the
+edge.
 
-**Validator:** the stand check. admesh reports 1 part, and `BambuStudio --info` reports no open
-edges. The foot is 18 to 25 mm deep, front to back. The solid centre of mass, seen from the
-front, sits over the foot with at least 5 mm to spare at each end. The 5 mm is a starting value
-(A's rule), not a default: a print with 8% infill and 3 walls has a different centre of mass than
-the solid.
+**Validator:** the stand check. admesh reports 1 part. `BambuStudio --info` on the written STL
+reports `manifold = yes` and 1 part. The foot is 18 to 25 mm deep, front to back. The solid
+centre of mass, seen from the front, sits over the foot with at least 5 mm to spare at each end.
+The 5 mm is a starting value (A's rule), not a default: a print with 8% infill and 3 walls has a
+different centre of mass than the solid.
 
-admesh also drops the zero-area triangles marching cubes leaves (914 on the "Y" below); the STL
-we send is the one admesh writes back.
-
-PASS: Fredoka Bold "Y", grow 2: 1 part, foot 22.8 × 21.0 mm, centre of mass 11.0 mm inside the
-nearer end of the foot.
+PASS: Fredoka Bold "L", grow 2, picked values: Bambu Studio reads `manifold = yes`, 1 part; foot
+61.8 × 21.0 mm; centre of mass 19.7 mm inside the nearer end of the foot.
 
 FAIL: Fredoka Bold "7", grow 2: foot 24.0 × 21.0 mm, centre of mass only 3.2 mm inside the foot
 end. B's rule ("over the foot") passes it; this rule flags it. "F" (−2.7 mm), "P" (−4.6 mm) and
 "4" (−3.8 mm) fall outside the foot altogether. These are the four the bought set adjusts.
+
+FAIL: Fredoka Bold "Y", grow 2, picked values. It balances (foot 22.8 × 21.0 mm, 11.0 mm to
+spare), and B's own check passes it ("every edge used twice"). But Bambu Studio reads the STL as
+`manifold = no`, with 4 non-manifold edges, before and after an admesh pass. B's check counts
+edges by vertex index; the slicer joins vertices by position, where the zero-area triangles that
+marching cubes leaves (914 on this mesh) meet. So the mesher must join vertices by position and
+drop zero-area triangles before it writes the STL, and the check must read the written file.
 
 ## 6. First test plate
 
@@ -238,7 +261,7 @@ One small plate answers two questions. Omar judges looks in the hand.
 |---|---|
 | "A" standing, whole, tree supports at 30° | Orientation, side one: how bad are the marks under the crossbar and in the counter? |
 | "A" as two halves, seam face down, two pin holes each | Orientation, side two: does the bead hide the glue line; how do the top surfaces look? One half is also the lie-flat look. |
-| "Y" standing, whole, no supports | Balance: Y has the shortest foot of the name letters (22.8 mm, against the bought 50 to 73 mm). Also: does a letter with 20 mm² under 30° print with no support? |
+| "Y" standing, whole, no supports (after the mesher fix in section 5) | Balance: Y has the shortest foot of the name letters (22.8 mm, against the bought 50 to 73 mm). Also: does a letter with 20 mm² under 30° print with no support? |
 
 Why "A" and not "L": the L has 0 mm² under 30°, so it cannot show the cost of supports. The A
 has 468 mm², and "YARA" and "LANA" both need it. The A is also the hard case for the counter.
@@ -248,7 +271,9 @@ Before the plate goes on its review page:
 1. **The A counter needs a call.** At grow 2 the bead closes the counter, or leaves a gap under a
    nozzle line (check §2.6). Render two options (an open counter, by growing only the outer
    contour and keeping the bead out of the counter; a sealed counter, a dimple each side) and put
-   them on a feedback page. This is Omar's look call.
+   them on a feedback page. This is Omar's look call. On the same page, show the "A" at our
+   profile (reach 12, `p = 2`, round stems) beside B's (reach 9, `p = 1.5`, a flat strip), so one
+   page settles both looks (section 3.1).
 2. Each piece carries a carved id on its foot or seam face, so the questions name pieces by id.
 3. Slice in Bambu Studio for the X2D, 0.4 mm nozzle. Record time and grams for each piece.
 4. Put the plate on a review page for approval (`prioritize-prints`), then `send-plate`.
@@ -299,5 +324,5 @@ rule "robust over cheap" leans toward bikar if letters become a product line.
    does not speak directly about selling one; that selling is fine is our inference. A second
    question: we fitted our profile to numbers measured from a bought set under a personal-use
    licence. Our outlines, bead and wrinkles are our own, and no mesh of theirs is used. Whether
-   that is fine for a product is a legal question. Both are Omar's, with a lawyer. No RAID row
-   covers either yet. We build as if both resolve in our favour.
+   that is fine for a product is a legal question. Both are Omar's, with a lawyer. None of the
+   RAID rows read (A2 to A9, R1) covers either yet. We build as if both resolve in our favour.

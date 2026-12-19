@@ -158,6 +158,53 @@ and about 5 mm² without it. The raster grows each triangle by up to a cell, so 
 is "closed or smaller than a nozzle line", not proven closed. B's doc says only that "a larger
 grow" closes the counters. At B's own values it is already closed.
 
+### 2.7 How wide the stems are
+
+The medial axis of each grown glyph (cells deeper than 4 mm where the distance field's slope is
+under 0.7; a distance field has slope 1 everywhere else), Fredoka Bold, grow 2:
+
+| Glyph | Median ridge depth (mm) | Share under 12 mm | Least (mm) |
+|---|---|---|---|
+| L | 12.8 | 35% | 11.2 |
+| Y | 12.5 | 1% | 11.2 |
+| A | 12.6 | 22% | 10.8 |
+| R | 12.7 | 0% | 11.2 |
+| N | 12.8 | 0% | 12.0 |
+
+So the stems are about 25 mm wide and their centre lines sit just past a 12 mm reach. The
+"largest half-width" of 13.7 to 17.9 mm that B's tool prints is at the joins, not the stems.
+
+### 2.8 Ray reads and slicer reads of the written STL
+
+A one-off z-buffer reader (scratch, not in git): front-facing triangles of the STL, rasterised on
+a 0.25 mm grid, binned by `d` from the grown outline, foot left out.
+
+| Mesh | d = 0 | 0.5 | 1 | 2 | 3 | 4 | 6 | Plateau (d ≥ 10) |
+|---|---|---|---|---|---|---|---|---|
+| Y, picked values | 1.73 (inside half 3.79, outside half 1.28) | 6.33 | 7.66 | 9.46 | 10.76 | 11.75 | 13.17 | 14.73 (9,918 points) |
+| L, weight 400, no grow | 1.67 (inside half 5.01) | 6.33 | 7.73 | 9.52 | 10.79 | 11.78 | 13.13 | none (0 points) |
+
+The d = 0 bin fails on both: half of it lies outside the outline, on the bead. A was right that
+this row reads the bin and should not be scored. The other rows sit within 0.05 mm of the
+formula (6.36, 7.70, 9.50, 10.77, 11.76, 13.18).
+
+A's tool at the picked values (`--z-edge 3.0 --reach 12 --n 2`) on the offset Bold "L": every
+scored row passes (6.36 to 13.18), centre 14.75.
+
+`BambuStudio --info` (the app's own binary) on the written STLs:
+
+| Mesh | manifold | Non-manifold edges | Parts |
+|---|---|---|---|
+| B's A (B's values) | yes | 0 | 1 |
+| L, picked values | yes | 0 | 1 |
+| Y, picked values | no | 4 | 1 |
+| Y, after an admesh pass | no | 4 | 1 |
+
+B's own check passed the same Y ("every edge used twice"). It counts edges by vertex index. The
+slicer joins vertices by position. The Y mesh holds 914 zero-area triangles; admesh drops them but
+the 4 edges stay. So B's "closed by construction" holds for the index mesh, not always for the
+STL a slicer reads.
+
 ## 3. Where the two passes agree, disagree, or stand alone
 
 | Claim | A | B | Source or re-run supports |
@@ -167,12 +214,12 @@ grow" closes the counters. At B's own values it is already closed.
 | Distance rule creases on the medial axis | yes | yes | S3. Agree. |
 | Profile exponent | n = 2 (quarter ellipse) | p = 1.5 | Both pass the bands. p = 2 has finite curvature at the plateau join (section 2.3). B's own fit passes p = 2 at +0.46. Picked p = 2. |
 | Edge half-depth | 2.4 | 3.2 | 2.4 sits under the band on the formula; 3.2 passes. Picked 3.0, centred. |
-| Reach | 12 | 9 | At p = 2, reach 9 fails; 11 to 13 pass. Picked 12. Smaller reach would mean fewer creases (B), but only with p < 2. |
+| Reach | 12 | 9 | At p = 2, reach 9 fails; 11 to 13 pass. Picked 12. Its cost: stems about 25 mm wide reach the plateau only in a strip about 1 mm wide (section 2.7). B's smaller reach gives a wider flat, but only with p < 2. A look call. |
 | Font Fredoka, OFL, shapes welcome | yes | yes | S7 to S12. Agree. |
 | No Reserved Font Name | not checked | yes | S8. B only, confirmed. |
 | Support threshold 30° from horizontal | yes, repo audit | yes, PrintPal | S13. Agree. A's citation chain is the sound one. |
 | Python field + scikit-image marching cubes via `uv` | yes | yes | Agree; B's tool runs in 2 to 5 s a letter. |
-| Mesh is one closed part | planned | yes, by edge count | admesh: 1 part each. B's check is weaker than it says (section 2.4, item 3). |
+| Mesh is one closed part | planned | yes, by edge count | admesh: 1 part each. Bambu Studio: the Y is not manifold (section 2.8). B's check is weaker than it says. |
 | Depth 29.5 against 35.9 mm | open | open | Agree. Nothing here settles it. |
 | F, P tip; 7 marginal | F, P, 4 tip; 7 marginal | F, P tip; 7 stands | Re-run: F, P, 4 tip; 7 stands with 3.2 mm. A's list is the one the mesh confirms. |
 | Y foot length | 18.8 mm (A's glyph, no grow) | 22.8 mm (grow 2) | Both from their own glyph and grow. Re-run at grow 2: 22.8. Both far under the bought 50 to 73 mm. |
