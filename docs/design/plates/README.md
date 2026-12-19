@@ -24,7 +24,7 @@ Written by `python3 .claude/gates/plates_gate.py --write` from the plate pages a
 | 2 | [theme-night-sky-11600](theme-night-sky-11600.md) | waiting | 1 | 0.2 | 6.39 | ok | Night sky, one of its 4 plates: do its Kite ×10 come out as the theme draws them, in PLA Matte Marine Blue (11600)? |
 | 3 | [stud-1](stud-1.md) | waiting | 6 | 1.0 | 5.75 | ok | How far apart should a split coaster's studs be: does a slice of split-01's lip coaster hold together and line up with its studs 25, 15 or 10 mm apart? |
 | 4 | [cables-1](cables-1.md) | proposed | 2 | 0.4 | 5.45 | ok | Do the Universal Cable Holder and the cable clips print clean as their makers set them up, and do USB-C cables press in and stay? |
-| 5 | [balloon-temp-1](balloon-temp-1.md) | proposed | 4 | 1.0 | 4.14 | ok | Is a 55% standing foil-balloon A smoother and shinier in silk at 230 °C or at 235 °C (balloon-temp-2) on the X2D? |
+| 5 | [balloon-temp-1](balloon-temp-1.md) | approved | 4 | 1.0 | 4.14 | ok | Is a 55% standing foil-balloon A smoother and shinier in silk at 230 °C or at 235 °C (balloon-temp-2) on the X2D? |
 | 6 | [balloon-temp-2](balloon-temp-2.md) | proposed | 4 | 1.0 | 4.14 | ok | Is a 55% standing foil-balloon A smoother and shinier in silk at 235 °C or at 230 °C (balloon-temp-1) on the X2D? |
 | 7 | [theme-iznik-tile-10205](theme-iznik-tile-10205.md) | waiting | 1 | 0.3 | 3.92 | ok | Iznik tile, one of its 4 plates: do its Middle ×1, Star ×10 come out as the theme draws them, in PLA Basic Maroon Red (10205)? |
 | 8 | [theme-night-sky-13402](theme-night-sky-13402.md) | waiting | 1 | 0.3 | 3.92 | ok | Night sky, one of its 4 plates: do its Middle ×1, Star ×10 come out as the theme draws them, in PLA Sparkle Classic Gold Sparkle (13402)? |

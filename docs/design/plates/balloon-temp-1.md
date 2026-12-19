@@ -2,7 +2,7 @@
 plate: balloon-temp-1
 recipe: balloon-temp-1.yaml
 iteration: 1
-stage: proposed
+stage: approved
 times_printed: 0
 runs: []
 answers: "Is a 55% standing foil-balloon A smoother and shinier in silk at 230 °C or at 235 °C (balloon-temp-2) on the X2D?"
@@ -83,6 +83,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
+| 2026-12-19 | approved | Omar, in chat: "blue/purple" (to "Shall I send the 230 °C test letter, balloon-temp-1, to the printer, and which silk color should it use?"); the blue silk in AMS slot 2 | iteration 1 @ 695b0bb1d2 in #0047BB | |
 
 ## Timeline
 
