@@ -1,0 +1,18 @@
+{
+  "schema": "naqsh.print_settings.v1",
+  "subject": { "preset": "tools/bambu/presets/foil-balloon-standing-0.16.json" },
+  "reasons": {
+    "process:enable_support": {
+      "why": "The round bottoms and the curve undersides overhang past the threshold.",
+      "source": { "kind": "maker", "ref": "Foil Balloon D - Standing.3mf, Metadata/project_settings.config (iCloud, not in git)", "read": "local" }
+    },
+    "process:outer_wall_speed": {
+      "why": "A slow, even outer wall for a smooth silk face; Bambu's silk guide says 40 to 60 mm/s.",
+      "source": { "kind": "vendor", "ref": "https://wiki.bambulab.com/en/x1/manual/printing-with-silk-filaments", "read": "fetched" }
+    },
+    "process:sparse_infill_density": {
+      "why": "8% infill: a light letter that is mostly walls.",
+      "source": { "kind": "maker", "ref": "Foil Balloon D - Standing.3mf, Metadata/project_settings.config (iCloud, not in git)", "read": "local" }
+    }
+  }
+}
