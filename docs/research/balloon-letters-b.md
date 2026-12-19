@@ -18,8 +18,11 @@ Nothing was printed. No slicer was run. The bought meshes were not opened by thi
 
 Each source is marked:
 
-- **fetched**: I read the page or the PDF text itself.
-- **fetched (API)**: I read the file through the GitHub API (`gh api`).
+- **fetched (PDF text)**: I downloaded the PDF and read its full text with `pdftotext`.
+- **fetched (API)**: I read the raw file through the GitHub API (`gh api`).
+- **fetched (summary)**: the page was fetched, but the fetch tool hands back a summary written by a
+  small model, not the page text. Quotes from these pages are the summary's quotes. They are
+  likely right, but a checker should re-open the page before leaning on one.
 - **snippet**: I saw only a search-result summary. The page itself was not read, or it refused
   the fetch (the HTTP code is given).
 
@@ -86,7 +89,7 @@ Two things in these numbers matter later:
   parabolic profile, Sýkora et al. convert it to a more pleasing semi-elliptical height field
   function h′ by taking the square root". The same square-root trick as §2.1. Sýkora et al. 2014
   is cited second-hand here; I did not read it.
-- The source code is open (<https://github.com/google/monster-mash>, fetched): C++ core, web UI,
+- The source code is open (<https://github.com/google/monster-mash>, fetched (summary)): C++ core, web UI,
   "src" under Apache 2.0, needs CMake, SDL2 and the Triangle library. The repo page does not say
   which file does the inflation.
 
@@ -101,7 +104,7 @@ Two things in these numbers matter later:
 - So Teddy's height grows with stroke width, like §2.1. It also needs a triangulation and a
   chordal axis: more code than a distance field.
 
-### 2.4 The shape of a real mylar balloon (Paulsen 1994) — fetched (Wikipedia only)
+### 2.4 The shape of a real mylar balloon (Paulsen 1994) — fetched (summary), Wikipedia only
 
 <https://en.wikipedia.org/wiki/Mylar_balloon_(geometry)>
 
@@ -121,7 +124,7 @@ Two things in these numbers matter later:
 
 ### 2.5 Blender cloth with pressure — snippets and one fetched page
 
-- Blender Secrets write-up (fetched):
+- Blender Secrets write-up (fetched (summary)):
   <https://blendersecrets.squarespace.com/secrets/how-to-make-balloon-objects-with-blender-cloth-pressure-tutorial>.
   Cloth physics with a keyframed pressure, from −2 to 70 in that file. It notes the right pressure
   depends on the object. It says nothing about seams or wrinkles, and gives no Blender version.
@@ -136,7 +139,7 @@ Two things in these numbers matter later:
 - `roof()` is described on the OpenSCAD list as experimental, with `method = "voronoi"` or
   `"straight"`, and needs a nightly build with `--enable roof` (snippets only:
   <https://lists.openscad.org/empathy/thread/FJSEHTCM2VJS7LI4ZQYYEDEOCU3WZ2L6> and sibling
-  threads). The manual page on 2D-to-3D extrusion does not document it (fetched:
+  threads). The manual page on 2D-to-3D extrusion does not document it (fetched (summary):
   <https://en.wikibooks.org/wiki/OpenSCAD_User_Manual/2D_to_3D_Extrusion>).
 - Tested: the installed OpenSCAD is 2021.01. `roof() square(10);` rendered an empty object. So
   `roof()` is not available on this machine as installed.
@@ -151,10 +154,10 @@ Two things in these numbers matter later:
   <https://superhivemarket.com/products/puffy-text-maker>. Host software unknown.
 - Meshy 3D font generator: a browser tool with a bubble style, STL download (snippet only):
   <https://www.meshy.ai/3d-tools/3d-font-generator>.
-- `sdf` by fogleman (fetched): <https://github.com/fogleman/sdf>. MIT. Python. Meshes a signed
+- `sdf` by fogleman (fetched (summary)): <https://github.com/fogleman/sdf>. MIT. Python. Meshes a signed
   distance function with marching cubes; has 2D shapes, `text(...)`, `extrude`, smooth unions.
   Depends on numpy, scipy, scikit-image, meshio, Pillow.
-- scikit-image `marching_cubes` (fetched):
+- scikit-image `marching_cubes` (fetched (summary)):
   <https://scikit-image.org/docs/stable/api/skimage.measure.html>. Default `method='lewiner'`,
   which the page says "resolves ambiguities, and guarantees topologically correct results".
   Returns verts, faces, normals, values; takes a voxel `spacing`.
@@ -187,7 +190,7 @@ Those are extra surface detail in every route I found.
   Fredoka" on the 2011 Fredoka One). Variable font: `wdth` 75 to 125, `wght` 300 to 700. Designer
   "Milena Brandão, Hafontia". File sha256 `2ba02e68…3fc8` (downloaded 2026-12-19 to a scratch
   folder, not to git).
-- **OFL FAQ** — fetched: <https://openfontlicense.org/ofl-faq/>. FAQ 1.1 lists
+- **OFL FAQ** — fetched (summary): <https://openfontlicense.org/ofl-faq/>. FAQ 1.1 lists
   "3D-printed/laser-cut shapes, sculptures, rubber stamps, cookie cutters and lead type" as
   welcome uses. FAQ 1.13: "creating any kind of graphic using a font under the OFL does not make
   the resulting artwork subject to the OFL". FAQ 1.6: you may not sell the fonts on their own. The
@@ -198,12 +201,12 @@ Those are extra surface detail in every route I found.
 ## 5. Printing
 
 - **Bambu Studio support threshold** (snippet from the Bambu wiki, whose page returned HTTP 402;
-  confirmed by a fetched secondary page, <https://printpal.io/wiki/supports-guide>): the threshold
+  confirmed by a secondary page, fetched (summary),, <https://printpal.io/wiki/supports-guide>): the threshold
   is measured **from horizontal**, default 30°; a surface flatter than that gets support. PrintPal,
   quoted: "A 30° threshold measured from horizontal is the same as 60° measured from vertical." So
   the maker's "30° threshold" is most likely Bambu's default (K1: the coordinator's note does not
   say which slicer).
-- **Tree supports** (PrintPal, fetched): they "touch the model only where needed, use less
+- **Tree supports** (PrintPal, fetched (summary)): they "touch the model only where needed, use less
   filament, and leave smaller marks"; Tree Organic is the Bambu Studio default.
 - **Variable layer height** (snippet only; Bambu wiki returned HTTP 402 to this pass and to the
   earlier coaster pass): described as improving "models with spherical tops or slopes".
@@ -226,11 +229,20 @@ ev=fit candidate=baran_with_seam_z0 worst_margin_mm=-2.89 inside_bands=no params
 ev=fit candidate=quarter_ellipse worst_margin_mm=0.46 inside_bands=yes params=[3.100 15.000 13.200]
 ev=fit candidate=sqrt_cap worst_margin_mm=0.60 inside_bands=yes params=[3.200 14.700 7.400]
 ev=fit candidate=smooth_cap worst_margin_mm=0.50 inside_bands=yes params=[3.200 15.000 10.800 1.500]
+ev=score candidate=smooth_cap_poc_start params=[3.2, 14.75, 9.0, 1.5] worst_margin_mm=0.25
+ev=fit_one_width candidate=baran_with_seam_z0 half_width=14.0 worst_margin_mm=-0.00 params=[0.760 3.700]
+ev=fit_one_width candidate=baran_with_seam_z0 half_width=23.0 worst_margin_mm=-1.16 params=[0.500 3.600]
 ```
 
 - No single scale of the Baran square-root Poisson profile fits both stroke widths: it is 3.26 mm
-  outside a band at best. This follows from §2.1: its depth grows as `√2·w`.
-- Three capped profiles of `d` fit with about 0.5 mm to spare. The `sqrt_cap` has a slope break
+  outside a band at best (2.89 mm with a seam offset). This follows from §2.1: its depth grows as
+  `√2·w`. One width at a time, Poisson with a seam offset just fits the narrowest stroke (on a
+  band edge) but misses the widest stroke alone by 1.16 mm.
+- Condition (K1): the table is pooled medians over all strokes. That the same bands hold at every
+  stroke width is my inference (§1 item 1), not a measurement. If it is wrong, Poisson is not ruled
+  out by this test.
+- Three capped profiles of `d` fit with about 0.5 mm to spare at their best parameters. The values
+  the proof of concept ships (z0 3.2, H 14.75, a 9, p 1.5) keep 0.25 mm, closest at `d` = 1. The `sqrt_cap` has a slope break
   where it meets the plateau. The `smooth_cap`, `z0 + (H−z0)·√(1−(1−min(d/a,1))^p)`, has none.
 - With the reach `a` held at 8 mm or less, the quarter ellipse (the earlier coaster formula, p = 2)
   no longer fits (−0.04 mm at a = 8); the smooth cap still does (0.50 mm at a = 8, p = 1.2).
@@ -249,14 +261,20 @@ Run with `uv run --with numpy --with scikit-image --with fonttools --with skia-p
 | A | Fredoka 700, grow 2 | 89.2 × 86.0 × 29.5 | 0 | 76.2 × 20.8 (two legs) | 38.0 | 486 / 1014 |
 | R | Fredoka 700, grow 2 | 73.0 × 86.2 × 29.5 | 0 | 61.3 × 20.8 | 29.9 | 397 / 950 |
 | N | Fredoka 700, grow 2 | 80.2 × 86.2 × 29.5 | 0 | 73.6 × 21.1 | 36.6 | 14 / 230 |
+| P | Fredoka 700, grow 2 | not logged | 0 | 22.7 × 21.1 | **−4.8 (falls)** | not logged |
+| F | Fredoka 700, grow 2 | not logged | 0 | 22.4 × 20.8 | **−2.6 (falls)** | not logged |
+| 7 | Fredoka 700, grow 2 | not logged | 0 | 24.1 × 20.8 | 3.4 | not logged |
 
 - Every letter's mesh is closed (every edge used by exactly two faces), each built in 2 to 5 s.
 - Every band check on every letter passed (median half-depth of front points, binned by `d`).
+- P and F fail the balance check: the centre of mass hangs 4.8 and 2.6 mm past the end of the
+  single stem's foot. 7 stands with 3.4 mm to spare. These are three of the four letters the
+  maker moves for balance (§1).
 - Fredoka's `R` is drawn as overlapping contours. The tool refused it until fontTools'
   `removeOverlaps` (which needs skia-pathops) merged them. This matches the earlier coaster
   research, which predicted bubble faces would carry overlaps (§2.3 item 4 there).
 - Fredoka Bold at this height already has largest half-widths of 13.7 to 17.9 mm with a 2 mm grow;
-  the bought letters reach 14 to 23 mm. Our letters come out 3 to 9 mm narrower than the bought
+  the bought letters reach 14 to 23 mm. Our letters come out 3 to 10 mm narrower than the bought
   ones, and 6.4 mm shallower (29.5 against 35.9 mm, see §1 item 2).
 - "Balance margin" is the distance from the centre of mass to the nearer end of the foot, along
   the letter's width. It is a solid-body centroid; a print with 8% infill and 3 walls has a

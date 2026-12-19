@@ -90,19 +90,39 @@ CANDIDATES = {
 }
 
 
+# The start values tools/balloon_letter_poc.py ships (z0, H, a, p).
+POC_START = (3.2, 14.75, 9.0, 1.5)
+
+
+def best_fit(fn, grids):
+    best = (float("-inf"), None)
+    for params in itertools.product(*grids):
+        s = score(fn, params)
+        if s > best[0]:
+            best = (s, params)
+    return best
+
+
 def main() -> int:
+    global HALF_WIDTHS
     for name, (fn, grids) in CANDIDATES.items():
-        best = (float("-inf"), None)
-        for params in itertools.product(*grids):
-            s = score(fn, params)
-            if s > best[0]:
-                best = (s, params)
-        s, params = best
+        s, params = best_fit(fn, grids)
         shown = " ".join(f"{v:.3f}" for v in params)
         curve = fn(D, HALF_WIDTHS[0], *params)
         print(f"ev=fit candidate={name} worst_margin_mm={s:.2f} "
               f"inside_bands={'yes' if s >= 0 else 'no'} params=[{shown}] "
               f"z_at_d(w=14)=[{' '.join(f'{v:.1f}' for v in curve)}]")
+    # The values the proof of concept ships, scored the same way.
+    print(f"ev=score candidate=smooth_cap_poc_start params={list(POC_START)} "
+          f"worst_margin_mm={score(smooth_cap, POC_START):.2f}")
+    # Poisson with a seam offset, one stroke width at a time: does any single width fit?
+    both = HALF_WIDTHS
+    for w in both:
+        HALF_WIDTHS = (w,)
+        s, params = best_fit(*CANDIDATES["baran_with_seam_z0"])
+        print(f"ev=fit_one_width candidate=baran_with_seam_z0 half_width={w} "
+              f"worst_margin_mm={s:.2f} params=[{' '.join(f'{v:.3f}' for v in params)}]")
+    HALF_WIDTHS = both
     return 0
 
 

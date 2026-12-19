@@ -39,15 +39,22 @@ Build a small Python tool that treats the letter as a **field**, not as a mesh:
 7. Write an STL and check it: closed, the profile bands, the foot, the balance, the overhang.
 
 A working proof of concept is in this PR: `tools/balloon_letter_poc.py`. It builds L, Y, A, R and
-N in 2 to 5 s each. Each mesh is closed and each passes every profile band
+N in 2 to 5 s each. Each mesh is closed and each passes every profile band. It is 29.5 mm deep,
+not the bought 35.9 mm (§6)
 ([research §6.2](../research/balloon-letters-b.md#62-a-whole-letter--toolsballoon_letter_pocpy)).
 
 Why this route:
 
-- **It fits the measured profile.** A capped profile stays inside every measured band for the
-  narrowest and the widest stroke at once, with 0.5 mm to spare. The textbook inflation (Baran's
-  square-root Poisson, also used by Monster Mash) cannot: its depth grows with stroke width, and it
-  misses a band by 3.26 mm at its best scale ([research §6.1](../research/balloon-letters-b.md#61-which-profile-formula-fits-the-measured-bands--toolsballoon_profile_fitpy)).
+- **It fits the table.** A capped profile stays inside every band of the measured table for the
+  narrowest and the widest stroke at once: 0.5 mm to spare at its best fit, 0.25 mm with the values
+  we ship. The textbook inflation (Baran's square-root Poisson, also used by Monster Mash) does not
+  fit if the same bands hold at every stroke width: its depth grows with stroke width. It misses a
+  band by 2.89 mm at its best scale; it fits the narrowest stroke alone, on a band edge, but misses
+  the widest stroke alone by 1.16 mm ([research §6.1](../research/balloon-letters-b.md#61-which-profile-formula-fits-the-measured-bands--toolsballoon_profile_fitpy)).
+  That the bands hold at every width is our inference from pooled medians, not a measurement (K1).
+- **It does not fit the total depth.** No profile that depends only on `d` and stays in the
+  14 to 15.5 mm plateau band can reach the bought 35.9 mm depth: that needs a half-depth near
+  18 mm. This is the same kind of miss as Poisson's, on a number the table does not explain (§6).
 - **It needs no boolean union.** Joining the body, the bead and the foot is `min` and `max` on
   numbers. bikar has no union, and this route does not need one.
 - **It is closed by construction.** Marching cubes (Lewiner) on one field gives one closed
@@ -91,7 +98,7 @@ default yet: a print must confirm them first, then a calibration bet is register
 |---|---|---|
 | `z0`, seam-band half-height at the outline | 3.2 mm | Fitted to the bands (`tools/balloon_profile_fit.py`). |
 | `H`, plateau half-depth | 14.75 mm | Fitted; measured plateau 14 to 15.5 mm. |
-| `a`, reach of the puff (where the plateau starts) | 9.0 mm | Fitted range 8 to 11 mm keeps 0.5 mm margin. Smaller `a` means fewer medial creases (§6). |
+| `a`, reach of the puff (where the plateau starts) | 9.0 mm | Best fit is 10.8 mm (0.50 mm margin, with p 1.5); 8 mm with p 1.2 also keeps 0.50 mm; the shipped 9 mm with p 1.5 keeps 0.25 mm. Smaller `a` means fewer medial creases (§6). |
 | `p`, roundness of the shoulder | 1.5 | Fitted. `p` = 1 is a slope break; `p` = 2 is a quarter ellipse. |
 | Foot depth (front to back) | 20 mm | Middle of the measured 18 to 25 mm. The tool solves the cut: `Z(c) = 10` gives `c` = 2.2 mm in from the outline. |
 | Letter height | 86.6 mm | Measured target. |
@@ -137,13 +144,17 @@ follows the repo rule to try a join in print rather than decide from a picture.
   Fixes, if needed: a smaller `a`, a larger grow (rounds corners), or blurring `d` before the
   profile.
 - **Depth.** Our letters are 29.5 mm deep; the bought ones are 35.9 mm. The median table cannot
-  explain the extra 6.4 mm (research §1). We match the table, not the total depth.
-- **Width.** Our letters are 3 to 9 mm narrower than the bought ones at the same height. Fredoka's
+  explain the extra 6.4 mm (research §1). We match the table, not the total depth, and no check
+  here tests depth. A slow rise past `a` (a new term) could close it once we know where the
+  extra depth sits.
+- **Width.** Our letters are 3 to 10 mm narrower than the bought ones at the same height. Fredoka's
   width axis (`wdth` up to 125) or a larger grow can close it. Not tried.
 - **Counters.** A larger grow closes the counters of A and R. The tool does not yet check counter
   width.
 - **Balance is a solid-body estimate.** The tool checks the centre of mass of a solid letter.
-  A print with 8% infill has a different centre of mass. Y stands on a 22.8 mm foot.
+  A print with 8% infill has a different centre of mass. Y stands on a 22.8 mm foot, far shorter
+  than the bought 50 to 73 mm patches. P and F fall over as drawn (§8); their legs need moving,
+  as the maker does.
 
 ## 7. First prototype plan
 
@@ -168,26 +179,33 @@ follows the repo rule to try a join in print rather than decide from a picture.
    out the foot, and takes the median half-depth of each bin. Every bin must sit inside its band.
    These bins pool all strokes of the letter; part 1 is what holds each stroke width.
 
-- PASS: part 1, the smooth cap gives a worst margin of +0.50 mm (all bands, both widths). Part 2,
+This check does not test the total depth (§6).
+
+- PASS: part 1, the shipped smooth cap (z0 3.2, H 14.75, a 9, p 1.5) gives a worst margin of
+  +0.25 mm (all bands, both widths; the script prints `smooth_cap_poc_start ... 0.25`). Part 2,
   the drawn L gives medians 3.25, 6.25, 7.75, 9.58, 11.05, 11.95, 13.56 mm against bands 2.6–3.8,
   5.4–6.8, 6.7–8.1, 8.4–10.1, 9.8–11.6, 11–12.8, 12.6–14.2: all inside.
 - FAIL: part 1, the square-root Poisson profile at its best scale (`k` = 0.575, set by the widest
   stroke): on the narrowest stroke it gives 9.3 mm at `d` = 6, under the 12.6 mm band edge. The
-  script prints `worst_margin_mm=-3.26`.
+  script prints `worst_margin_mm=-3.26`. With a seam offset, held to the widest stroke alone, it
+  still prints `-1.16`.
 
 **Validator:** the stand check. The mesh must be closed (every edge used by exactly two faces).
 The foot must be 18 to 25 mm deep. The solid centre of mass must sit over the foot, across the
 letter's width.
 
+The check tests foot depth, not foot length.
+
 - PASS: Fredoka Y, grow 2: zero open edges, foot 21.0 mm deep, centre of mass at x = 38.4 mm over
-  a foot from 26.7 to 49.5 mm (11.1 mm margin).
-- FAIL: a letter whose centre of mass falls outside its foot, such as an italic or a `7` with no
-  leg moved. Not built yet; this is why the maker moves the legs of F, P, 4 and 7. The tool fails
-  with `over_foot=no` and exit 1.
+  a foot from 26.7 to 49.5 mm (11.1 mm margin). Its foot is only 22.8 mm long.
+- FAIL: Fredoka P, grow 2, as drawn: centre of mass at x = 29.1 mm, foot from 1.6 to 24.3 mm,
+  so it hangs 4.8 mm past the foot. The tool logs `over_foot=no` and exits 1. F fails the same way
+  (2.6 mm). These are letters the maker moves for balance; 7 passes with only 3.4 mm.
 
 ## 9. Read against itself (K7)
 
-- The PASS example in §8 uses the same profile as §4 (z0 3.2, H 14.75, a 9, p 1.5): yes.
+- The PASS example in §8 uses the same profile as §4 (z0 3.2, H 14.75, a 9, p 1.5), and scores
+  that set (+0.25 mm), not the best fit (+0.50 mm): yes.
 - The foot example: `Z(2.2)` with those values is 10.0 mm, so the body is 20 mm deep at the cut,
   inside 18 to 25. The tool reads 21.1 mm because the wrinkle ripple (±0.5 mm, strongest 3 mm in)
   adds to both faces there. So the wrinkle amplitude moves the foot depth too.
@@ -211,5 +229,7 @@ letter's width.
 4. **The extra 6.4 mm of depth** in the bought letters: a slow rise at the widest joins, wrinkle
    peaks, or something else? A measurement of the bought set's depth against `d` beyond 6 mm, at
    the joins, would settle it.
-5. **Seam and wrinkle look.** No numbers exist for the bought set's seam or wrinkles. The render
+5. **Feet for P, F (and likely 4).** They fall over as drawn. Move the leg, widen the foot, or add
+   a flat stand? Not designed yet.
+6. **Seam and wrinkle look.** No numbers exist for the bought set's seam or wrinkles. The render
    shows a beaded seam; a real foil seam is flatter and wider. Omar judges this on the first print.
