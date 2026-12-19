@@ -188,3 +188,24 @@ export function writePlacements(
   if (left.length > 0) throw new Error(`no object in the arranged plate for ${left.join(", ")}`);
   return modelXml.replace(build, moved);
 }
+
+/**
+ * Put every object of `Metadata/model_settings.config` on bed 1. The group layout places every
+ * piece on one bed, but Studio's stock arrange (the first pass) may have spread them over several
+ * and listed each under its own `<plate>`; left so, a piece moved onto bed 1 stays listed under bed
+ * 2, bed 2 holds nothing inside it, and the slice fails ("plate 2: Nothing to be sliced",
+ * balloon-names-1, 2026-12-19). Every later `<plate>`'s instances join the first, and the later
+ * blocks go. PURE. A config with one plate, or none, comes back unchanged.
+ */
+export function onePlate(settingsXml: string): string {
+  const plates = settingsXml.match(/[ \t]*<plate>[\s\S]*?<\/plate>\r?\n?/g) ?? [];
+  if (plates.length < 2) return settingsXml;
+  const instances = plates.slice(1).flatMap((b) => b.match(/[ \t]*<model_instance>[\s\S]*?<\/model_instance>\r?\n?/g) ?? []);
+  const first = plates[0]!;
+  const lastInstance = [...first.matchAll(/<\/model_instance>\r?\n?/g)].pop();
+  const at = lastInstance ? lastInstance.index! + lastInstance[0].length : first.lastIndexOf("  </plate>");
+  const merged = first.slice(0, at) + instances.join("") + first.slice(at);
+  let out = settingsXml.replace(first, merged);
+  for (const b of plates.slice(1)) out = out.replace(b, "");
+  return out;
+}

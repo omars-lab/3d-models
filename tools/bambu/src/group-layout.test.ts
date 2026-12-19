@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkGroups } from "./commands/compose.js";
-import { BLOCK_GAP_MM, footprintCentres, layoutGroups, overlaps, writePlacements, type LayoutPiece } from "./group-layout.js";
+import { BLOCK_GAP_MM, footprintCentres, layoutGroups, onePlate, overlaps, writePlacements, type LayoutPiece } from "./group-layout.js";
 
 const bed = { x: 256, y: 256 };
 
@@ -112,5 +112,24 @@ describe("footprintCentres", () => {
 
   it("refuses an object whose mesh file is missing", () => {
     expect(() => footprintCentres(model, new Map([["/3D/Objects/a.model", square]]))).toThrow(/object 4: no mesh file/);
+  });
+});
+
+describe("onePlate", () => {
+  const inst = (id: string) => `      <model_instance>\n        <metadata key="object_id" value="${id}"/>\n      </model_instance>\n`;
+  const plate = (n: number, ids: string[]) =>
+    `  <plate>\n    <metadata key="plater_id" value="${n}"/>\n${ids.map(inst).join("")}  </plate>\n`;
+
+  it("moves a spilled bed's objects onto bed 1 and drops the empty bed (balloon-names-1)", () => {
+    const xml = `<config>\n  <object id="2"/>\n${plate(1, ["2", "4"])}${plate(2, ["6"])}</config>\n`;
+    const out = onePlate(xml);
+    expect(out.match(/<plate>/g)).toHaveLength(1);
+    expect([...out.matchAll(/object_id" value="(\d+)"/g)].map((m) => m[1])).toEqual(["2", "4", "6"]);
+    expect(out).not.toContain('plater_id" value="2"');
+  });
+
+  it("leaves a one-bed config as it is", () => {
+    const xml = `<config>\n${plate(1, ["2"])}</config>\n`;
+    expect(onePlate(xml)).toBe(xml);
   });
 });

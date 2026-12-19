@@ -256,11 +256,17 @@ export interface SettingMismatch {
  * flattened presets, 2026-09-26: each held exactly the chain's first element. Kept as a named list,
  * not a general "a list may collapse to its head" rule, so a new collapse on a new Studio build
  * fails loudly and gets looked at.
+ *
+ * The two `_softening_` / `_heat_distortion_` drying keys joined on 2026-12-19: the balloon-yara-1
+ * slice on Bambu PLA Silk held "45" and "50", the chain's first elements of ["45","45","60","60"]
+ * and ["50","50","65","65"]. Same family as the three above.
  */
 export const COLLAPSED_TO_FIRST = new Set([
   "filament_dev_ams_drying_ams_limitations",
+  "filament_dev_ams_drying_heat_distortion_temperature",
   "filament_dev_ams_drying_temperature",
   "filament_dev_ams_drying_time",
+  "filament_dev_drying_softening_temperature",
 ]);
 
 /** One scalar as Studio would print it back: trimmed, "AxB" points as "A,B", numbers by value. */

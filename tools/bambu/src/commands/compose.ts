@@ -52,7 +52,7 @@ import { recordProfileFrom } from "../header.js";
 import { platesDir, recordsDir, repoRoot } from "../paths.js";
 import { reportPlacement } from "./plate-checks.js";
 import { recipeHashOf, recipeIterationOf } from "../send-gate.js";
-import { footprintCentres, layoutGroups, writePlacements, type GroupLayout, type LayoutPiece, type PlacedPiece } from "../group-layout.js";
+import { footprintCentres, layoutGroups, onePlate, writePlacements, type GroupLayout, type LayoutPiece, type PlacedPiece } from "../group-layout.js";
 import { checkSupportBlocker, injectSupportBlockers, blockersByName, blockersMissing, type SupportBlocker } from "../support-blocker.js";
 import { readMember, writePlatePreview, readBeds, readPlacements, type Placement, type SlicedBed } from "../threemf.js";
 
@@ -600,7 +600,10 @@ async function writeObjectSettings(
       meshes.set(path, mesh);
     }
     mkdirSync(join(work, "3D"), { recursive: true });
-    if (placed) model = writePlacements(model, xml, placed, footprintCentres(model, meshes));
+    if (placed) {
+      model = writePlacements(model, xml, placed, footprintCentres(model, meshes));
+      settings = onePlate(settings); // the layout put every piece on bed 1; the stock arrange may not have
+    }
     if (blockers.size > 0) {
       // After the placements: the blocker sits in each object's own frame, so a move carries it along.
       const b = injectSupportBlockers(model, settings, meshes, blockers);
