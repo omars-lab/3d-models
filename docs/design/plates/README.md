@@ -49,8 +49,7 @@ Written by `python3 .claude/gates/plates_gate.py --write` from the plate pages a
 | 27 | [theme-midnight-blue-10101](theme-midnight-blue-10101.md) | waiting | 1 | 1.1 | 0.90 | ok | Midnight blue, one of its 2 plates: does its frame ×1 come out as the theme draws it, in PLA Basic Black (10101)? |
 | 28 | [theme-terracotta-souk-10101](theme-terracotta-souk-10101.md) | waiting | 1 | 1.1 | 0.90 | ok | Terracotta souk, one of its 4 plates: does its frame ×1 come out as the theme draws it, in PLA Basic Black (10101)? |
 | 29 | [theme-night-sky-13101](theme-night-sky-13101.md) | waiting | 1 | 1.1 | 0.89 | ok | Night sky, one of its 4 plates: does its frame ×1 come out as the theme draws it, in PLA Sparkle Onyx Black Sparkle (13101)? |
-| 30 | [balloon-lana-1](balloon-lana-1.md) | proposed | 2 | 11.1 | 0.18 | ok | Does LANA print clean in standing foil-balloon letters on the X2D, and stand up on a shelf? |
-| 31 | [balloon-yara-1](balloon-yara-1.md) | proposed | 2 | 11.8 | 0.17 | ok | Do the standing foil-balloon letters print clean on the X2D with the maker's settings, and does YARA stand up on a shelf? |
+| 30 | [balloon-names-1](balloon-names-1.md) | proposed | 2 | 22.7 | 0.09 | ok | Do YARA and LANA print clean in standing foil-balloon letters on the X2D with the maker's settings, and does each letter stand up on a shelf? |
 
 **Waiting on a build** (no recipe or slice yet, so no hours; highest value first): [pkt-2](pkt-2.md) (value 6), [sheets-05](sheets-05.md) (value 5).
 
