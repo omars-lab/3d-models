@@ -95,8 +95,10 @@ What this gives us (hedged): a real foil letter has (a) a seam flange round the 
 ## Q3. Printability
 
 - **Bambu support threshold**: BambuStudio `support_threshold_angle` default 30°, measured from horizontal [repo: [print-validation-grounding-audit.md](print-validation-grounding-audit.md), row 2, which cites `PrintConfig.cpp`]. The bought letters use 30° tree supports (brief).
-- [calc] **Where a standing balloon needs support.** On a downward-facing edge (the underside of an arm, the bottom of a bowl), the surface leaves the seam horizontal and turns toward vertical as d grows. Surface angle from horizontal = atan(1/z′(d)). With the elliptic profile (z_edge 3.2, top 14.75, reach 10 mm), z′ falls below tan 60° at d ≈ 1.7 mm, where z ≈ 9.6 mm. So a band about 1.7 mm wide, each side of the seam, plus the seam ridge itself, is under 30° on every downward edge. That matches the maker's need for supports.
-- [calc] **The foot.** Cutting the letter flat at height c above the glyph's lowest point gives a contact patch 2·z(c) deep: c = 1.5 → 18.6 mm, 2.5 → 21.7 mm, 4 → 24.9 mm. The measured patch is 18 to 25 mm deep, so a cut 1.5 to 4 mm up reproduces it. Patch length at c = 2.5: L 58.0 mm, A 73.5 mm (across both legs, gap included), Y 18.0 mm (one stem). The bought Y's patch is not in the brief.
+- [calc] **Where a standing balloon needs support.** On a downward-facing edge (the underside of an arm, the bottom of a bowl), the surface leaves the seam horizontal and turns toward vertical as d grows. Surface angle from horizontal = atan(1/z′(d)). z′ falls below tan 60° at d ≈ 1.7 mm for both profile pairs tried. Note the axes: 1.7 mm is the *height* of the band, measured up the letter from the seam. In *depth* it is wide. With z_edge 2.4, top 14.75, reach 12 it runs out to z ≈ 8.7 mm each side, so 17.4 mm of the 29.5 mm depth is under 30°, and that includes the flat band at the outline, a ceiling 2·z_edge = 4.8 mm wide. (With z_edge 3.2, reach 10: out to 9.6 mm, 19.2 of 29.5 mm, ceiling 6.4 mm.) Plus the seam ridge. That matches the maker's need for supports.
+- [calc] **The foot.** Cutting the letter flat at height c above the glyph's lowest point gives a contact patch 2·z(c) deep: with z_edge 2.4, reach 12: c = 2 → 18.5 mm, 3 → 21.1 mm, 4 → 23.2 mm (with z_edge 3.2, reach 10: 1.5 → 18.6, 2.5 → 21.7, 4 → 24.9). The measured patch is 18 to 25 mm deep, so a cut 2 to 4 mm up reproduces it.
+- [calc] **Balance**, a first estimate from the depth map (not a mesh), offset glyphs, cut 3 mm up, centre of mass weighted by depth, seen from the front: offset L patch 57.0 mm long, centre of mass 18.7 mm in from the nearer end; Y patch 18.8 mm, 9.3 mm in; A patch 75.2 mm (both legs and the gap). F, P and 4 put the centre of mass outside the patch (by 2.6, 4.4 and 3.4 mm), and 7 has 3.9 mm to spare. The brief says the maker nudges exactly F, P, 4 and 7. This estimate found the same four with no hint.
+- [calc] **Counters.** `offset(r=4)` on a size-70 Fredoka A closes its counter (OpenSCAD reports 1 contour); `r=2` keeps it, `r=3` closes it. The unoffset counter is about 9 mm across. R keeps its counter at `r=4`.
 - [calc] **Two halves split at the seam plane.** Each half is a height field z = H(x,y) ≥ 0 standing on its flat seam face. Every surface normal of a height field points up or sideways, never down, so nothing overhangs. The seam ridge half sits on the bed.
 - Split-and-glue letters and balloons exist on MakerWorld and Printables; some say "No supports required"; a CGTrader foil alphabet says it "required support" [snippet]. <https://www.cgtrader.com/3d-print-models/art/signs-logos/foil-balloon-number-and-alphabet>, <https://printables.com/model/517938-balloon-letters>
 - **Domes and layer steps**: the hats work found variable layer height (Adaptive about 0.8, Smooth radius 5) is the slicer setting that matters for near-flat crowns [repo: [smooth-curved-prints-consolidated.md](smooth-curved-prints-consolidated.md)]. This transfers to the balloon's flat plateau because both are a near-horizontal top printed in layers; it does not transfer to the near-vertical seam band.
@@ -118,9 +120,11 @@ What it does: reads an OpenSCAD-exported glyph SVG, scales it to 86.6 mm tall, c
 
 Glyphs: Fredoka "L", "A", "Y" at size 80, and "Lo" = `offset(r=4)` of a size-70 "L".
 
-Run 1, distance rule, `z_edge 3.2, z_top 14.75, reach 10, n 2`, Poisson scale fitted per glyph: every scored row (0.5, 1, 2, 3, 4, 6 mm and the centre) PASSES for all four glyphs. The fitted Poisson scale k was 0.738 (L), 0.570 (Lo), 0.635 (A), 0.723 (Y): it has to change by 30% between glyphs to hold the plateau.
+Run 1, distance rule, `z_edge 3.2, z_top 14.75, reach 10, n 2`, Poisson scale fitted per glyph: every scored row (0.5, 1, 2, 3, 4, 6 mm and the centre) PASSES for all four glyphs, but d = 0.5, 1 and 2 only on the 0.5 mm slack (6.81 to 6.84 against 6.8; 8.23 to 8.26 against 8.1; 10.13 to 10.14 against 10.1).
 
-Run 2, sweep on "L" (z_edge 2.4): reach 9 or 12 with n = 2 pass every row; n = 1.5 or 3 fail 1 to 6 rows. So the measured profile is close to a quarter ellipse, and reach is only loosely pinned (9 to 12 mm both pass).
+Run 1b, `z_edge 2.4, reach 12` (now the tool's defaults): every scored row lands inside the measured range with no slack, on all four glyphs (for example d = 0.5: 5.93 to 5.96; d = 2: 9.23 to 9.24; centre 14.36 to 14.75). The fitted Poisson scale k was 0.738 (L), 0.570 (Lo), 0.635 (A), 0.723 (Y): it has to change by 30% between glyphs to hold the plateau.
+
+Run 2, sweep on "L", all at z_edge 2.4 (not 3.2): reach 9 or 12 with n = 2 pass every row; n = 1.5 or 3 fail 1 to 6 rows. So the measured profile is close to a quarter ellipse, and reach is only loosely pinned (9 to 12 mm both pass).
 
 Run 3, Poisson with one fixed k = 0.738 (fitted on L):
 
@@ -131,7 +135,7 @@ A:  0.5 to 6.0 all PASS, centre 16.61 FAIL (want 14.0 to 15.5)
 
 The d = 0 row is not scored. Both rules have a vertical tangent at the outline, so the median in a 0 to 0.125 mm bin depends on where the grid falls (3.2 for L, whose straight edges land on grid nodes; 4.5 to 5.9 elsewhere). How the brief's "0 mm" was sampled is unknown.
 
-Crease measure (largest second difference of depth, 2 mm or more inside): distance rule 0.078 to 0.121, Poisson 0.046 to 0.061 (mm per cell²). The distance rule's crease is about twice the Poisson one. I have no threshold for "visible" yet.
+Crease measure (largest second difference of depth, 2 mm or more inside): distance rule 0.078 to 0.121, Poisson 0.046 to 0.061 (mm per cell²). The distance rule reads higher on every glyph. The measure also picks up the profile's own curvature near d = 2 mm, so this is a hint, not a crease measurement. I have no threshold for "visible" yet.
 
 Two observations that point beyond the brief:
 
