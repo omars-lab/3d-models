@@ -1,0 +1,135 @@
+{
+  "$schema": "./settings-reasons.schema.json",
+  "schema": "naqsh.print-settings.reasons.v1",
+  "subject": {
+    "preset": "tools/bambu/presets/foil-balloon-standing-0.16.json"
+  },
+  "reasons": {
+    "process:enable_support": {
+      "why": "The round bottoms and the curve undersides need holding up.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:support_threshold_angle": {
+      "why": "The maker's 30 degree threshold for tree supports.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:wall_loops": {
+      "why": "Three walls for a puffy letter that is mostly shell.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:wall_generator": {
+      "why": "The maker's choice: Arachne walls.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:wall_transition_angle": {
+      "why": "Set with Arachne in the maker's project.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:precise_outer_wall": {
+      "why": "Set in the maker's project.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:top_shell_layers": {
+      "why": "Seven top layers so the light infill does not show through.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:top_shell_thickness": {
+      "why": "Set with the top layers in the maker's project.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:bottom_shell_layers": {
+      "why": "Set in the maker's project.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:sparse_infill_density": {
+      "why": "8% infill: a light letter that is mostly walls.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:sparse_infill_pattern": {
+      "why": "Gyroid infill, as the maker set it.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:top_one_wall_type": {
+      "why": "Set in the maker's project.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:brim_type": {
+      "why": "No brim, as the maker prints it.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:outer_wall_speed": {
+      "why": "A slow 40 mm/s outer wall for a smooth silk face.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:inner_wall_speed": {
+      "why": "Set in the maker's project.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:top_surface_speed": {
+      "why": "Set in the maker's project.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:outer_wall_acceleration": {
+      "why": "Lower acceleration on the outer wall for an even face.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    },
+    "process:top_surface_acceleration": {
+      "why": "Set in the maker's project.",
+      "source": {
+        "kind": "maker",
+        "ref": "3D Printed Mom's Bambu Studio project, as the balloon-names-1.yaml header lists it (2026-12-19)"
+      }
+    }
+  }
+}
