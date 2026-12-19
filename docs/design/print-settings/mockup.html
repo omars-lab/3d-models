@@ -73,7 +73,7 @@ textarea { width:100%; font:inherit; font-size:.85rem; border:1px solid var(--li
   </div>
   <div class="tabs"><span class="on">Process</span><span>Filament (0 changed)</span><span>Per piece (0)</span><span>Machine (0)</span></div>
   <table class="diff">
-    <thead><tr><th>Setting</th><th>Stock</th><th>This plate</th><th>Why</th></tr></thead>
+    <thead><tr><th>Setting</th><th>Bambu stock</th><th>This plate</th><th>Why</th></tr></thead>
     <tbody>
       <tr class="group"><td colspan="4">Speed</td></tr>
       <tr><td class="k">Outer wall speed<code>outer_wall_speed</code></td><td><span class="stock">200 / 50 mm/s</span></td><td><span class="ours">40 mm/s</span></td><td>Silk shines when the outer wall is slow and even; Bambu says 40–60. <a href="#">Bambu silk guide</a></td></tr>
@@ -84,7 +84,7 @@ textarea { width:100%; font:inherit; font-size:.85rem; border:1px solid var(--li
       <tr class="group"><td colspan="4">Strength</td></tr>
       <tr><td class="k">Wall loops<code>wall_loops</code></td><td><span class="stock">2</span></td><td><span class="ours">3</span></td><td><span class="flag">No reason yet. From the maker's project.</span></td></tr>
       <tr><td class="k">Sparse infill density<code>sparse_infill_density</code></td><td><span class="stock">15%</span></td><td><span class="ours">8%</span></td><td><span class="flag">No reason yet. From the maker's project.</span></td></tr>
-      <tr><td class="k">Brim type<code>brim_type</code></td><td><span class="stock">auto (built-in)</span></td><td><span class="ours">none</span></td><td><span class="flag">No reason yet.</span> See suggestion S-4.</td></tr>
+      <tr><td class="k">Brim type<code>brim_type</code></td><td><span class="stock">auto (built-in)</span></td><td><span class="ours">none</span></td><td><span class="flag">No reason yet.</span> See suggestion S3.</td></tr>
       <tr class="noop"><td class="k">Layer height<code>layer_height</code></td><td>0.16 mm</td><td><span class="ours">0.16 mm</span></td><td><span class="flag">Same as stock: this line changes nothing. Remove it from the preset.</span></td></tr>
       <tr class="noop"><td class="k">Seam position<code>seam_position</code></td><td>aligned</td><td><span class="ours">aligned</span></td><td><span class="flag">Same as stock: remove.</span></td></tr>
     </tbody>
@@ -97,7 +97,7 @@ textarea { width:100%; font:inherit; font-size:.85rem; border:1px solid var(--li
   <div class="banner"><b>Accepting changes the plate.</b> The change goes into the recipe or its preset as iteration 2. Your approval of iteration 1 is reset (D-097), and the plate is sliced again for new minutes and grams.</div>
   <div class="cards">
     <div class="card">
-      <div class="small muted">S-1 · Filament · Nozzle temperature</div>
+      <div class="small muted">S1 · Filament · Nozzle temperature</div>
       <div class="change"><span class="stock">230 °C</span> → <span class="ours">235 °C</span></div>
       <div class="why">Bambu's silk guide sets 235 °C for better layer bond and shine. X2D stock silk is 230.</div>
       <div class="trade">Trade: the maker's file printed at 220 °C, but that is Bambu's stock for Generic PLA Silk on a P2S, not a choice for these letters. Three numbers, no print yet: test on two letters.</div>
@@ -106,7 +106,7 @@ textarea { width:100%; font:inherit; font-size:.85rem; border:1px solid var(--li
       <div class="row"><button class="primary">Accept</button><button>Reject</button><button>Test both on one plate</button></div>
     </div>
     <div class="card">
-      <div class="small muted">S-2 · Filament · Don't slow down outer walls</div>
+      <div class="small muted">S2 · Filament · Don't slow down outer walls</div>
       <div class="change"><span class="stock">off</span> → <span class="ours">on</span></div>
       <div class="why">Keeps the outer wall at one speed on short layers, so the shine does not change near the top of each letter.</div>
       <div class="trade">Trade: short layers cool less. The letter tops are short layers; look at them in the preview.</div>
@@ -115,7 +115,7 @@ textarea { width:100%; font:inherit; font-size:.85rem; border:1px solid var(--li
       <div class="row"><button class="primary">Accept</button><button>Reject</button></div>
     </div>
     <div class="card">
-      <div class="small muted">S-4 · Process · Brim type</div>
+      <div class="small muted">S3 · Process · Brim type</div>
       <div class="change"><span class="stock">none</span> → <span class="ours">auto</span></div>
       <div class="why">Each letter is 86.6 mm tall on a small flat spot. Prusa advises a brim for tall objects with a small base.</div>
       <div class="trade">Trade: a ring to trim. The maker printed with no brim.</div>
@@ -124,7 +124,7 @@ textarea { width:100%; font:inherit; font-size:.85rem; border:1px solid var(--li
       <div class="row"><button class="primary">Accept</button><button>Reject</button></div>
     </div>
     <div class="card done">
-      <div class="small muted">S-3 · Filament · Cooling slowdown logic</div>
+      <div class="small muted">S4 · Filament · Cooling slowdown logic</div>
       <div class="change">uniform → consistent surface</div>
       <div class="verdict"><b>Rejected</b> 2026-12-19: “example: keep stock cooling for the first print” <span class="made-up">(made-up answer)</span></div>
     </div>
@@ -134,7 +134,7 @@ textarea { width:100%; font:inherit; font-size:.85rem; border:1px solid var(--li
 <section class="panel" id="compare">
   <div class="panel-head"><h2>Across iterations and prints</h2><span class="made-up">Iteration 2 and its print are made up for this mockup</span></div>
   <table class="matrix">
-    <thead><tr><th>Setting</th><th>Stock</th><th>It 1</th><th>It 2</th></tr></thead>
+    <thead><tr><th>Setting</th><th>Bambu stock</th><th>It 1</th><th>It 2</th></tr></thead>
     <tbody>
       <tr><td>Nozzle temperature</td><td>230</td><td>230</td><td><span class="changed">235</span></td></tr>
       <tr><td>Don't slow down outer walls</td><td>off</td><td>off</td><td><span class="changed">on</span></td></tr>

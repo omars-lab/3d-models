@@ -20,7 +20,7 @@ again. **not re-checked**: I took the researchers' word; the claim is not confir
 | # | Claim | Who | Re-check | Verdict |
 |---|---|---|---|---|
 | 1 | No published JSON Schema or key list for slicer process presets exists. | A and B | re-read OrcaSlicer `scripts/profile_library.schema.json` on main via `gh api`: draft 2020-12, `$id` orca.profile_library.v1, top-level properties `schema, version, channel, source, filaments, universal_filaments, printer_models`. A library of filaments and printers, not process keys. | **Agree, holds** for the set searched (K2: none of the sources both passes list). |
-| 2 | The key list is `PrintConfig.cpp`; B says 802 options at v02.09.02.65. | B (A names the file, no count) | re-read the file at tag v02.09.02.65 via `gh api`: 12,123 lines, 802 `this->add("…")` calls, **798 distinct names** (a few options are added twice, in more than one config class). | **B holds as a count of calls.** The key list has 798 names. |
+| 2 | The key list is `PrintConfig.cpp`; B says 802 options at v02.09.02.65. | B (A names the file, no count) | re-read the file at tag v02.09.02.65 via `gh api`: 12,123 lines, 802 `this->add("…")` calls, 801 distinct names (`preset_names` is added twice). | **B holds.** |
 | 3 | The installed Bambu Studio is 02.08.02.61 (A) or 02.09.02.65 (B). | **Disagree** | re-run: the app's `CFBundleShortVersionString` is 02.09.02.65 (installed 2026-12-07); its `BBL.json` profile bundle is 02.09.00.89. The researcher slice of balloon-names-1 writes `version` 02.09.02.65. 02.08.02.61 is the version that saved **the maker's project**. | **B is right.** A's "Studio 02.08.02.61 profiles" is wrong for this Mac; A's mockup header carries the same slip. A's measured numbers still hold (I reproduced them on 02.09, row 5). |
 | 4 | Studio's `different_settings_to_system` in our CLI-sliced 3MFs is nearly empty, so the diff must come from the preset chain. | A and B | re-run on the researcher slice (in this session's scratch folder): `['enable_prime_tower', '', '']`. | **Agree, holds.** |
 | 5 | The foil-balloon preset sets 24 keys: 14 differ from X2D 0.16 stock, 6 restate it, 4 are not in the stock chain (Studio's built-in default applies). | A and B | re-run with my own chain walker over the installed bundle: 24 = 14 + 6 + 4; the six are `layer_height, support_type, support_on_build_plate_only, seam_position, seam_slope_type, ironing_type`; the four are `wall_transition_angle, precise_outer_wall, top_one_wall_type, brim_type`. Built-in defaults re-read in `PrintConfig.cpp` v02.09.02.65: auto brim, 10, false, all top. | **Agree, holds.** |
@@ -58,12 +58,15 @@ reach the recipe", and its example suggests 220 °C from source `maker`.
    230 and 12.
 3. The maker's filament preset. `Generic PLA Silk @BBL P2S` in the installed bundle sets
    `nozzle_temperature` 220, `filament_max_volumetric_speed` 7.5, retraction 0.5, flow 0.98. The
-   same file at tag v02.08.02.61 (read via `gh api`) is identical. With its parent chain, all seven
+   same leaf file at tag v02.08.02.61 (read via `gh api`) is identical. Only the leaf file was
+   compared at that tag, not its parents. With its parent chain, all seven
    filament keys the maker's file lists in `different_settings_to_system` equal that stock by
    value. The maker's file writes 12 values where the preset has 3, which is a likely reason Studio
    flags them; I did not test that reason.
 4. The maker's process list. 7 of the 26 process keys the maker's file flags equal
-   `0.20mm Standard @BBL P2S` stock by value, among them `support_threshold_angle` 30. This
+   `0.20mm Standard @BBL P2S` stock by value, among them `support_threshold_angle` 30 and
+   `bottom_shell_layers` 3. Our preset copies both, and X2D 0.16 stock is 25 and 4, so both are
+   live changes on our printer that the maker did not choose. This
    comparison used the installed 02.09 bundle; the P2S 0.20 file differs from its 02.08.02.61
    copy in one block of three values, which none of the seven keys depends on, as far as I read.
 
@@ -77,8 +80,9 @@ reach the recipe", and its example suggests 220 °C from source `maker`.
   another printer do not transfer to Bambu silk on the X2D.
 - **Studio's flag list over-reports.** A key flagged in `different_settings_to_system` can equal
   stock. So "what the maker changed" must be a value comparison, never the flag list.
-- **The 30° support threshold is P2S stock, not a maker choice.** Both researchers' reasons call it
-  the maker's. On the X2D 0.16 preset (stock 25°) our 30 is a real change; its reason must say so.
+- **The 30° support threshold and the 3 bottom layers are P2S stock, not maker choices.** Both
+  researchers' reasons call the 30° the maker's. On the X2D 0.16 preset (stock 25° and 4 layers)
+  both are real changes; their reasons must say so, or the lines go.
 - **Limits.** The only slice is a researcher's scratch slice. The plate has not printed. So which
   temperature looks better on these letters is unknown; Bambu's guide says 235 °C.
 
@@ -100,7 +104,29 @@ reach the recipe", and its example suggests 220 °C from source `maker`.
   and brick-figures-3 have no approval at all; the other six have spent theirs on a send. None is
   production grade.
 
-## 4. Where they disagree, and which side the sources support
+## 4. Claims resting on a snippet, and what the design does with each
+
+| Claim | Who | What the design does |
+|---|---|---|
+| Tall thin parts: slow down with height, print copies together | A | Rule `tall.slow-down` is wants-cal: offered as a test piece only. |
+| Brim ears for corners | A | Not used. |
+| Prusa compare presets "transfers values left to right" | A | Not used; the hub copies Studio's own dialog instead. |
+| MakerWorld re-slices a print profile with the user's presets | A and B | Not used. |
+| Third-party silk ranges 215–230 °C, 30–50 mm/s | B | Not used; the silk rules rest on Bambu's page (fetched). |
+| OrcaSlicer "How to create profiles" (`inherits`, `instantiation`, `setting_id`) | A and B | Not used; the repo's own `preset-chain.ts` is the reference. |
+| PrusaSlicer 3MF file names | B | Not used. |
+
+## 5. What only one pass found
+
+- **A only:** a misspelled key we write passes the slice check (row 8); a single value over a
+  per-variant key breaks OrcaSlicer's "full width" rule; the 54 outer-wall G-code lines at 50 mm/s;
+  the hub runs as a launch agent next to Studio; the "confidence" field; option A vs B for the hash.
+- **B only:** prints paired with iterations by order (row 9); the maker's filament values
+  (row 10, re-read in section 2); 802 options in `PrintConfig.cpp`; Studio's unsaved-changes
+  dialog as the look Omar knows; the `intent` field; the iteration and Studio version on the sent
+  row; the plates index chip; the 390 px render.
+
+## 6. Where they disagree, and which side the sources support
 
 | Point | A | B | Source says |
 |---|---|---|---|

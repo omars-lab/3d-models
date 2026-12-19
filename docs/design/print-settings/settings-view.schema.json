@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/omars-lab/3d-models/blob/master/docs/design/print-settings/settings-view.schema.json",
+  "title": "The worked-out settings view of one plate, naqsh.print_settings_view.v1 (generated, never committed)",
+  "description": "Printed by the proposed `bambu settings <plate> --json` and read by the Print Hub. Every value is worked out on read: each iteration's recipe and presets are read at that iteration's commit, flattened, compared with the stock chain and Studio's built-in defaults, and joined with the stored reasons (print-settings.schema.json) and the plate's prints. Adapted from research pass A's view schema (PR #1097). docs/design/print-settings.md section 2.3.",
+  "type": "object",
+  "required": ["schema", "plate", "studio_version", "iterations", "suggestions", "lints"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "naqsh.print_settings_view.v1" },
+    "plate": { "type": "string" },
+    "studio_version": { "description": "The installed Bambu Studio whose bundled profiles gave today's stock, e.g. 02.09.02.65.", "type": "string" },
+    "iterations": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/iteration" } },
+    "suggestions": {
+      "description": "The stored suggestions, each with the value it would replace worked out from its iteration.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "address", "from", "to", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "address": { "type": "string" },
+          "from": { "$ref": "#/$defs/value" },
+          "to": { "$ref": "#/$defs/value" },
+          "status": { "enum": ["open", "accepted", "rejected", "superseded", "withdrawn"] }
+        }
+      }
+    },
+    "lints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["address", "kind", "line"],
+        "additionalProperties": false,
+        "properties": {
+          "address": { "type": "string" },
+          "kind": { "enum": ["restates-stock", "no-reason", "not-in-studio", "narrow-variant-key", "stock-moved"] },
+          "line": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "value": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }, { "type": "null" }] },
+    "iteration": {
+      "type": "object",
+      "required": ["iteration", "recipe", "commit", "commit_from", "profile", "settings", "runs"],
+      "additionalProperties": false,
+      "properties": {
+        "iteration": { "type": "integer", "minimum": 1 },
+        "recipe": { "description": "The recipe hash from approvals.yaml.", "type": "string", "pattern": "^[0-9a-f]{12}$" },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "commit_from": {
+          "description": "approval: the commit in the Approvals row's Covers cell (what Omar approved and what was sent). first-commit: no approval yet, so the first master commit whose recipe hashes to this iteration.",
+          "enum": ["approval", "first-commit"]
+        },
+        "profile": {
+          "type": "object",
+          "required": ["machine", "process", "filaments", "stock_process"],
+          "additionalProperties": false,
+          "properties": {
+            "machine": { "type": "string" },
+            "process": { "description": "As the recipe names it: a system preset name or a house preset path.", "type": "string" },
+            "stock_process": { "description": "The Bambu system preset the process inherits from.", "type": "string" },
+            "filaments": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "settings": { "description": "Every setting this iteration sets that is not plain stock, one row each.", "type": "array", "items": { "$ref": "#/$defs/row" } },
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["run", "outcome"],
+            "additionalProperties": false,
+            "properties": {
+              "run": { "description": "The run key, e.g. 2026-12-14-hats-1.", "type": "string" },
+              "outcome": { "type": "string" },
+              "studio_version": { "description": "From the sent row, when it carries one.", "type": "string" },
+              "paired_by": { "enum": ["iteration", "order"] },
+              "verdicts": { "type": "object", "additionalProperties": { "type": "integer" } },
+              "record": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "row": {
+      "type": "object",
+      "required": ["address", "state", "ours", "stock"],
+      "additionalProperties": false,
+      "properties": {
+        "address": { "type": "string" },
+        "label": { "type": "string" },
+        "category": { "description": "Studio's own category: Quality, Speed, Support, Strength, Others ...", "type": "string" },
+        "state": { "enum": ["differs", "replaces-builtin", "restates-stock"] },
+        "ours": { "$ref": "#/$defs/value" },
+        "stock": { "$ref": "#/$defs/value" },
+        "set_by": { "description": "Which layer set our value.", "enum": ["house-preset", "object-settings", "send"] },
+        "why": { "type": "string" },
+        "source": { "type": "object" },
+        "changed_from_previous": { "type": "boolean" }
+      }
+    }
+  }
+}

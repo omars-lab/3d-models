@@ -40,8 +40,10 @@ Each item was found by both passes unless marked, and re-checked
 5. **Prints are matched to iterations by order** (B only). The hub pairs "sent" rows with Approvals
    rows by index. A missing or out-of-order row shifts every pairing after it.
 6. **"The maker's settings" is not a value list** (checker). Studio's flag list in the maker's
-   project flags keys that equal stock. The maker's 220 °C is stock Generic PLA Silk on a P2S, and
-   the 30° threshold is P2S stock. "What the maker changed" must be a value comparison.
+   project flags keys that equal stock. The maker's 220 °C is stock Generic PLA Silk on a P2S. The
+   30° threshold and 3 bottom layers are P2S stock too, yet on the X2D they are live changes
+   (X2D 0.16 stock is 25° and 4 layers) that nobody chose. "What the maker changed" must be a
+   value comparison.
 7. **No reason is written for any changed key.** None of the 24 balloon keys has one, outside the
    recipe's header comment.
 
@@ -55,7 +57,7 @@ The rule is "store decisions, work out the rest".
 | Why a house preset key differs from stock | **Stored, new** | tools/bambu/presets/NAME.reasons.json |
 | Why a plate-level choice differs (piece setting, blocker, filament, plate type) | **Stored, new** | docs/design/plates/PLATE.settings.json |
 | What the plate is for (`intent`) | **Stored, new**, asked once | the plate file |
-| Each suggestion and Omar's yes or no, in his words | **Stored, new** | the plate file (or the preset file, for a preset-wide change) |
+| Each suggestion and Omar's yes or no, in his words | **Stored, new** | the plate file only; a suggestion that changes a shared preset is filed on the plate that prompted it |
 | The iteration and Studio version a send used | **Stored, new** (they happened) | the print log's `sent` row, copied from the slice's warnings sidecar |
 | Stock value, diff, state of each key | Worked out | `bambu settings` |
 | Which prints came from which iteration | Worked out | the `sent` rows (by iteration, no longer by order) |
@@ -95,6 +97,20 @@ preset can slice differently with no new iteration. The design covers this in tw
   are in git there). This needs the network; a cache per version is the fallback.
 
 Whether to also save a snapshot of the resolved settings at each send is open call 1.
+
+### 2.3 The view `bambu settings` prints
+
+Its shape is [settings-view.schema.json](print-settings/settings-view.schema.json) (adapted from
+A's view schema). For each iteration it gives the commit it read, the profile, one row per
+setting that is not plain stock (address, label, Studio category, state, ours, stock, which layer
+set ours, why, changed from the iteration before), and the runs. It also gives each suggestion with
+its worked-out "from" value, and the lints. It is never committed.
+
+**Which commit an iteration is read at.** A sent or approved iteration is read at the commit in its
+Approvals row's Covers cell ("iteration 2 @ 1d2e1ff5c0" names a master commit): the state Omar
+approved. An iteration with no approval is read at the first master commit whose recipe hashes to
+it. Until build step 1 lands, a preset can change after that commit without a new hash, which is
+one more reason the approval commit wins.
 
 ## 3. The JSON Schema
 
@@ -136,21 +152,28 @@ suggestion's value reached its iteration.
 **Examples** (in [print-settings/examples/](print-settings/examples/)):
 [balloon-names-1.settings.json](print-settings/examples/balloon-names-1.settings.json) (passes),
 [foil-balloon-standing-0.16.reasons.json](print-settings/examples/foil-balloon-standing-0.16.reasons.json)
-(passes), and
+(passes the schema; it is partial, 3 of 18 live keys, so it would fail the reasons check in
+section 6), and
 [fail-accepted-without-words.settings.json](print-settings/examples/fail-accepted-without-words.settings.json)
-(fails). The suggestions in the examples are proposals, not Omar's answers. The command and its
+(fails). The suggestions in the examples are proposals, not Omar's answers. A preset file may hold
+reasons only; the schema refuses `suggestions` or `intent` on it. The command and its
 output are in section 6.
 
 ## 4. The skill: `tune-settings`
 
-**New, or part of print-model?** print-model plans a *new* model up to the slice. Its supports,
+**New, or part of print-model?** On 2026-09-16 Omar put settings reasoning inside print-model
+(filament, orientation, settings, plan), and its description already answers "what
+settings/orientation for X?". So the triggers overlap. The split this design proposes: print-model
+keeps "what settings for this *new* model"; `tune-settings` takes a plate recipe that exists.
+print-model plans a *new* model up to the slice. Its supports,
 infill and brim step is advice for that first plan, and it never edits a recipe that exists. Settings
 work on an existing plate (bedface, hats, balloon) has no front door today. Both passes chose a new
 skill; so does this design. print-model is left unchanged now. Pointing its settings step at
 `tune-settings` changes an existing skill's behaviour, so it waits for an A/B test (build step 7).
 
 The precedent docs ([dsl-extension](process/dsl-extension-skill-evaluation.md),
-[issue-register](process/issue-register-evaluation.md)) found a gate beats a skill. The enforced
+[issue-register](process/issue-register-evaluation.md)) each found the proposed mechanism mostly
+built already and chose a detector over a new skill. The enforced
 part here is a gate and a command (sections 6 and build order). The skill is the judgment part:
 suggestions, which Omar asked for.
 
@@ -172,8 +195,9 @@ for planning a new model (print-model), sending (send-plate) or judging a print 
    Studio does not know, single values over per-variant keys.
 3. Fix what needs no judgment. Write a reason for a key whose source is plain (the maker's
    project, a research file, an earlier plate). Never invent one; with no source, leave the lint
-   open. Propose removing dead lines as one suggestion. Each edit is a recipe or preset edit, so it
-   makes a new iteration.
+   open. Remove a dead line as a plain preset edit, not a suggestion: it changes nothing printed.
+   After build step 1 it still makes a new iteration for every plate naming that preset, so batch
+   dead-line removals with a real change.
 4. Read the features that drive settings: filament type, tallest piece against its footprint,
    overhang share, thinnest wall, large flat bottom, curved display top. print-model's mesh reading
    supplies these; this skill does not measure meshes.
@@ -232,7 +256,8 @@ and Recipe. The mockup is B's, with the two silk cards corrected:
 
 The phone render is [mockup-390.png](print-settings/mockup-390.png) (390 px, taken with device
 emulation, not cropped): the diff table becomes one card a setting, and the suggestion cards
-stack. Source: [mockup.html](print-settings/mockup.html).
+stack. Source: [mockup.html](print-settings/mockup.html). Its S4 card (rejected) and its
+iteration 2 column are made up to show those states, and say so on the page.
 
 1. **Changed from stock.** Tabs for Process, Filament, Per piece and Machine. Rows grouped by
    Studio's own category (Speed, Support, Strength, Quality). Each row: label and key, stock value
@@ -348,6 +373,7 @@ The new skill and new files need no A/B test (net-new). Step 7's print-model cha
 ## 8. Read against itself (K7)
 
 - The numbers agree everywhere: 24 = 14 + 4 + 6; 18 live keys need reasons; nine plates.
+- Suggestions live only in plate files, in section 2, the schema and the skill steps.
 - The schema stores no value but `to`; the view is the only place values appear (section 2).
 - Accepting a suggestion edits the plate and resets the approval in section 4 step 8, the
   suggestion banner in section 5, and the fourth validator.
@@ -378,6 +404,10 @@ The new skill and new files need no A/B test (net-new). Step 7's print-model cha
    | **A. Test 230 and 235 °C, outer walls held, on two letters first** (recommended) | Settles the guide's 235 on our printer; small | One extra small print | A two-letter test plate |
    | B. Print as is (stock 230) | No delay | Guide says 235 for shine; unknown | Nothing new |
    | C. Use 220 °C as "the maker's" | — | 220 is Generic silk's stock on a P2S, not the maker's choice (check §2) | Not recommended |
+
+   The same plate also prints 30° and 3 bottom layers where X2D stock is 25° and 4, because the
+   preset copied P2S stock values. Keep them, with a reason, or drop the two lines to take X2D
+   stock: the skill will raise both as reasons to write or lines to drop.
 
 4. **Dead lines: gate failure or warning?** A dead line (equals stock) changes nothing today, but
    hides a change if stock moves.
