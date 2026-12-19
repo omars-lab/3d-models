@@ -27,7 +27,7 @@
         "kind": "rule",
         "ref": "silk.outer-wall-constant"
       },
-      "confidence": "grounded",
+      "confidence": "attributed",
       "status": "open"
     },
     {
@@ -47,7 +47,7 @@
         "kind": "rule",
         "ref": "silk.nozzle-235"
       },
-      "confidence": "grounded",
+      "confidence": "attributed",
       "status": "open"
     }
   ]

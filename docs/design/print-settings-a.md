@@ -16,6 +16,14 @@ The hub gets a Settings tab: a diff against stock, the suggestions with Accept a
 table across iterations linked to the prints. The research behind it is
 [print-settings-a](../research/print-settings-a.md).
 
+**One change from the brief.** The brief asked for a JSON file per plate iteration that records
+the settings. This design does not commit the settings values per iteration. The committed JSON
+holds the reasons and the suggestions; the per-iteration settings, the diff and the print links are
+a JSON view printed on demand, with its own schema, and never committed. The reason is the repo's
+rule "store decisions, work out the rest": the values already live in the recipe and the presets.
+If Omar wants a committed file per iteration anyway, the view can be written as a generated file
+(marked generated, written only by its tool). That is his call (open question 7).
+
 Paths for files this design proposes, and paths in the hub repo, are written in plain text, not as
 code: the proposed files do not exist yet, and the hub is another repo (read at commit 0602215).
 
@@ -27,7 +35,7 @@ code: the proposed files do not exist yet, and the hub is another repo (read at 
 | The slice holds the values | `enforceSliceCarriesPresets` in [`slice.ts`](../../tools/bambu/src/commands/slice.ts) fails a slice whose project settings differ from the flattened presets. | A key the slice does not have at all is printed as a note and passes. A misspelled house key would pass ([research §1.5](../research/print-settings-a.md#15-measurement-what-studio-writes-for-a-house-preset)). |
 | Diff against stock | Nothing. Studio's own `different_settings_to_system` was `enable_prime_tower` only on a house-preset slice. | Must be worked out from the chain. |
 | Why a setting differs | Comments in the recipe YAML and in the plate page prose. | Not per key, not machine-readable, nothing in a preset (JSON has no comments). |
-| Iterations | [approvals.yaml](../../.claude/skills/manage-approvals/approvals.yaml) holds a recipe hash per iteration (D-097). | The hash covers the recipe YAML only. Editing a house preset changes the print with no new iteration and no approval reset (research §1.6). Seven recipes name a house preset. |
+| Iterations | [approvals.yaml](../../.claude/skills/manage-approvals/approvals.yaml) holds a recipe hash per iteration (D-097). | The hash covers the recipe YAML only. Editing a house preset changes the print with no new iteration and no approval reset (research §1.6). Nine recipes name a house preset. |
 | What happened | Plate page `runs:`, print log, Approvals table, print records in `docs/prints/`. | Not joined to settings. |
 | Suggestions | [print-model](../../.claude/skills/print-model/SKILL.md) advises a *new* model's plan (nozzle, orientation, supports) from its rubric. | No per-key suggestion on an existing plate, no record of yes or no. |
 
@@ -56,7 +64,7 @@ in a suggestion (`to`).
 | What happened when it printed | Worked out (linked) | plate page Approvals and print log, print records |
 
 Reasons for a house preset live beside the preset, because several plates share one preset (for
-example `supports-bed-only-0.20.json` is named by ball-1, brick-figures-1 to -4 and hats-1).
+example `supports-bed-only-0.20.json` is named by ball-1, brick-figures-1 to -4 and hats-1; research §1.6).
 Writing the reason once per plate would make copies that drift.
 
 ### 2.1 The setting address
@@ -114,10 +122,20 @@ exists.
 ### 2.3 The worked-out view
 
 A proposed `bambu settings <plate> --json` prints a view for every iteration. Its schema is
-[settings-view.schema.json](print-settings-a/settings-view.schema.json). For each iteration it
-finds the first master commit whose recipe hashes to that iteration's hash. It flattens the presets
-at that commit and compares each key with the stock chain. It joins the stored reasons, and lists
-the runs from the plate page. Each row has one of three states:
+[settings-view.schema.json](print-settings-a/settings-view.schema.json). For a run, it reads the
+commit on that run's Approvals row (the commit Omar approved). For an iteration not yet sent, it
+reads the first master commit whose recipe hashes to it. Until option A in §2.4 lands, a preset can
+change after that first commit, so the approved commit is the one that counts. At that commit it
+flattens the presets, reads the reasons files, and compares each key with the stock chain. It lists
+the runs from the plate page.
+
+**Stock moves when Studio is upgraded.** The stock values come from the Bambu Studio install. After
+an upgrade, an old iteration's diff is worked out against the new stock, which may not be what
+printed. The Studio version at each send is a fact that happened, so it is saved with the send:
+the sliced plate already names it (`version` in its project settings, 02.08.02.61 on our
+template), and the send's log row or print record should carry it. The view then marks a row
+"stock moved since this print" when the version differs. Keeping the old Studio profiles to rebuild
+the old stock exactly is out of scope (open question 8). Each row has one of three states:
 
 | State | Meaning | Example (foil-balloon preset) |
 |---|---|---|
@@ -198,18 +216,23 @@ source:
 
 | Rule id | Fires when | Suggests | Source | Confidence |
 |---|---|---|---|---|
-| silk.outer-wall-speed | filament type is silk | outer wall 40–60 mm/s, try 50 | Bambu wiki, silk (fetched) | grounded |
-| silk.outer-wall-constant | silk | `no_slow_down_for_cooling_on_outwalls` = 1, slowdown logic "Consistent Surface" | Bambu wiki, silk (fetched) | grounded (the stored value of "Consistent Surface" is not checked) |
-| silk.nozzle-235 | silk | nozzle 235 °C (stock 230) | Bambu wiki, silk (fetched) | grounded |
-| silk.layer-016 | silk with curved faces | 0.16 mm layers | Bambu wiki, silk (fetched) | grounded |
-| silk.top-pattern | silk with a visible top | top pattern concentric or Archimedean chords | Bambu wiki, silk (fetched) | grounded |
+| silk.outer-wall-speed | filament type is silk | outer wall 40–60 mm/s, try 50 | Bambu wiki, silk (fetched) | attributed |
+| silk.outer-wall-constant | silk | `no_slow_down_for_cooling_on_outwalls` = 1, slowdown logic "Consistent Surface" | Bambu wiki, silk (fetched) | attributed (the stored value of "Consistent Surface" is not checked) |
+| silk.nozzle-235 | silk | nozzle 235 °C (X2D silk stock is 230) | Bambu wiki, silk (fetched) | attributed |
+| silk.layer-016 | silk with curved faces | 0.16 mm layers | Bambu wiki, silk (fetched) | attributed |
+| silk.top-pattern | silk with a visible top | top pattern concentric or Archimedean chords | Bambu wiki, silk (fetched) | attributed |
 | support.z-gap-same-filament | supports on, interface in the body filament | top Z distance about 0.2, not 0 | Bambu wiki, Support (fetched) | grounded |
-| support.threshold | overhangs | threshold 30° (X2D 0.16 stock is 25) | Bambu wiki, Support (fetched); local profile | attributed (the wiki and the X2D preset disagree) |
+| support.threshold | overhangs | threshold 30° (X2D 0.20 stock is 30, X2D 0.16 stock is 25) | Bambu wiki, Support (fetched); local profiles | attributed (the 0.16 preset lowers it on purpose, reason unknown) |
 | support.bed-only | organic shape with inner hollows | on build plate only, then look at the preview | Prusa KB, Supports (fetched) | attributed (Prusa option; same name in Studio) |
-| brim.tall-small-footprint | tall piece on a small footprint | a brim (Auto, or wider) | Bambu wiki, Auto brim (fetched) | grounded |
+| brim.tall-small-footprint | tall piece on a small footprint | a brim (Auto, or wider) | Bambu wiki, Auto brim (fetched) | grounded (Studio's own feature, not printer-specific) |
 | walls.thin-arachne | walls near one line width, text, logos | Arachne walls | Prusa KB, Arachne (fetched) | attributed |
 | seam.by-shape | sharp corners / smooth round / one display side | aligned or nearest / random or scarf / rear | Prusa KB, Seam (fetched) | attributed |
 | tall.slow-down | tall thin piece | slow down with height, or print copies together | forum threads (snippet) | wants-cal |
+
+The silk rules are "attributed", not "grounded": the page sits in the X1 manual, and the X2D's
+own silk preset already differs from it (230 °C, not 235 °C). They become grounded for us once a
+silk plate prints with them. The support Z-gap rule is grounded because it is about the filament
+pairing, not the printer.
 
 The repo's own learned rules (print-model's best practices, the bed-face preset, the first-layer
 simulator) join the file as `source.kind: print` rules, so a rule we proved on our printer outranks
@@ -252,8 +275,9 @@ needs a real check at 390 px when this is built.
   worktree, commits, and opens or extends a PR. The hub never edits a preset or a recipe; the
   session applies an accepted suggestion (skill step 5).
 
-**Stock values on the hub.** The hub runs on the same Mac, and the view reads the Studio install,
-so the hub needs no copy of the profiles. If Studio is missing, the view fails loud and names it.
+**Stock values on the hub.** The hub runs as a launch agent on the same Mac as Bambu Studio (its
+hub.yaml says `runs_under: launchd`; research §1.8), and the view reads the Studio install, so the
+hub needs no copy of the profiles. If Studio is missing, the view fails loud and names it.
 
 ## 5. How to check it
 
@@ -272,13 +296,17 @@ the note (11 on balloon-names-1) stay a note.
 
 PASS: balloon-names-1 slices; all 24 keys of the foil-balloon preset are in its project settings.
 
-FAIL: a house preset with `wall_loop` (misspelled) slices today with a note and passes; under this
-check it fails and names the key.
+FAIL: a house preset with `wall_loop` (misspelled). Tested on 2026-12-19 by running
+`compareSliceToPresets` on the balloon-names-1 slice with that key added: it landed in the
+not-in-slice note and added no mismatch, so today it passes. Under this check it fails and names
+the key.
 
-**Validator:** every key a house preset sets has a reason (the reasons file beside it), and every
-plate-level choice has one in the plate file.
+**Validator:** every key a house preset sets that does not restate stock has a reason (the reasons
+file beside it), and every plate-level choice has one in the plate file. A key that restates stock
+needs no reason; it is a lint.
 
-PASS: the foil-balloon example reasons file covers its 18 differing and Studio-default keys.
+PASS: the foil-balloon example reasons file covers its 18 keys that do not restate stock (14 differ,
+4 Studio defaults); its 6 restating keys are lints.
 
 FAIL: add `"ironing_type": "top"` to the preset without a reason; the check names
 `process:ironing_type`. A restated key needs no reason, but is a lint.
@@ -312,12 +340,18 @@ FAIL: today, the same edit leaves the recipe hash unchanged, so `--iterate` reco
 ## 7. Open questions
 
 1. **Option A or B for the preset gap (§2.4).** A changes D-097's reach. Omar's call.
-2. **A scalar over a per-variant key.** Studio widened `outer_wall_speed` 40 to `40,40` in the
-   G-code config. Did the printer print the outer wall at 40 mm/s? Only a print, or reading the
-   G-code moves, can say. Until then the lint warns but does not fail.
+2. **A scalar over a per-variant key.** Studio widened `outer_wall_speed` 40 to `40,40`, and the
+   G-code's outer-wall moves are `F2400` (40 mm/s) on 22,477 lines, with 54 lines at `F3000`
+   (50 mm/s) not explained (research §1.5). So the plan follows the scalar; what the printer did is
+   not checked. The lint warns but does not fail.
 3. **The stored value for "Consistent Surface"** (`cooling_slowdown_logic`) was not looked up.
-4. **Where the X2D's 25° threshold comes from**, when Bambu's wiki says 30° by default. The rule
-   stays attributed until a print settles it.
+4. **Why the X2D 0.16 mm preset lowers the threshold to 25°**, when the 0.20 mm preset keeps the
+   common 30°. The rule stays attributed until a print settles it.
 5. **The hub phone view** was not checked at 390 px (the render was cropped).
-6. **Sources not reached**: PrusaSlicer's INI docs, Printables profiles, 3DPrinterOS, Obico, Bambu's
+6. **print-model calling the new skill** changes an existing skill's steps, so it needs the A/B
+   test (`trim-manager:ab-test-instructions`) before it lands. The new skill itself does not.
+7. **A committed file per iteration, or a view on demand** (see "One change from the brief").
+8. **Old stock after a Studio upgrade.** Save the Studio version per send (proposed). Keeping old
+   profile folders to rebuild old stock exactly is not proposed.
+9. **Sources not reached**: PrusaSlicer's INI docs, Printables profiles, 3DPrinterOS, Obico, Bambu's
    warping page. None changes the data model; some may add rules.

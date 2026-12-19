@@ -15,10 +15,13 @@ Print Hub views that show the settings, the reasons and the suggestions.
 **How to read the sources.** Each source is marked **fetched** (I read the page or file itself) or
 **snippet** (I saw only a search summary). A number that rests on a snippet is flagged. Some pages
 refused the plain fetch tool (the Bambu wiki answered 402). I fetched those with `curl` and a
-browser user agent, and they are marked fetched.
+browser user agent, and they are marked fetched. A fetch through the web tool returns a model's
+answer about the page, not the page text; quotes taken that way are close to the page but not
+checked word for word. The OrcaSlicer, Spoolman and Bambu wiki quotes came from the raw file or
+page text and are exact.
 
 **What was surveyed.** 17 web pages or repo files fetched, 9 sources seen only as snippets, and
-four local measurements on this machine (§1.4 to §1.6). Every "none" below is about that set.
+five local measurements on this machine (§1.4 to §1.8). Every "none" below is about that set.
 
 ## 1. How slicers store presets
 
@@ -119,23 +122,37 @@ Sliced `balloon-names-1` (the foil-balloon preset) into the scratch folder, 2026
   flattened file with no system parent, so Studio has nothing to compare against. So this field
   cannot be our "differs from stock" list. We must work it out ourselves from the chain.
 - `outer_wall_speed` came out as `['40']` in `project_settings.config` and as `40,40` in the
-  G-code config block (two extruders). So Studio widened the one value. Whether the printer then
-  printed the outer wall at 40 mm/s was not checked; that needs a print.
+  G-code config block (two extruders). So Studio widened the one value. In the G-code moves under
+  `; FEATURE: Outer wall`, 22,477 feed lines are `F2400` (40 mm/s) and 54 are `F3000` (50 mm/s);
+  the rest are slower. So the planned outer wall is 40 mm/s almost everywhere. The 54 faster lines
+  are not explained, and what the printer did was not checked.
 - `print_settings_id` named the house preset: `Naqsh foil balloon standing 0.16mm @BBL X2D`.
 - The slice reported "11 key(s) the presets set are not options in this Studio build (not in the
   slice at all)". All 11 come from Bambu's own system presets (for example
   `adaptive_layer_height`, `only_one_wall_top`), not from ours. The report prints them and passes.
-  So a misspelled key in a house preset would also print and pass. This is the "dropped silently"
-  case OrcaSlicer's skill warns about.
+  So a misspelled key in a house preset would also print and pass. Tested without a new slice:
+  `compareSliceToPresets` on this slice's project settings, with `"wall_loop": "4"` added to a copy
+  of the preset, put `wall_loop` in the not-in-slice list and added no mismatch. (The one mismatch
+  it gave, `enable_prime_tower`, comes with or without the bad key; the slice command lets it
+  through.) This is the "dropped silently" case OrcaSlicer's skill warns about.
 
 ### 1.6 Measurement: what a recipe hash covers
 
 `tools/bambu/src/recipe-hash.ts` and `iterations.py` hash the recipe YAML's content only. A recipe
 names its house preset by path (`settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/...json"`).
 So an edit to the preset file changes the print but not the recipe hash. No new iteration is made,
-and the approval is not reset. Seven plate recipes name a house preset today (ball-1,
-balloon-names-1, brick-figures-1 to -4, hats-1). `slice-fresh.ts` says the same of bikar sources: "a
-.bkr edited under an unchanged recipe is not seen here."
+and the approval is not reset. Nine plate recipes name a house preset today, outside comments
+(grep of `docs/design/plates/*.yaml`, 2026-12-19):
+
+| House preset | Recipes |
+|---|---|
+| `supports-bed-only-0.20.json` | ball-1, brick-figures-1, brick-figures-2, brick-figures-3, brick-figures-4, hats-1 |
+| `foil-balloon-standing-0.16.json` | balloon-names-1 |
+| `bed-face-0.20.json` | bedface-1 |
+| `supports-0.20.json` | toys-1 |
+
+`slice-fresh.ts` says the same of bikar sources: "a .bkr edited under an unchanged recipe is not
+seen here."
 
 ### 1.7 Measurement: stock values the silk rules touch
 
@@ -150,6 +167,12 @@ Read with the same `flattenPreset` over the local profiles, 2026-12-19:
 | 0.16mm Standard @BBL X2D | `support_top_z_distance` | 0.16 |
 
 The value Studio stores for the menu choice "Consistent Surface" was not looked up.
+
+### 1.8 Measurement: where the hub runs
+
+The hub's `hub.yaml` says `runs_under: launchd`, and its `deploy/launchd.plist.in` passes
+`THREED_MODELS_DIR` and `THREED_MODELS_RW_DIR`. So the hub is a launch agent on this Mac, next to
+the Bambu Studio install.
 
 ## 2. How others record per-print settings and outcomes
 
@@ -179,7 +202,7 @@ docs define the angle against the horizontal plane (Bambu: "slope angle to the h
 | Feature | Rule | Source | Fetched? |
 |---|---|---|---|
 | Overhangs | "The default threshold angle is 30 degrees. For most materials, this is a safe angle to print without support." Larger angle, more support. | Bambu wiki, Support | **fetched** |
-| Overhangs (X2D) | The X2D 0.16 mm stock preset sets `support_threshold_angle` to 25, not the wiki's 30. | local profiles (§1.4) | measured |
+| Overhangs (X2D) | The X2D 0.16 mm stock preset sets `support_threshold_angle` to 25; the 0.20 mm stock preset and the 0.20 template set 30, as the wiki says. So the stock value depends on the layer height preset. | local profiles (§1.4) | measured |
 | Support removal | With the body filament as the interface, top Z distance "not ... 0 but about 0.2, or the support structure will be really hard to remove". Remove supports within 2 hours. | Bambu wiki, Support | **fetched** |
 | Supports | "Support on build plate only" is "a quick way to remove excess supports, especially on organic shapes"; check the preview. Contact Z distance of 50–75% of the layer height "seem[s] to work well". | Prusa KB, Supports | **fetched** |
 | Tall, thin parts | "A taller part with a smaller footprint usually needs a wider brim"; Auto brim weighs shape, filament and speed. Brim settings "are all per-object parameters". | Bambu wiki, Auto brim | **fetched** |
