@@ -9,6 +9,11 @@ ball-1:
   - {iteration: 2, recipe: 'ebbb9aec4c92', date: '2026-11-08'}
 balloon-names-1:
   - {iteration: 1, recipe: '514ae0a04735', date: '2026-12-19'}
+  - {iteration: 2, recipe: 'a17c91e6adaa', date: '2026-12-19'}
+balloon-temp-1:
+  - {iteration: 1, recipe: '3671d17e5be0', date: '2026-12-19'}
+balloon-temp-2:
+  - {iteration: 1, recipe: 'da3174a76456', date: '2026-12-19'}
 bedface-1:
   - {iteration: 1, recipe: '71a316e78c58', date: '2026-10-10'}
 bedface-2:
