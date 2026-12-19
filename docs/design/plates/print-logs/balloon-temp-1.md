@@ -10,3 +10,7 @@ What the printer said while [balloon-temp-1](../balloon-temp-1.md) printed, one 
 |---|---|---|---|---|
 | 2026-12-19 20:30 | sent |  |  | fed #0047bb from AMS 0 · slot 1, 10.17 g by the slice |
 | 2026-12-19 20:30 | watching | 0/297 | 0% | RUNNING |
+| 2026-12-19 20:45 | progress | 49/297 | 25% | 25% |
+| 2026-12-19 20:58 | progress | 119/297 | 50% | 50% |
+| 2026-12-19 21:12 | progress | 194/297 | 75% | 75% |
+| 2026-12-19 21:25 | finished | 297/297 | 100% | FINISH |
