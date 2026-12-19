@@ -57,6 +57,14 @@ The slice: the one A on the bed.
 |---|---|---|
 | A 230 | 50.8 x 19.7 x 47.6 | 138.2, 128.0 |
 
+## The print
+
+The print as the chamber camera saw it: 9 pictures from 20:30 to 21:25 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log.
+
+![balloon-temp-1 printing, as the chamber camera saw it](balloon-temp-1-media/timelapse.webp)
+
+![balloon-temp-1 finished, on the bed](balloon-temp-1-media/finished.webp)
+
 ## Cost and risk
 
 One bed, about 52 min, 10.17 g of silk (local slice, 2026-12-19, X2D 0.4 nozzle, the
