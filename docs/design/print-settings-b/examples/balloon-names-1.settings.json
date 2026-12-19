@@ -1,0 +1,58 @@
+{
+  "schema": "naqsh.plate_settings.v1",
+  "plate": "balloon-names-1",
+  "intent": {
+    "use": "gift",
+    "look": ["glossy-face", "smooth-curves"],
+    "words": "i want to make a standing ballon for YARA and LANA"
+  },
+  "iterations": [
+    {
+      "iteration": 1,
+      "recipe": "514ae0a04735",
+      "suggestions": [
+        {
+          "id": "S-1",
+          "scope": "filament:1",
+          "key": "nozzle_temperature",
+          "to": "220",
+          "why": "The maker printed these letters at 220 C. Our recipe uses stock Bambu PLA Silk, which prints at 230 C, so the page's 'the maker's settings' is true only for the process.",
+          "source": { "kind": "maker", "ref": "Foil Balloon D - Standing.3mf, Metadata/project_settings.config", "read": "local" },
+          "trade": "Bambu's own silk guide says 235 C for gloss and layer bond. The two sources disagree by 15 C; a two-letter test would settle it.",
+          "status": "open"
+        },
+        {
+          "id": "S-2",
+          "scope": "filament:1",
+          "key": "filament_max_volumetric_speed",
+          "to": "7.5",
+          "why": "The maker capped flow at 7.5 mm3/s; stock X2D silk allows 12. A lower cap keeps the outer wall speed even, which Bambu says gives an even shine.",
+          "source": { "kind": "maker", "ref": "Foil Balloon D - Standing.3mf, Metadata/project_settings.config", "read": "local" },
+          "trade": "Inner walls and infill print slower: more minutes, same grams.",
+          "status": "open"
+        },
+        {
+          "id": "S-3",
+          "scope": "filament:1",
+          "key": "cooling_slowdown_logic",
+          "to": "consistent_surface",
+          "why": "Bambu's silk guide: keep the outer wall at one speed; Consistent surface slows infill and inner walls first when a layer is short, so the shine does not change from letter top to bottom.",
+          "source": { "kind": "vendor", "ref": "https://wiki.bambulab.com/en/x1/manual/printing-with-silk-filaments", "read": "fetched" },
+          "trade": "A developer-mode setting in Studio. The tops of the letters are short layers, so this is where it acts.",
+          "status": "rejected",
+          "decision": { "by": "Omar (example only, not a real answer)", "date": "2026-12-19", "words": "example: keep stock cooling for the first print" }
+        },
+        {
+          "id": "S-4",
+          "scope": "process",
+          "key": "brim_type",
+          "to": "auto_brim",
+          "why": "Each letter is 86.6 mm tall on a small flat spot. Prusa advises a brim for tall objects with a small base. The maker turned the brim off (no_brim); Studio's built-in default is auto_brim.",
+          "source": { "kind": "rule", "ref": "https://help.prusa3d.com/en/article/skirt-and-brim_133969/", "read": "fetched" },
+          "trade": "A brim leaves a ring to trim off the flat spot. The tree supports may already hold each letter; the maker's own prints are the evidence against.",
+          "status": "open"
+        }
+      ]
+    }
+  ]
+}

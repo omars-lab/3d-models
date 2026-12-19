@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/omars-lab/3d-models/blob/master/docs/design/print-settings-b/plate-settings.schema.json",
+  "title": "A plate's print-settings decisions, naqsh.plate_settings.v1",
+  "description": "What a person decided about one plate's slicer settings: the reason for each setting that differs from the stock Bambu preset, and each suggestion with its accept or reject. Only decisions are stored. The resolved settings, the diff against stock, the time and grams, and the prints of each iteration are worked out when read (docs/design/print-settings-b.md, section 3).",
+  "type": "object",
+  "required": ["schema", "plate", "iterations"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "naqsh.plate_settings.v1" },
+    "plate": {
+      "description": "The plate's name, the same as docs/design/plates/<plate>.yaml.",
+      "$ref": "#/$defs/plate_name"
+    },
+    "intent": { "$ref": "#/$defs/intent" },
+    "iterations": {
+      "description": "One entry per plate iteration that has a reason or a suggestion, oldest first. An iteration with nothing to say has no entry.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/iteration" }
+    }
+  },
+  "$defs": {
+    "plate_name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "setting_key": {
+      "description": "A Bambu Studio option name, as PrintConfig.cpp defines it at the installed Studio's tag. The gate checks the name against that list; the schema checks only its shape.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "scope": {
+      "description": "Where the setting is set: the process preset, a filament slot (filament:1 is the first), or one recipe item by its label (object:<label>).",
+      "type": "string",
+      "pattern": "^(process|machine|filament:[1-9][0-9]?|object:.+)$"
+    },
+    "setting_value": {
+      "description": "A value as Studio writes it: a string, or one string per extruder variant. A string set over a list means every variant gets it (the sliced balloon plate wrote outer_wall_speed = 40,40).",
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+      ]
+    },
+    "source": {
+      "description": "Where a reason or a suggestion comes from. A rule or research source names its link; a calibration bet names its CAL id; Omar's own call quotes him.",
+      "type": "object",
+      "required": ["kind", "ref"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["maker", "vendor", "research", "rule", "calibration", "print", "omar"] },
+        "ref": {
+          "description": "A URL, a repo path, a CAL-* id, a run key such as 2026-12-14-hats-1, or Omar's words.",
+          "type": "string",
+          "minLength": 1
+        },
+        "read": {
+          "description": "Whether the source itself was read (fetched) or only seen as a search snippet.",
+          "enum": ["fetched", "snippet", "local"]
+        }
+      }
+    },
+    "reason": {
+      "type": "object",
+      "required": ["why", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "why": { "type": "string", "minLength": 8 },
+        "source": { "$ref": "#/$defs/source" }
+      }
+    },
+    "intent": {
+      "description": "What the plate is for. Omar's answer, asked once per plate; it steers the suggestions.",
+      "type": "object",
+      "required": ["use"],
+      "additionalProperties": false,
+      "properties": {
+        "use": { "enum": ["display", "functional", "gift", "experiment", "calibration"] },
+        "look": {
+          "description": "What matters most about how it looks.",
+          "type": "array",
+          "items": { "enum": ["glossy-face", "smooth-curves", "sharp-detail", "flat-bed-face", "hidden-seam", "strength"] },
+          "uniqueItems": true
+        },
+        "words": { "description": "Omar's own words, if he gave them.", "type": "string" }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "required": ["by", "date", "words"],
+      "additionalProperties": false,
+      "properties": {
+        "by": { "type": "string", "minLength": 1 },
+        "date": { "type": "string", "format": "date" },
+        "words": { "description": "Omar's words, quoted. Required for a reject too, so the next suggestion knows why.", "type": "string", "minLength": 1 }
+      }
+    },
+    "suggestion": {
+      "type": "object",
+      "required": ["id", "scope", "key", "to", "why", "source", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "S-<n>, unique within the file, never reused.", "type": "string", "pattern": "^S-[1-9][0-9]*$" },
+        "scope": { "$ref": "#/$defs/scope" },
+        "key": { "$ref": "#/$defs/setting_key" },
+        "to": { "$ref": "#/$defs/setting_value" },
+        "why": { "type": "string", "minLength": 8 },
+        "source": { "$ref": "#/$defs/source" },
+        "trade": { "description": "What it costs or risks, in plain words (time, grams, a known downside).", "type": "string" },
+        "status": { "enum": ["open", "accepted", "rejected", "withdrawn"] },
+        "decision": { "$ref": "#/$defs/decision" },
+        "applied_in": {
+          "description": "The plate iteration whose recipe or preset carries the accepted change.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "enum": ["accepted", "rejected"] } } },
+          "then": { "required": ["decision"] }
+        },
+        {
+          "if": { "properties": { "status": { "const": "open" } } },
+          "then": { "not": { "required": ["decision"] } }
+        },
+        {
+          "if": { "required": ["applied_in"] },
+          "then": { "properties": { "status": { "const": "accepted" } } }
+        }
+      ]
+    },
+    "iteration": {
+      "type": "object",
+      "required": ["iteration", "recipe"],
+      "additionalProperties": false,
+      "properties": {
+        "iteration": { "description": "The plate iteration number in approvals.yaml.", "type": "integer", "minimum": 1 },
+        "recipe": { "description": "That iteration's recipe hash, copied from approvals.yaml so a mismatch is caught.", "type": "string", "pattern": "^[0-9a-f]{12}$" },
+        "reasons": {
+          "description": "Why each setting set in the recipe or its own preset differs from stock, by scope then key. A key set in a shared preset takes its reason from that preset's sidecar file instead.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/scope" },
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": { "$ref": "#/$defs/setting_key" },
+            "additionalProperties": { "$ref": "#/$defs/reason" }
+          }
+        },
+        "suggestions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/suggestion" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "naqsh.preset_reasons.v1",
+  "preset": "Naqsh foil balloon standing 0.16mm @BBL X2D",
+  "reasons": {
+    "enable_support": { "why": "The round bottoms and the undersides of each curve overhang past the threshold.", "source": { "kind": "maker", "ref": "Foil Balloon D - Standing.3mf", "read": "local" } },
+    "support_threshold_angle": { "why": "The maker's 30 degrees; X2D 0.16 stock is 25, so more of each curve gets support.", "source": { "kind": "maker", "ref": "Foil Balloon D - Standing.3mf", "read": "local" } },
+    "outer_wall_speed": { "why": "Silk shines when the outer wall is slow and even; Bambu says 40 to 60 mm/s.", "source": { "kind": "vendor", "ref": "https://wiki.bambulab.com/en/x1/manual/printing-with-silk-filaments", "read": "fetched" } }
+  }
+}
