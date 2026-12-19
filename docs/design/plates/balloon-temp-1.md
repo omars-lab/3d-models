@@ -1,8 +1,9 @@
 ---
 plate: balloon-temp-1
+print_log: '[[print-logs/balloon-temp-1|print log]]'
 recipe: balloon-temp-1.yaml
 iteration: 1
-stage: approved
+stage: sent
 times_printed: 0
 runs: []
 answers: "Is a 55% standing foil-balloon A smoother and shinier in silk at 230 °C or at 235 °C (balloon-temp-2) on the X2D?"
@@ -83,7 +84,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
-| 2026-12-19 | approved | Omar, in chat: "blue/purple" (to "Shall I send the 230 °C test letter, balloon-temp-1, to the printer, and which silk color should it use?"); the blue silk in AMS slot 2 | iteration 1 @ 695b0bb1d2 in #0047BB | |
+| 2026-12-19 | approved | Omar, in chat: "blue/purple" (to "Shall I send the 230 °C test letter, balloon-temp-1, to the printer, and which silk color should it use?"); the blue silk in AMS slot 2 | iteration 1 @ 695b0bb1d2 in #0047BB | sent 2026-12-19 |
 
 ## Timeline
 
@@ -91,3 +92,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 |---|---|---|
 | 2026-12-19 | proposed — at Omar's ask ("lets do the two letter test"): one A at 230 °C, paired with balloon-temp-2 at 235 °C | this page |
 | 2026-12-19 | sliced — local slice, about 52 min, 10.17 g, no slicer warnings | this page |
+| 2026-12-19 | sent — by `bambu print send`; spends the approval of 2026-12-19, iteration 1 @ 695b0bb1d2 in #0047BB | this page |
