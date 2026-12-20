@@ -79,6 +79,14 @@ check is on.
 |---|---|---|---|
 | The A from this plate (marked 235 by its plate) and the A from balloon-temp-1 (marked 230) | 1. Print both plates in the same spool. 2. Peel the supports off both. 3. Put a small piece of tape on each, writing its temperature. 4. Hold them side by side under a lamp. Which has the smoother, shinier face, with fewer strings and blobs? 235, 230, or no difference | No firm guess: 230 °C is the X2D's stock, and Bambu's silk guide says 235 °C for more shine | 235 better: balloon-names-1 prints at 235 °C. 230 better: it prints at 230 °C. No difference: it stays at the stock 230 °C |
 
+## Judged
+
+Omar's answers to the rows of After the print, word for word, one row each, oldest first. They are written by the review-print skill's `after_print.py answer` (the hub's Judge a print page calls it); the newest answer to a row is the one that counts. A session turns them into the print record with review-print.
+
+| Row | Answer | His words | Date |
+|---|---|---|---|
+| 1 | No difference | no difference | 2026-12-19 |
+
 ## Your call
 
 - [ ] **Approve as it stands** — one A at 55%, silk at 235 °C, color picked at the send (the same color as balloon-temp-1)
