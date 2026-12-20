@@ -45,8 +45,7 @@ Calibration bets a print record names: a number we print by before a print has s
 Plates printed and finished but not judged yet. Until they are, what they test is still a guess, and the longer they wait the more a later plate may replace them.
 
 - [balloon-temp-1 — one balloon A in silk at 230 °C](../design/plates/balloon-temp-1.md): 1 of 1 questions answered. Still open:
-- [balloon-temp-2 — one balloon A in silk at 235 °C](../design/plates/balloon-temp-2.md): 0 of 1 questions answered. Still open:
-  - Row 1: 1. Print both plates in the same spool. 2. Peel the supports off both. 3. Put a small piece of tape on each, writing its temperature. 4. Hold them side by side under a lamp. Which has the smoother, shinier face, with fewer strings and blobs? 235, 230, or no difference
+- [balloon-temp-2 — one balloon A in silk at 235 °C](../design/plates/balloon-temp-2.md): 1 of 1 questions answered. Still open:
 - [brick-figures-4 — three whole figures: LANA, YARA and the CTO emblem](../design/plates/brick-figures-4.md): 0 of 11 questions answered. Still open:
   - Row 1: whether every letter and the emblem's lines are clean and readable.
   - Row 2: joints that won't go on, or that fall off.

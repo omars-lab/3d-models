@@ -86,6 +86,7 @@ Omar's answers to the rows of After the print, word for word, one row each, olde
 | Row | Answer | His words | Date |
 |---|---|---|---|
 | 1 | in my words | the a we just printed is great, lets do them all that way | 2026-12-19 |
+| 1 | No difference | no difference | 2026-12-19 |
 
 ## Your call
 

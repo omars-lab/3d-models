@@ -28,7 +28,7 @@ in the left half of the bed and LANA in the right, so each name comes off togeth
 
 **Prints at 230 °C, the X2D's stock silk temperature.** [balloon-temp-1](balloon-temp-1.md) printed one A
 that way, and Omar called it great: "lets do them all that way". The 235 °C letter,
-[balloon-temp-2](balloon-temp-2.md), prints first after all, so Omar can compare the two before this plate goes.
+[balloon-temp-2](balloon-temp-2.md), printed too; side by side Omar saw "no difference", so this plate stays at the stock 230 °C.
 
 ## What it is
 
