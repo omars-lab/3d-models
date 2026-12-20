@@ -1,8 +1,9 @@
 ---
 plate: balloon-names-1
+print_log: '[[print-logs/balloon-names-1|print log]]'
 recipe: balloon-names-1.yaml
 iteration: 2
-stage: approved
+stage: sent
 times_printed: 0
 runs: []
 answers: "Do YARA and LANA print clean in standing foil-balloon letters on the X2D at 55%, with the maker's settings on the X2D's own stock, and does each letter stand up on a shelf?"
@@ -80,6 +81,14 @@ The slice: the eight letters on the bed, seen at an angle, so some hide behind o
 Each name is a block of its own: YARA from x 13.5 to 121.0 mm, LANA from x 135.0 to 242.5 mm,
 both from y 105.2 to 150.7 mm.
 
+## The print
+
+The print as the chamber camera saw it: 38 pictures from 02:57 to 08:39 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log.
+
+![balloon-names-1 printing, as the chamber camera saw it](balloon-names-1-media/timelapse.webp)
+
+![balloon-names-1 finished, on the bed](balloon-names-1-media/finished.webp)
+
 ## Cost and risk
 
 One bed, about 5 h 38 min, 77.79 g of silk (local slice, 2026-12-19, X2D 0.4 nozzle, the
@@ -110,7 +119,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
-| 2026-12-19 | approved | Omar, in chat: "the a we just printed is great, lets do them all that way" (after the 230 °C A in blue/purple silk); the blue silk in AMS slot 2, at 230 °C | iteration 2 @ 695b0bb1d2 in #0047BB | |
+| 2026-12-19 | approved | Omar, in chat: "the a we just printed is great, lets do them all that way" (after the 230 °C A in blue/purple silk); the blue silk in AMS slot 2, at 230 °C | iteration 2 @ 695b0bb1d2 in #0047BB | sent 2026-12-19 |
 
 ## Timeline
 
@@ -120,3 +129,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-19 | sliced — local slice fits one bed, about 19 h 28 min, 327.86 g, no slicer warnings | this page |
 | 2026-12-19 | changed — iteration 2, at Omar's ask, every letter at 55% ("55%") so the plate is about 5 h 38 min, 77.79 g; the preset trimmed to the maker's own choices on the X2D's stock ("configure the x2d with its own settings but our config"); waits for the two-letter test | this page, balloon-temp-1, balloon-temp-2 |
 | 2026-12-19 | judged — the test letter: balloon-temp-1's A at 230 °C, "the a we just printed is great, lets do them all that way"; this plate stays at 230 °C, no recipe change | [balloon-temp-1](balloon-temp-1.md) |
+| 2026-12-19 | sent — by `bambu print send`; spends the approval of 2026-12-19, iteration 2 @ 695b0bb1d2 in #0047BB | this page |
