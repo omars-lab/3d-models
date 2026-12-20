@@ -1,8 +1,9 @@
 ---
 plate: balloon-temp-2
+print_log: '[[print-logs/balloon-temp-2|print log]]'
 recipe: balloon-temp-2.yaml
 iteration: 1
-stage: approved
+stage: sent
 times_printed: 0
 runs: []
 answers: "Is a 55% standing foil-balloon A smoother and shinier in silk at 235 °C or at 230 °C (balloon-temp-1) on the X2D?"
@@ -56,6 +57,14 @@ The slice: the one A on the bed.
 |---|---|---|
 | A 235 | 50.8 x 19.7 x 47.6 | 138.2, 128.0 |
 
+## The print
+
+The print as the chamber camera saw it: 9 pictures from 01:29 to 02:24 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log.
+
+![balloon-temp-2 printing, as the chamber camera saw it](balloon-temp-2-media/timelapse.webp)
+
+![balloon-temp-2 finished, on the bed](balloon-temp-2-media/finished.webp)
+
 ## Cost and risk
 
 One bed, about 52 min, 10.17 g of silk (local slice, 2026-12-19, X2D 0.4 nozzle, the
@@ -83,7 +92,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
-| 2026-12-19 | approved | Omar, in chat: "actually lets do an a on the other settings we were thinking for mw to compare and ctonrast" (after the 230 °C A); the same blue/purple silk as balloon-temp-1, AMS slot 2 | iteration 1 @ 695b0bb1d2 in #0047BB | |
+| 2026-12-19 | approved | Omar, in chat: "actually lets do an a on the other settings we were thinking for mw to compare and ctonrast" (after the 230 °C A); the same blue/purple silk as balloon-temp-1, AMS slot 2 | iteration 1 @ 695b0bb1d2 in #0047BB | sent 2026-12-19 |
 
 ## Timeline
 
@@ -93,3 +102,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-19 | sliced — local slice, about 52 min, 10.17 g, no slicer warnings | this page |
 | 2026-12-19 | retired: not needed. Omar called the 230 °C A from [balloon-temp-1](balloon-temp-1.md) great ("lets do them all that way"), so [balloon-names-1](balloon-names-1.md) prints at 230 °C | [balloon-temp-1](balloon-temp-1.md) |
 | 2026-12-19 | changed — back from retired, at Omar's ask: "actually lets do an a on the other settings we were thinking for me to compare and contrast"; same recipe, no new iteration | this page |
+| 2026-12-19 | sent — by `bambu print send`; spends the approval of 2026-12-19, iteration 1 @ 695b0bb1d2 in #0047BB | this page |
