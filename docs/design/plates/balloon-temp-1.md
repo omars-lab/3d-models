@@ -79,6 +79,14 @@ check is on.
 |---|---|---|---|
 | The A from this plate (marked 230 by its plate) and the A from balloon-temp-2 (marked 235) | 1. Print both plates in the same spool. 2. Peel the supports off both. 3. Put a small piece of tape on each, writing its temperature. 4. Hold them side by side under a lamp. Which has the smoother, shinier face, with fewer strings and blobs? 230, 235, or no difference | No firm guess: 230 °C is the X2D's stock, and Bambu's silk guide says 235 °C for more shine | 230 better: balloon-names-1 prints at 230 °C. 235 better: it prints at 235 °C. No difference: it stays at the stock 230 °C |
 
+## Judged
+
+Omar's answers to the rows of After the print, word for word, one row each, oldest first. They are written by the review-print skill's `after_print.py answer` (the hub's Judge a print page calls it); the newest answer to a row is the one that counts. A session turns them into the print record with review-print.
+
+| Row | Answer | His words | Date |
+|---|---|---|---|
+| 1 | in my words | the a we just printed is great, lets do them all that way | 2026-12-19 |
+
 ## Your call
 
 - [ ] **Approve as it stands** — one A at 55%, silk at 230 °C, color picked at the send (the same color as balloon-temp-2)
@@ -101,3 +109,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-19 | proposed — at Omar's ask ("lets do the two letter test"): one A at 230 °C, paired with balloon-temp-2 at 235 °C | this page |
 | 2026-12-19 | sliced — local slice, about 52 min, 10.17 g, no slicer warnings | this page |
 | 2026-12-19 | sent — by `bambu print send`; spends the approval of 2026-12-19, iteration 1 @ 695b0bb1d2 in #0047BB | this page |
+| 2026-12-19 | judged — by Omar, in chat: "the a we just printed is great, lets do them all that way"; balloon-names-1 prints at 230 °C and balloon-temp-2 is retired | this page |
