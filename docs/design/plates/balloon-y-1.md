@@ -2,7 +2,7 @@
 plate: balloon-y-1
 recipe: balloon-y-1.yaml
 iteration: 1
-stage: proposed
+stage: approved
 times_printed: 0
 runs: []
 answers: "Does the 55% standing foil-balloon Y stay up to the top with a 5 mm brim?"
@@ -69,6 +69,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
+| 2026-12-20 | approved | Omar, in chat: "y" (to "Should I send balloon-y-1, the Y with the brim, in the blue/purple silk once the bed is clear?") | iteration 1 @ 60647e6a6d in #0047BB | |
 
 ## Timeline
 
