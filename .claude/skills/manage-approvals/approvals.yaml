@@ -70,6 +70,12 @@ dragon-egg-1:
   - {iteration: 2, recipe: '72b05977ab3a', date: '2026-11-06'}
 fidget-star-1:
   - {iteration: 1, recipe: 'b6229fe5629e', date: '2026-11-08'}
+garland-sara-1:
+  - {iteration: 1, recipe: 'db5898307c9f', date: '2026-12-20'}
+  - {iteration: 2, recipe: '33ef6b271b36', date: '2026-12-20'}
+garland-sara-2:
+  - {iteration: 1, recipe: '0ec56f89975c', date: '2026-12-20'}
+  - {iteration: 2, recipe: '90c4d9ab972b', date: '2026-12-20'}
 hats-1:
   - {iteration: 1, recipe: 'ec47697a98db', date: '2026-12-13'}
   - {iteration: 2, recipe: '5505f5a317b7', date: '2026-12-13'}

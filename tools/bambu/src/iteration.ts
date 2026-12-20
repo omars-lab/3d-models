@@ -39,6 +39,9 @@ export interface IterationKey {
   // A sphere inside the piece where the slicer builds no support (`support_blocker:`), present ONLY
   // when the item asks for one: the same mesh with its hollow kept clear is another print.
   support_blocker?: { radius_mm: number };
+  // Finer layers by height on this piece (`layer_ranges:`), present ONLY when the item sets them: the
+  // same mesh in other layers is another print, and every id minted before ranges is unchanged.
+  layer_ranges?: { from_mm: number; to_mm: number; layer_mm: number }[];
   slice_profile: {
     settings: string; // "<machine>;<process>" display names
     filament: string; // filament display name(s)

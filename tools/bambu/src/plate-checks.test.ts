@@ -113,13 +113,13 @@ describe("which checks a plate gets", () => {
     const ids = loadPlateChecks(root)
       .filter((c) => applies(c.applies, facts))
       .map((c) => c.id);
-    expect(ids).toEqual(["ledge", "placement", "sliced"]);
+    expect(ids).toEqual(["ledge", "placement", "sliced", "reach"]);
   });
 
   it("a plate with no recipe gets only the checks that apply always, with one bed", () => {
     const facts = readRecipeFacts(plateRecipePath("no-such-plate", root));
     expect(facts).toEqual({ bkrs: [], beds: 1 });
-    expect(loadPlateChecks(root).filter((c) => applies(c.applies, facts)).map((c) => c.id)).toEqual(["placement", "sliced"]);
+    expect(loadPlateChecks(root).filter((c) => applies(c.applies, facts)).map((c) => c.id)).toEqual(["placement", "sliced", "reach"]);
   });
 });
 
@@ -167,7 +167,7 @@ describe("runCheck", () => {
 });
 
 // The load-bearing case: split-06's recipe with a plate whose kite has its point bitten flat,
-// through the real ledge_check.py. The `placement` and `sliced` entries are stubbed (each would
+// through the real ledge_check.py. The `placement`, `sliced` and `reach` entries are stubbed (each would
 // start a second CLI).
 describe("split-06's shape is refused", () => {
   let dir: string;
@@ -194,7 +194,7 @@ describe("split-06's shape is refused", () => {
 
   it("the same kite with its ledge whole passes", () => {
     const results = runPlateChecks(loadPlateChecks(root), join(dir, "clean.3mf"), plateRecipePath("split-06", root), root, realLedgeOnly);
-    expect(results.map((r) => `${r.mark} ${r.id}`)).toEqual(["✓ ledge", "✓ placement", "✓ sliced"]);
+    expect(results.map((r) => `${r.mark} ${r.id}`)).toEqual(["✓ ledge", "✓ placement", "✓ sliced", "✓ reach"]);
   });
 
   // split-08 bites on purpose (its 0.9 mm set is split-06's control): its recipe says so with
