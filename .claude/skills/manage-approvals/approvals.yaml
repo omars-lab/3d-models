@@ -14,6 +14,8 @@ balloon-temp-1:
   - {iteration: 1, recipe: '3671d17e5be0', date: '2026-12-19'}
 balloon-temp-2:
   - {iteration: 1, recipe: 'da3174a76456', date: '2026-12-19'}
+balloon-y-1:
+  - {iteration: 1, recipe: '312d49e1170a', date: '2026-12-20'}
 bedface-1:
   - {iteration: 1, recipe: '71a316e78c58', date: '2026-10-10'}
 bedface-2:
