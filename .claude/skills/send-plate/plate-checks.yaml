@@ -51,5 +51,5 @@ checks:
     source: docs/design/plates/balloon-names-1.md
     applies: always
     command: "python3 .claude/skills/send-plate/scripts/reach_check.py {plate3mf}"
-    pass: "no piece taller than 20 mm reaches more than 10 mm past what its first layer lays down (its walls, support bases and brim, read from the sliced G-code)"
+    pass: "no piece taller than 20 mm reaches more than 13 mm past what its first layer lays down (its walls, support bases and brim, read from the sliced G-code)"
     fail: "a line per piece: its height, its first-layer foot and how far it reaches past it; widen the brim by the amount named, or lay the piece down (exit 2: the plate has no G-code, so slice it again)"

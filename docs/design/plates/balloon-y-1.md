@@ -1,8 +1,9 @@
 ---
 plate: balloon-y-1
+print_log: '[[print-logs/balloon-y-1|print log]]'
 recipe: balloon-y-1.yaml
 iteration: 1
-stage: approved
+stage: sent
 times_printed: 0
 runs: []
 answers: "Does the 55% standing foil-balloon Y stay up to the top with a 5 mm brim?"
@@ -43,6 +44,14 @@ The slice: the Y on the bed with its brim.
 
 ![balloon-y-1 on the bed: the Y and its brim](balloon-y-1-media/bed.png)
 
+## The print
+
+The print as the chamber camera saw it: 9 pictures from 14:40 to 15:28 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log.
+
+![balloon-y-1 printing, as the chamber camera saw it](balloon-y-1-media/timelapse.webp)
+
+![balloon-y-1 finished, on the bed](balloon-y-1-media/finished.webp)
+
 ## Cost and risk
 
 One bed, about 45 min, 7.49 g of silk (local slice, 2026-12-20, X2D 0.4 nozzle, the foil-balloon
@@ -69,7 +78,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
-| 2026-12-20 | approved | Omar, in chat: "y" (to "Should I send balloon-y-1, the Y with the brim, in the blue/purple silk once the bed is clear?") | iteration 1 @ 60647e6a6d in #0047BB | |
+| 2026-12-20 | approved | Omar, in chat: "y" (to "Should I send balloon-y-1, the Y with the brim, in the blue/purple silk once the bed is clear?") | iteration 1 @ 60647e6a6d in #0047BB | sent 2026-12-20 |
 
 ## Timeline
 
@@ -77,3 +86,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 |---|---|---|
 | 2026-12-20 | proposed — the Y fell on balloon-names-1; this reprints it alone with a 5 mm brim | this page |
 | 2026-12-20 | sliced — local slice, about 45 min, 7.49 g, no slicer warnings | this page |
+| 2026-12-20 | sent — by `bambu print send`; spends the approval of 2026-12-20, iteration 1 @ 60647e6a6d in #0047BB | this page |
