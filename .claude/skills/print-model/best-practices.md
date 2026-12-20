@@ -180,6 +180,13 @@ design section that owns its numbers and carries the source's own hedge.
 - **[attributed] Brim/raft is thin-sourced — attribute, never assert.** Any brim/raft advice carries its
   named community source (§5.3 marks the sources as thin/secondary). It **[wants-CAL]**; when a real
   plate settles adhesion, the community rule is replaced by our datum here.
+- **[datum] A tall piece needs its first layer to reach under it; that is our datum now.** balloon-names-1
+  (2026-12-20): a standing balloon Y touched the bed with its 13 x 10 mm stem alone and reached 17.3 mm
+  past it; it fell at 71%. The seven letters that stood reached 7.8 mm at most. `brim_type: no_brim`,
+  copied from the maker's project, had switched off the X2D's stock `auto_brim`, which brims a small
+  foot on its own (it gave that Y a brim on the same plate). Keep the stock brim unless a stated cause
+  says otherwise, and read the `reach` plate check (`.claude/skills/send-plate/scripts/reach_check.py`) on the slice:
+  over 10 mm, widen the brim. [Why](../../../docs/issues/balloon-y-fell.md).
 
 ### Arrangement (design §5.4, research Topic 4)
 

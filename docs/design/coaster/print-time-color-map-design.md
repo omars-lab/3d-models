@@ -135,7 +135,7 @@ a plate in pink and the send could refuse it. So the map is a new verb on the sa
 
 **Why send-plate, not a new skill or print-model.** send-plate already owns the filament check
 (step 4.2, `bambu filament-sync`) and already passes `--color` for a recipe with no color
-(`3d-models:.claude/skills/send-plate/SKILL.md:L144 "picked at the send"`). Putting the map in the
+(`3d-models:.claude/skills/send-plate/SKILL.md:L145 "picked at the send"`). Putting the map in the
 same skill means one skill reads the trays at the plan and again at the send. A new skill would
 split that reading across two skills. print-model plans a print up to the owner's gate and never
 sends; it does not own the trays. This choice is easy to undo, since the script can move later.
