@@ -2,7 +2,7 @@
 plate: balloon-names-1
 recipe: balloon-names-1.yaml
 iteration: 2
-stage: proposed
+stage: approved
 times_printed: 0
 runs: []
 answers: "Do YARA and LANA print clean in standing foil-balloon letters on the X2D at 55%, with the maker's settings on the X2D's own stock, and does each letter stand up on a shelf?"
@@ -26,9 +26,9 @@ at 55% of the maker's size, about 47.6 mm tall, standing up the way the maker pr
 in the left half of the bed and LANA in the right, so each name comes off together. The plate is
 [`balloon-names-1.yaml`](balloon-names-1.yaml). It is a gift print, not a coaster question.
 
-**Wait for the two-letter test first.** [balloon-temp-1](balloon-temp-1.md) prints one A at the
-X2D's stock 230 °C and [balloon-temp-2](balloon-temp-2.md) the same A at 235 °C, about 52 minutes
-each. This plate prints at whichever temperature wins; it is at 230 °C now.
+**Prints at 230 °C, the X2D's stock silk temperature.** [balloon-temp-1](balloon-temp-1.md) printed one A
+that way, and Omar called it great: "lets do them all that way". The 235 °C letter,
+[balloon-temp-2](balloon-temp-2.md), was retired unprinted.
 
 ## What it is
 
@@ -110,6 +110,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
+| 2026-12-19 | approved | Omar, in chat: "the a we just printed is great, lets do them all that way" (after the 230 °C A in blue/purple silk); the blue silk in AMS slot 2, at 230 °C | iteration 2 @ 695b0bb1d2 in #0047BB | |
 
 ## Timeline
 
@@ -118,3 +119,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-19 | proposed — at Omar's ask: standing balloon letters for YARA and LANA, both names on one plate | this page |
 | 2026-12-19 | sliced — local slice fits one bed, about 19 h 28 min, 327.86 g, no slicer warnings | this page |
 | 2026-12-19 | changed — iteration 2, at Omar's ask, every letter at 55% ("55%") so the plate is about 5 h 38 min, 77.79 g; the preset trimmed to the maker's own choices on the X2D's stock ("configure the x2d with its own settings but our config"); waits for the two-letter test | this page, balloon-temp-1, balloon-temp-2 |
+| 2026-12-19 | judged — the test letter: balloon-temp-1's A at 230 °C, "the a we just printed is great, lets do them all that way"; this plate stays at 230 °C, no recipe change | [balloon-temp-1](balloon-temp-1.md) |

@@ -2,7 +2,7 @@
 plate: balloon-temp-2
 recipe: balloon-temp-2.yaml
 iteration: 1
-stage: proposed
+stage: retired
 times_printed: 0
 runs: []
 answers: "Is a 55% standing foil-balloon A smoother and shinier in silk at 235 °C or at 230 °C (balloon-temp-1) on the X2D?"
@@ -90,3 +90,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 |---|---|---|
 | 2026-12-19 | proposed — at Omar's ask ("lets do the two letter test"): one A at 235 °C, paired with balloon-temp-1 at 230 °C | this page |
 | 2026-12-19 | sliced — local slice, about 52 min, 10.17 g, no slicer warnings | this page |
+| 2026-12-19 | retired: not needed. Omar called the 230 °C A from [balloon-temp-1](balloon-temp-1.md) great ("lets do them all that way"), so [balloon-names-1](balloon-names-1.md) prints at 230 °C | [balloon-temp-1](balloon-temp-1.md) |
