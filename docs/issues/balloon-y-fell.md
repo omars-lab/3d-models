@@ -34,13 +34,14 @@ supports and brim counted:
 ## What changed
 
 1. **A plate check, `reach`** (`.claude/skills/send-plate/plate-checks.yaml`): every send refuses a
-   piece taller than 20 mm that reaches more than 10 mm past its first layer. It caught the Y on the
+   piece taller than 20 mm that reaches more than 13 mm past its first layer (first set at 10 mm, raised
+   after balloon-y-1 stood). It caught the Y on the
    real slice and passes the other 65 sliced plates in the checkout that could be read.
 2. **The foil-balloon preset drops `no_brim`**, so the X2D's stock automatic brim applies again.
-3. **balloon-y-1** reprints the Y alone with a 5 mm brim (reach 12.5 mm). It went out before the check
-   existed, and the check would now refuse it.
+3. **balloon-y-1** reprinted the Y alone with a 5 mm brim (reach 12.5 mm). It stood to the top and
+   finished in about 47 minutes.
 
 ## Open
 
-The 10 mm limit rests on one fall in eight letters. balloon-y-1's result is the next reading: if the Y
-with reach 12.5 stands, the limit can rise; if it falls, a 10 mm brim (reach about 7.5) is the reprint.
+The 13 mm limit rests on two readings on one letter: 12.5 stood (balloon-y-1), 17.3 fell. A piece that
+falls under it, or stands well over it, moves it.

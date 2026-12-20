@@ -12,11 +12,11 @@ the piece (its walls, support bases, brim). The reach is the most the piece, see
 out past that foot on any side. A piece taller than --min-height whose reach is over --max-reach
 fails.
 
-The limit (10 mm, a little over the 7.8 that stood; the Y fell at 17.3) rests on one fall in eight
-letters. It catches the case we saw; it is not a proof that a piece under it stands. balloon-y-1
-(the Y again with a 5 mm brim, reach 12.5) is the next reading: if it stands, the limit can rise.
+The limit is 13 mm. balloon-y-1 (2026-12-20, the Y alone with a 5 mm brim, reach 12.5) stood to the
+top, and the Y with no brim fell at 17.3. That is two readings on one letter: the check catches the
+case we saw, and it is not a proof that a piece under the limit stands.
 
-    python3 .claude/skills/send-plate/scripts/reach_check.py <plate.3mf> [--max-reach 10] [--min-height 20] [--all]
+    python3 .claude/skills/send-plate/scripts/reach_check.py <plate.3mf> [--max-reach 13] [--min-height 20] [--all]
     python3 .claude/skills/send-plate/scripts/reach_check.py --self-test
 
 Exit 0: every piece passes. Exit 1: a piece fails, one line each with what to do. Exit 2: the
@@ -137,15 +137,15 @@ def check(pieces, max_reach, min_height):
 def self_test():
     stood = [("A", (47.6, 39.5, 19.5, 5.7)), ("L", (47.6, 26.8, 12.5, 7.8)), ("ball", (39.3, 44.2, 44.2, 0.0))]
     fell = [("Y", (47.6, 13.1, 9.8, 17.3))]
-    braced = [("Y, 10 mm brim", (47.6, 30.1, 30.1, 7.5))]
+    braced = [("Y, 5 mm brim (balloon-y-1, stood)", (47.6, 20.1, 20.1, 12.5))]
     flat = [("coaster", (4.0, 90.0, 90.0, 0.0)), ("tall-flat-overhang", (15.0, 10.0, 10.0, 30.0))]
-    assert check(stood, 10, 20) == [], "PASS case: the letters that stood must pass"
-    assert [o for o, _ in check(fell, 10, 20)] == ["Y"], "FAIL case: the Y that fell must fail"
-    assert check(braced, 10, 20) == [], "the Y with a wide enough brim must pass"
-    assert check(flat, 10, 20) == [], "pieces under the height limit are not checked"
+    assert check(stood, 13, 20) == [], "PASS case: the letters that stood must pass"
+    assert [o for o, _ in check(fell, 13, 20)] == ["Y"], "FAIL case: the Y that fell must fail"
+    assert check(braced, 13, 20) == [], "the Y with the 5 mm brim that stood must pass"
+    assert check(flat, 13, 20) == [], "pieces under the height limit are not checked"
     real = ROOT / "build" / "plates" / "balloon-names-1.plate.3mf"
     if real.exists():  # the plate the rule came from, when this checkout has its slice
-        bad = [o for o, _ in check(measure(zipfile.ZipFile(real)), 10, 20)]
+        bad = [o for o, _ in check(measure(zipfile.ZipFile(real)), 13, 20)]
         assert len(bad) == 1, f"balloon-names-1: expected only the Y to fail, got {bad}"
     print("reach_check self-test: ok (stood pass, fell fails, a wide brim cures it, short pieces skipped)")
 
@@ -153,7 +153,7 @@ def self_test():
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("plate", nargs="?")
-    ap.add_argument("--max-reach", type=float, default=10.0)
+    ap.add_argument("--max-reach", type=float, default=13.0)
     ap.add_argument("--min-height", type=float, default=20.0)
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--all", action="store_true", help="print every piece, not only failures")

@@ -186,7 +186,7 @@ design section that owns its numbers and carries the source's own hedge.
   copied from the maker's project, had switched off the X2D's stock `auto_brim`, which brims a small
   foot on its own (it gave that Y a brim on the same plate). Keep the stock brim unless a stated cause
   says otherwise, and read the `reach` plate check (`.claude/skills/send-plate/scripts/reach_check.py`) on the slice:
-  over 10 mm, widen the brim. [Why](../../../docs/issues/balloon-y-fell.md).
+  over 13 mm, widen the brim (balloon-y-1, the Y with a 5 mm brim at 12.5 mm, stood). [Why](../../../docs/issues/balloon-y-fell.md).
 
 ### Arrangement (design §5.4, research Topic 4)
 
