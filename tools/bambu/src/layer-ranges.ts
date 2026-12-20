@@ -9,10 +9,13 @@
  * layers and took 1 h 43 min; with its ranges, 224 layers and 2 h 15 min. A whole plate at a flat
  * 0.12 mm took 18 h 53 min against 10 h 25 min at 0.2 (garland-sara, 2026-12-20).
  *
- * How Studio reads them (proven on a composed plate, 2026-12-20): `Metadata/layer_config_ranges.xml`
- * holds one `<object id="N">` per piece with ranges, where N is the piece's 1-based place among the
- * `<object>`s of `Metadata/model_settings.config`, not its 3MF id. `min_z`/`max_z` are heights on the
- * bed, from the piece's lowest point. A range for object 1 changed the A only; one for object 2 the D.
+ * How Studio reads them (2026-12-20): `Metadata/layer_config_ranges.xml` holds one `<object id="N">`
+ * per piece with ranges, where N is the piece's 1-based place among the build items of
+ * `3D/3dmodel.model`, not its 3MF id. `min_z`/`max_z` are heights on the bed, from the piece's lowest
+ * point. Seen: on a two-letter plate, a range for N = 1 changed the A only and one for N = 2 the D.
+ * On garland-sara-1, N taken from `model_settings.config`'s order gave letters other letters'
+ * ranges (the read-back failed); N taken from the build order passed per object on both garland
+ * plates, each letter's fine layers starting at its own range.
  *
  * The recipe gives the ranges in the mesh's own size, as the maker's file holds them; compose scales
  * them by the item's z scale. Every function here is PURE.
@@ -25,13 +28,14 @@ export interface LayerRange {
   layer_mm: number;
 }
 
-/** The layer heights a range may take: the 0.4 mm nozzle's stock range in Studio (0.08 to 0.28), down to
- *  0.04 for a fine dome. A value outside is refused rather than left for Studio to clamp without a word. */
-const MIN_LAYER = 0.04;
+/** The layer heights a range may take: the X2D 0.4 nozzle's own `min_layer_height` and
+ *  `max_layer_height` (0.08 and 0.28, read from a garland-sara slice's project_settings.config). A value
+ *  outside is refused rather than left for Studio to clamp without a word. */
+const MIN_LAYER = 0.08;
 const MAX_LAYER = 0.28;
 
 /** Check a recipe's `layer_ranges:`: a list of `{from_mm, to_mm, layer_mm}`, each from below its to, in
- *  order with no overlap, every layer height from 0.04 to 0.28 mm. Throws naming the item and the range. */
+ *  order with no overlap, every layer height from 0.08 to 0.28 mm. Throws naming the item and the range. */
 export function checkLayerRanges(raw: unknown, where: string): LayerRange[] {
   if (!Array.isArray(raw) || raw.length === 0) {
     throw new Error(`${where}: \`layer_ranges:\` must be a list of { from_mm, to_mm, layer_mm }, lowest first`);
@@ -70,8 +74,7 @@ export function scaleLayerRanges(ranges: LayerRange[], zScale: number): LayerRan
 /** Studio's `layer_config_ranges.xml` for an arranged plate: each object of a named piece gets its
  *  ranges under its 1-based place among the `<item objectid>`s of `3D/3dmodel.model`'s build, which
  *  is the order Studio loads objects in. Its name comes from `model_settings.config` by that id; that
- *  file may list the objects in another order (garland-sara-1, 2026-12-20: 2, 14, 4, 12, … against
- *  the model's 2, 4, 6, …), so its order is never used. Throws when a name matches no object, or a
+ *  file's own order is never used (keyed by it, garland-sara-1's letters got each other's ranges). Throws when a name matches no object, or a
  *  build item has no name, since then the file is not the plate this recipe arranged. PURE. */
 export function layerRangesXml(modelXml: string, settingsXml: string, byName: Map<string, LayerRange[]>): string {
   const nameById = new Map<string, string>();
@@ -122,9 +125,10 @@ export function layerTopsByObject(gcode: string, sliceInfoXml: string): { name: 
   return [...tops].map(([label, t]) => ({ name: nameOf.get(label) ?? `label ${label}`, label, tops: t }));
 }
 
-/** What the read-back found wrong: every object of a piece with ranges must print some layer of
- *  each range's height inside that range, and every other object no layer finer than the plate's
- *  own; [] when the G-code is as the recipe says. PURE. */
+/** What the read-back found wrong: every object of a piece with ranges must begin its fine layers at
+ *  its first range's start (within one plate layer) and print some layer of each range's height
+ *  inside that range, and every other object no layer finer than the plate's own; [] when the G-code
+ *  is as the recipe says. PURE. */
 export function layerRangesMissing(
   objects: { name: string; label: string; tops: number[] }[],
   want: { name: string; ranges: LayerRange[] }[],
@@ -140,6 +144,16 @@ export function layerRangesMissing(
       const fine = st.filter((s) => s.h < plateLayer - 0.01);
       if (fine.length > 0) problems.push(`${who}: ${fine.length} layer(s) finer than the plate's ${plateLayer} mm, the recipe sets no ranges for it`);
       continue;
+    }
+    // Where the fine layers begin: Studio starts them at the first plate-layer top at or above the first
+    // range's start, so the first thinner layer's bottom sits in [start, start + one plate layer). A check
+    // that only finds each height somewhere would pass two letters with overlapping bands and swapped
+    // ranges. Two starts less than one plate layer apart still cannot be told apart this way.
+    const first = st.find((s) => s.h < plateLayer - 0.01);
+    const start = ranges[0]!.from_mm;
+    const bottom = first ? first.z - first.h : NaN;
+    if (first && (bottom < start - 0.01 || bottom > start + plateLayer - 0.01)) {
+      problems.push(`${who}: its fine layers begin at ${Math.round(bottom * 1000) / 1000} mm, not at its range's ${start} mm`);
     }
     for (const r of ranges) {
       const hit = st.some((s) => Math.abs(s.h - r.layer_mm) < 0.006 && s.z > r.from_mm && s.z <= r.to_mm + 0.01);

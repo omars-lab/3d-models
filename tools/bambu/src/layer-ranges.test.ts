@@ -17,7 +17,7 @@ describe("checkLayerRanges", () => {
     expect(() => checkLayerRanges([], "w")).toThrow(/must be a list/);
     expect(() => checkLayerRanges([{ from_mm: 5, to_mm: 4, layer_mm: 0.1 }], "w")).toThrow(/not above/);
     expect(() => checkLayerRanges([A[0], { from_mm: 16, to_mm: 17, layer_mm: 0.1 }], "w")).toThrow(/inside the range before/);
-    expect(() => checkLayerRanges([{ from_mm: 1, to_mm: 2, layer_mm: 0.02 }], "w")).toThrow(/from 0.04 to 0.28/);
+    expect(() => checkLayerRanges([{ from_mm: 1, to_mm: 2, layer_mm: 0.06 }], "w")).toThrow(/from 0.08 to 0.28/);
     expect(() => checkLayerRanges([{ from_mm: 1, to_mm: 2, layer_mm: 0.1, z: 1 }], "w")).toThrow(/not a range setting/);
   });
   it("is refused on a bkr item, and parsed on an stl item", () => {
@@ -42,8 +42,7 @@ const model = (ids: number[]) => `<model><resources/><build>\n${ids.map((id) => 
 
 describe("layerRangesXml", () => {
   it("keys each object by its 1-based place in the model's build, not its 3MF id or its place in model_settings", () => {
-    // garland-sara-1, 2026-12-20: model_settings listed 2, 14, 4, … while the build was 2, 4, 6, …;
-    // keying by model_settings gave letters each other's ranges.
+    // garland-sara-1, 2026-12-20: keyed by model_settings order, letters got each other's ranges.
     const xml = layerRangesXml(
       model([2, 4, 6]),
       settings([[2, "it-d.stl"], [6, "it-a.stl"], [4, "it-y.stl"]]),
@@ -88,6 +87,30 @@ describe("layerRangesMissing: the read-back from the G-code", () => {
     expect(problems).toContain("it-a.stl (object 47): no 0.08 mm layer between 1 and 1.4 mm");
     expect(problems.some((p) => p.startsWith("it-d.stl (object 58): 5 layer(s) finer"))).toBe(true);
   });
+  it("FAIL: two letters with overlapping bands got each other's ranges, which a check by height alone would pass", () => {
+    // R's 0.08 band from 1.0, T's from 1.2, both to 1.4: T printed R's (fine from 1.0), R printed T's (fine from 1.2).
+    // 0.2 mm tops up to the band's start, then 0.08 mm to 1.4 (to 0.01 mm, as the G-code writes them).
+    const r2 = (z: number) => Math.round(z * 100) / 100;
+    const zs = (from: number) => [
+      ...Array.from({ length: Math.round(from / 0.2) }, (_, i) => r2(0.2 * (i + 1))),
+      ...Array.from({ length: Math.round((1.4 - from) / 0.08) }, (_, i) => r2(from + 0.08 * (i + 1))),
+    ];
+    const g = [...new Set([...zs(1.0), ...zs(1.2)])].sort((a, b) => a - b).flatMap((z) => [
+      `; Z_HEIGHT: ${z}`,
+      ...(zs(1.2).includes(z) ? ["; start printing object, unique label id: 1"] : []),
+      ...(zs(1.0).includes(z) ? ["; start printing object, unique label id: 2"] : []),
+    ]);
+    const twoInfo = `<object identify_id="1" name="it-r.stl" skipped="false" />\n<object identify_id="2" name="it-t.stl" skipped="false" />`;
+    const problems = layerRangesMissing(layerTopsByObject(g.join("\n"), twoInfo), [
+      { name: "it-r.stl", ranges: [{ from_mm: 1.0, to_mm: 1.4, layer_mm: 0.08 }] },
+      { name: "it-t.stl", ranges: [{ from_mm: 1.2, to_mm: 1.4, layer_mm: 0.08 }] },
+    ], 0.2);
+    expect(problems).toEqual([
+      "it-r.stl (object 1): its fine layers begin at 1.2 mm, not at its range's 1 mm",
+      "it-t.stl (object 2): its fine layers begin at 1 mm, not at its range's 1.2 mm",
+    ]);
+  });
+
   it("FAIL: one of two copies missed its ranges, which a check by name would pass", () => {
     expect(layerRangesMissing(layerTopsByObject(gcode("69"), info), want, 0.2)).toEqual([
       "it-a.stl (object 47): no 0.08 mm layer between 1 and 1.4 mm",

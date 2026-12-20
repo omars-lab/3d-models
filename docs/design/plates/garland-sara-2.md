@@ -53,6 +53,10 @@ holds each to its hash.
 
 - **Both plates in one color.** Two colors means a color per plate, picked at each send.
 - **18 beads**: one in each of the 14 gaps inside the words, and two in each gap between words.
+- **Enough silk for one plate, not both, in the blue.** The printer reads the blue/purple silk
+  (#0047BB, AMS slot 2) at 37% left: about 370 g if it is a 1 kg spool. The two plates need 382 g
+  together, 191 g each. So this plate fits on it, but garland-sara-1 would run it out part way: load a
+  new spool, or pick another silk, before the second send.
 
 ## Why print it
 
@@ -85,9 +89,9 @@ Silk at 230 °C, Textured PEI plate, no supports). The fine tops add about 2 h 4
 
 **Risk: ok.** The slicer gave no warnings, and every pre-send check passes. Each letter lies flat on
 its whole back, so its first layer covers its footprint: the reach check reads 0.5 mm past the first
-layer on every letter, against a 13 mm limit. The slicer's stock auto brim added none. The beads stand 9.2 mm tall on a 10 mm foot, under the reach check's 20 mm height, so it skips them; the maker prints them the same way.
+layer on every letter, against a 13 mm limit. The slicer's stock auto brim added none: the G-code has no brim lines. The beads stand 9.2 mm tall on a 10 mm foot, under the reach check's 20 mm height, so it skips them; the maker prints them the same way.
 The compose read-back checked the G-code: every letter prints its 0.16, 0.12 and 0.08 mm layers in
-its own ranges, and no other piece prints finer than 0.2 mm.
+its own ranges, starting at its own range's height, and no other piece prints finer than 0.2 mm.
 
 ## After the print
 
