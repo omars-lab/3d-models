@@ -54,8 +54,8 @@ Each item was found by both passes unless marked, and re-checked
    rows by index. A missing or out-of-order row shifts every pairing after it.
 6. **"The maker's settings" is not a value list** (checker). Studio's flag list in the maker's
    project flags keys that equal stock. The maker's 220 °C is stock Generic PLA Silk on a P2S. The
-   30° threshold and 3 bottom layers are P2S stock too, yet on the X2D they are live changes
-   (X2D 0.16 stock is 25° and 4 layers) that nobody chose. "What the maker changed" must be a
+   30° threshold and 3 bottom layers are P2S stock too, yet on the X2D they were live changes
+   (X2D 0.16 stock is 25° and 4 layers) that nobody chose, until #1100 dropped both lines. "What the maker changed" must be a
    value comparison.
 7. **No reason is written for any changed key.** None of the balloon preset's keys (24 then, 15 now) has one, outside the
    recipe's header comment.
@@ -228,9 +228,10 @@ for planning a new model (print-model), sending (send-plate) or judging a print 
 7. Write each suggestion as `open`, with why, trade, source and confidence. Validate. Open a PR.
    The hub shows them.
 8. When Omar accepts on the hub, apply the edit, run `plate_approve.py PLATE --iterate`, re-slice,
-   and set `applied_in_iteration`. A production plate refuses `--iterate` (D-095): derive a new
+   and set `applied_in_iteration`. A production plate's recipe is frozen (D-095): derive a new
    experiment plate from it (grade-plate), file the accepted suggestion there with his words, and
-   apply it there. The production plate's row stays accepted with no `applied_in_iteration`. An accepted suggestion is never a yes to send (D-093). When he
+   apply it there. The production plate's row stays accepted with no `applied_in_iteration`.
+   None of the 14 plates naming a house preset is production today (13 experiment, 1 repeatable). An accepted suggestion is never a yes to send (D-093). When he
    rejects, nothing changes; his words stay.
 
 **Rules for a suggestion.** One setting per suggestion. A wants-cal rule is offered as a test
@@ -354,16 +355,27 @@ worked-out diff sees it.
 **Validator:** an accepted suggestion took effect. Its `applied_in_iteration` exists in
 `approvals.yaml`, and `bambu settings` shows the suggested value at that iteration.
 
-PASS: S2 accepted, iteration 2 recorded, the view shows `filament:1:no_slow_down_for_cooling_on_outwalls` = 1 at iteration 2.
+PASS: S2 accepted, the next iteration (N) recorded, the view shows `filament:1:no_slow_down_for_cooling_on_outwalls` = 1 at iteration N.
+A production plate's accepted row has no `applied_in_iteration` (section 4 step 8), and this check
+skips it; the derived experiment plate's copy is checked instead.
 
-FAIL: S2 marked accepted with `applied_in_iteration: 2`, but iteration 2's recipe still names
+FAIL: S2 marked accepted with `applied_in_iteration: N`, but iteration N's recipe still names
 stock silk, so the view shows 0. The file claims a change the print never had. This is the hard
 case; the schema passes it.
+
+**Validator:** suggestion ids are unique in a file, and each `superseded_by` names a suggestion in
+the same file. The schema cannot see across rows, so settings_check.py checks both.
+
+PASS: the example plate file: S1, S2, S3, each once, none superseded.
+
+FAIL: two rows with id S2, or S1 superseded with `superseded_by: S9` when the file has no S9.
+Both pass the schema.
 
 **Validator:** a preset edit makes a new iteration.
 
 PASS: after the hash change, edit `tools/bambu/presets/foil-balloon-standing-0.16.json`; balloon-names-1's
-`plate_approve.py --status --json` shows a new recipe hash, and `--iterate` records iteration 2.
+`plate_approve.py --status --json` shows a new recipe hash, and `--iterate` records the next
+iteration (3 on 2026-12-21).
 
 FAIL: today. The checker added a key to `tools/bambu/presets/supports-bed-only-0.20.json`;
 hats-1 stayed at recipe 5505f5a317b7, iteration 2, byte for byte.
@@ -397,7 +409,8 @@ The new skill and new files need no A/B test (net-new). Step 7's print-model cha
 - Suggestions live only in plate files, in section 2, the schema and the skill steps.
 - The schema stores no value but `to`; the view is the only place values appear (section 2).
 - Accepting a suggestion edits the plate and resets the approval in section 4 step 8, the
-  suggestion banner in section 5, and the fourth validator.
+  suggestion banner in section 5, and the fourth validator. On a production plate the same holds
+  for the derived experiment plate; the production plate itself is never edited (D-095).
 - The silk example suggests 235 °C from the vendor, not 220 °C from the maker (check §2).
 
 ## 9. Omar's calls
