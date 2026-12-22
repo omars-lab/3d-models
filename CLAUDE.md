@@ -28,8 +28,12 @@ holds OpenSCAD sources, design docs, the gallery and the gh-pages deploy, and co
   such a change yourself. A sign-off path never self-merges: it needs Omar's `gate.py signoff`.
   That covers hooks and the scripts they run (`.githooks/`, `.husky/`, `.claude/hooks/`), a new
   hook or allowed command in `.claude/settings.json`, workflows, and the secret-scan and env
-  files; the full list is "Standing approvals" in `~/Workspace/git-naqshcoffee/CLAUDE.md`. Ask him
-  for a manual review out loud, with the reason, never assumed (Omar, 2026-12-22).
+  files; the full list is "Standing approvals" in `~/Workspace/git-naqshcoffee/CLAUDE.md`. When
+  unsure whether a change touches security or a sign-off path, treat it as one and leave it for
+  Omar: that includes a change to an existing hook's command, and any script a hook or gate runs,
+  wherever it lives (`.claude/gates/`, `tools/`, a skill's `scripts/`). A pull request the review
+  session is holding stays with it; "merge such a change yourself" is only for one no review will
+  look at. Ask him for a manual review out loud, with the reason, never assumed (Omar, 2026-12-22).
 - **Downloaded models** (other people's STLs and `.3mf` projects) never go in git: they live in
   iCloud at `~/Library/Mobile Documents/com~apple~CloudDocs/CloudDesktop/data/3d-models/`
   (`imports/` meshes, `projects/` slicer files, a README row each). Each checkout's gitignored

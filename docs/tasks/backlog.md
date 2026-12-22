@@ -96,3 +96,12 @@ one rides with the first build step of [the design](../design/print-settings.md)
   research B; the design's `stock_moved` mark covers the view, not the gate). Done when the gate
   names the Studio version it read, and a result that changed only because stock moved is reported
   as "stock moved", not as a plate failure.
+
+## Loop prompts: merge steps and sign-off paths
+
+- **Three loop prompts merge with no exception for sign-off paths.** `consolidation.md`,
+  `coaster-pipeline.md` and `print-infrastructure.md` in `.claude/loop-prompts/` tell a session to
+  merge without waiting, and say nothing about a change that touches security or a sign-off path
+  (from the third review of #1117, 2026-12-22). Done when each prompt's merge step points at the
+  "Merging: bias to action" rule in CLAUDE.md, and no prompt tells a session to merge a sign-off
+  path.
