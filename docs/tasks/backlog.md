@@ -87,3 +87,12 @@ one rides with the first build step of [the design](../design/print-settings.md)
 - **The schema lets two kinds of stray field through.** It accepts `superseded_by` on open,
   accepted and rejected rows. It also lets a preset file carry `since_iteration` and plate-only
   addresses. Done when the schema refuses both, or the checker does.
+- **A "go back to stock" suggestion cannot be written.** The schema requires `to`, so a suggestion
+  to drop a line and take stock has no form (from research A's second review; the merged design
+  has the same gap). Done when the schema has a way to say "remove this line", such as
+  `to_stock: true` in place of `to`, with a pass and a fail example.
+- **A Studio update can turn a passing plate red.** The reasons and dead-line checks compare with
+  stock from the installed Studio, so an upgrade can change their result with no edit here (from
+  research B; the design's `stock_moved` mark covers the view, not the gate). Done when the gate
+  names the Studio version it read, and a result that changed only because stock moved is reported
+  as "stock moved", not as a plate failure.
