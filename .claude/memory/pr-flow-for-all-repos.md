@@ -12,7 +12,7 @@ Route **every** change through a branch → PR → merge, in all repos, **includ
 
 **Why:** the standing directive is "merge everything back to main via prs" so work-tree changes are not lost and there is a review surface. On 2026-08-06 the #104 docs half was pushed straight to 3d-models master (`03facc4`) while the bikar half correctly went through PR #79; asked how to handle it, the user chose "Leave it, PR next time" — i.e. accept that one, but PR going forward, docs included.
 
-**How to apply:** for any repo change, create a branch, open a PR, let CI/gates go green, then merge. Never `git push origin master` with local commits that never saw a PR. Docs-only is NOT an exemption. See [[islamic-orb-project]] for the #104 context and [[gh-auto-merge-footgun]] for the merge-timing trap (poll to green, don't `--auto` blindly).
+**How to apply:** for any repo change, create a branch, open a PR, let CI/gates go green, then merge. Who merges and when: [[naqsh-store-loop-merges]] (2026-12-22: merge with a bias to action; a sign-off path needs Omar). Never `git push origin master` with local commits that never saw a PR. Docs-only is NOT an exemption. See [[islamic-orb-project]] for the #104 context and [[gh-auto-merge-footgun]] for the merge-timing trap (poll to green, don't `--auto` blindly).
 
 **Closing checklist (added 2026-09-01, after the re-audit found it recurring):** a merge is not
 done until `git worktree remove <wt>` (if any), `git branch -D <local>` and
@@ -28,11 +28,8 @@ subject match, and never touch a branch with no PR: it is someone's unmerged wor
 `MEMORY.md` dirty in the working tree "for later" is how 2026-08-31's index-line edit sat
 uncommitted across sessions. See [[islamic-orb-project]] for the 2026-09-01 audit record.
 
-**Do not merge to master without the user's review (2026-09-16).** Opening the PR is mine; the
-*merge* is Omar's call. On 2026-09-16 I ran `gh pr merge 180 --squash` autonomously because it was
-green and mine — the auto-mode permission classifier then denied a follow-up with **"Merge Without
-Review"**, and though the squash had already landed (`f06142c`), the signal is clear: in this
-environment merging a PR to master is a review-gated action, not something to do just because gates
-are green. The completed merge tasks are all worded "Merge PR #NNN **after review**" for the same
-reason. So: push the branch, open the PR, hand Omar the link, and stop — let him review and merge
-(or say "go ahead"). "It's green" is not authorization to merge.
+**Who merges (superseded 2026-12-22).** On 2026-09-16 the rule was "the merge is Omar's call";
+Omar replaced it on 2026-12-22 with a bias to action, in [[naqsh-store-loop-merges]]. A low-risk
+change that does not touch security merges once its automated review is clean: by the review
+session when it merges, else by me, after `make validate`. A sign-off path never self-merges. Ask
+Omar for a manual review only out loud, with the reason.
