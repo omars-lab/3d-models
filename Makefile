@@ -1013,6 +1013,7 @@ validate-side-views:
 validate-color-map:
 	@[ -d $(ROOT_DIR)/tools/bambu/node_modules ] || npm ci --silent --prefix $(ROOT_DIR)/tools/bambu
 	$(PYTHON) $(ROOT_DIR)/.claude/skills/send-plate/scripts/color_map.py --self-test
+	$(PYTHON) $(ROOT_DIR)/.claude/skills/send-plate/scripts/reach_check.py --self-test
 
 # The plate checks every send runs (.claude/skills/send-plate/plate-checks.yaml) — the wholesale
 # form of .githooks/pre-commit.d/53-plate-checks. The ledge script's self-test, the send's tests

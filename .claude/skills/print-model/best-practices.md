@@ -180,6 +180,20 @@ design section that owns its numbers and carries the source's own hedge.
 - **[attributed] Brim/raft is thin-sourced — attribute, never assert.** Any brim/raft advice carries its
   named community source (§5.3 marks the sources as thin/secondary). It **[wants-CAL]**; when a real
   plate settles adhesion, the community rule is replaced by our datum here.
+- **[datum] A tall piece needs its first layer to reach under it; that is our datum now.** balloon-names-1
+  (2026-12-20): a standing balloon Y touched the bed with its 13 x 10 mm stem alone and reached 17.3 mm
+  past it; it fell at 71%. The seven letters that stood reached 7.8 mm at most. `brim_type: no_brim`,
+  copied from the maker's project, had switched off the X2D's stock `auto_brim`, which brims a small
+  foot on its own (it gave that Y a brim on the same plate). Keep the stock brim unless a stated cause
+  says otherwise, and read the `reach` plate check (`.claude/skills/send-plate/scripts/reach_check.py`) on the slice:
+  over 13 mm, widen the brim (balloon-y-1, the Y with a 5 mm brim at 12.5 mm, stood). [Why](../../../docs/issues/balloon-y-fell.md).
+- **[datum] A maker's layer ranges travel with the recipe, not the STL.** A project file can set
+  finer layers by height on one object (Studio's height range modifier); the flat foil-balloon
+  letters print their domed face at 0.16, 0.12, then 0.08 mm over a 0.2 mm base. The STL drops
+  them, and a flat 0.2 mm slice of the A took 1 h 43 min against the maker's 2 h 15 min. The find-model
+  skill's `threemf_to_stl.py` prints them as `layer_ranges:` lines; copy them onto the `stl:` item
+  at the mesh's own size, and compose scales them and checks the G-code prints them on every copy
+  (garland-sara-1 and -2). A flat 0.12 mm everywhere instead took 18 h 53 min against 10 h 25 min.
 
 ### Arrangement (design §5.4, research Topic 4)
 

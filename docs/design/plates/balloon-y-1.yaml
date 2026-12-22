@@ -1,0 +1,31 @@
+# balloon-y-1: the YARA Y again, alone, with a 5 mm brim.
+#
+# balloon-names-1 (2026-12-20) printed YARA and LANA at 55%. The Y fell over between 06:50 and 07:01
+# UTC, about 71% up, and the rest of its layers went into the air as spaghetti. The other seven
+# letters finished. The Y stands on its stem alone: a footprint of about 16 x 12 mm under a letter
+# 46.6 x 19.7 x 47.6 mm, its arms held up by tree supports. The A, L, R and N stand on bases 30 to
+# 44 mm wide.
+#
+# The fix is the ordinary one for a small footprint: a brim. Everything else stays as
+# balloon-names-1 printed it: the same preset (only brim_type outer_only and brim_width 5 differ;
+# tools/bambu/presets/foil-balloon-standing-brim-0.16.json), stock Bambu PLA Silk at 230 °C (Omar saw
+# no difference between 230 and 235), 55%.
+#
+# The letter is the maker's Y (3D Printed Mom, personal use only, never in git; see balloon-names-1.yaml).
+#
+# Validate (no hardware; slicing is local):
+#   bambu slice compose docs/design/plates/balloon-y-1.yaml --dry-run
+
+bed: x2d
+id_code: BY1
+profile:
+  settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/foil-balloon-standing-brim-0.16.json"
+  filament: "Bambu PLA Silk @BBL X2D 0.4 nozzle"
+
+items:
+  - stl:     .bambu/imports/foil-balloon-standing-y.stl # Foil Balloon Y - Standing.3mf, its one mesh
+    sha256:   3fccab2d93de508e4491e6c1a76744696f2f60fd4e6b80db9909f497a1e55674
+    count:    1
+    scale:    0.55
+    label:    YARA Y
+    no_id:    "the reprint of one letter of a gift name; an outside mesh, so nothing is cut into it"
