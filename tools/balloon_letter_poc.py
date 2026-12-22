@@ -131,7 +131,10 @@ def glyph_loops(font_path: str, char: str, wght: float, step: float):
     font = TTFont(font_path)
     if "fvar" in font:
         from fontTools.varLib.instancer import instantiateVariableFont
-        font = instantiateVariableFont(font, {"wght": wght, "wdth": 100})
+        # Pin only the axes this font has: the instancer refuses a tag that is not in fvar.
+        axes = {ax.axisTag for ax in font["fvar"].axes}
+        pins = {tag: val for tag, val in (("wght", wght), ("wdth", 100)) if tag in axes}
+        font = instantiateVariableFont(font, pins)
     # Variable fonts often draw a letter as overlapping pieces (Fredoka's R does);
     # merge them into clean outlines first (fontTools' own tool, needs skia-pathops).
     removeOverlaps(font)
@@ -378,6 +381,12 @@ def main() -> int:
     if loops is None:
         return 1
     log("outline", loops=len(loops), points=sum(len(lp) for lp in loops))
+    # The foot solve only finds a cut where the profile reaches foot_depth / 2, so
+    # a depth outside 2*z0..2*h would be clamped to an end without a word.
+    if not args.flat and not args.z0 <= args.foot_depth / 2 <= args.h:
+        log("poc_failed", reason="foot_depth_out_of_range", foot_depth_mm=args.foot_depth,
+            fix=f"pick a depth from {2 * args.z0:g} to {2 * args.h:g} mm (2*z0 to 2*h)")
+        return 1
     F, origin, cut_y = build_field(args, loops)
     verts, faces = mesh_field(F, origin, args.voxel, marching_cubes)
     ok = check_closed(faces)
