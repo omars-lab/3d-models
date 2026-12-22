@@ -626,8 +626,8 @@ async function writeObjectSettings(
       settings = b.settingsXml;
       for (const p of b.placed) {
         console.log(
-          `support blocker in ${p.name}: radius ${p.radius} mm at its centre (the piece reaches ${p.inner.toFixed(2)} ` +
-            `to ${p.outer.toFixed(2)} mm from it)`,
+          `support blocker in ${p.name}: radius ${p.radius} mm at ${p.centre.map((n) => n.toFixed(2)).join(", ")} in its own frame ` +
+            `(the piece reaches ${p.inner.toFixed(2)} to ${p.outer.toFixed(2)} mm from it)`,
         );
       }
       for (const [path, text] of b.meshes) {

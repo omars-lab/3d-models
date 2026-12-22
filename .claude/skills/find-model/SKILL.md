@@ -96,7 +96,7 @@ printer to the cloud to use Handy's remote print — a mode choice, not a limita
 
 | Script | What it does | When to use | Exact command |
 |---|---|---|---|
-| `scripts/threemf_to_stl.py` | Takes the mesh out of a downloaded slicer project (`.3mf`), placed as the maker placed it, and prints its size, triangle count, sha256 and the maker's per-object settings (layers, supports, walls, infill, outer-wall speed), and any layer ranges by height as `layer_ranges:` lines to paste on the `stl:` item | A model came as a `.3mf` and a plate recipe needs an `stl:` item, or you want to read a project's settings to copy into a preset (balloon-yara-1, 2026-12-19; layer ranges: garland-sara-1, 2026-12-20) | `python3 -I .claude/skills/find-model/scripts/threemf_to_stl.py <project.3mf> .bambu/imports/<name>.stl`, or `--info <project.3mf> ...` to read only |
+| `scripts/threemf_to_stl.py` | Takes the mesh out of a downloaded slicer project (`.3mf`), placed as the maker placed it, and prints its size, triangle count, sha256 and the maker's per-object settings (layers, supports, walls, infill, outer-wall speed), and any layer ranges by height as `layer_ranges:` lines to paste on the `stl:` item. A modifier box or support blocker part is left out of the STL and reported with its box, for a `support_blocker: at_mm` or a preset setting | A model came as a `.3mf` and a plate recipe needs an `stl:` item, or you want to read a project's settings to copy into a preset (balloon-yara-1, 2026-12-19; layer ranges: garland-sara-1, 2026-12-20; modifier and blocker parts: keychains-lana-yara, 2026-12-22) | `python3 -I .claude/skills/find-model/scripts/threemf_to_stl.py <project.3mf> .bambu/imports/<name>.stl`, or `--info <project.3mf> ...` to read only |
 
 ## Rules
 

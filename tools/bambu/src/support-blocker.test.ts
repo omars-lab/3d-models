@@ -4,6 +4,7 @@ import {
   blockersMissing,
   checkSupportBlocker,
   injectSupportBlockers,
+  pointInBox,
   sphereFit,
 } from "./support-blocker.js";
 import { parseManifest } from "./commands/compose.js";
@@ -116,5 +117,30 @@ describe("support blocker — a sphere inside a hollow piece where no support gr
     expect(() => parseManifest(`items:\n  - bkr: "bikar:a.bkr"\n    support_blocker: { radius_mm: 5 }\n`)).toThrow(
       /only an `stl:` item takes `support_blocker:`/,
     );
+  });
+
+  it("at_mm places the sphere at a point of the piece's box, not its centre (a keychain's ring hole)", () => {
+    // A 20 x 10 x 40 box from (0, 0, 0): footprint centre (10, 5), floor 0.
+    const pts: [number, number, number][] = [[0, 0, 0], [20, 0, 0], [0, 10, 0], [20, 10, 40], [0, 10, 40]];
+    expect(pointInBox(pts, [-4, 0, 35], "it-k.stl")).toEqual([6, 5, 35]);
+    expect(() => pointInBox(pts, [0, 0, 41], "it-k.stl")).toThrow(/outside the piece's box/);
+    const a = arranged();
+    const out = injectSupportBlockers(a.rootModel, a.settingsXml, a.meshes, new Map([["it-abc.stl", { radius_mm: 3, at_mm: [0, 0, 36] }]]));
+    const p = out.placed[0]!;
+    // The ball's box floor is its lowest vertex, so the point is 36 mm above it, on the centre line.
+    expect(p.radius).toBe(3);
+    expect(p.inner).toBeLessThan(p.outer);
+    expect(blockersMissing(blockersByName(out.settingsXml), [{ name: "it-abc.stl", count: 1 }])).toEqual([]);
+    // A mistyped radius (66 for 6.6) covers the whole piece: refused, not silent.
+    expect(() =>
+      injectSupportBlockers(a.rootModel, a.settingsXml, a.meshes, new Map([["it-abc.stl", { radius_mm: 66, at_mm: [0, 0, 36] }]])),
+    ).toThrow(/reaches past the whole piece/);
+  });
+
+  it("the recipe's at_mm is [x, y, z] with z not below 0, and the key stays out when absent", () => {
+    expect(checkSupportBlocker({ radius_mm: 3, at_mm: [-6, 0, 42.4] }, "items[0]")).toEqual({ radius_mm: 3, at_mm: [-6, 0, 42.4] });
+    expect(checkSupportBlocker({ radius_mm: 3 }, "items[0]")).toEqual({ radius_mm: 3 });
+    expect(() => checkSupportBlocker({ radius_mm: 3, at_mm: [0, 0] }, "items[0]")).toThrow(/must be \[x, y, z\]/);
+    expect(() => checkSupportBlocker({ radius_mm: 3, at_mm: [0, 0, -1] }, "items[0]")).toThrow(/z not below 0/);
   });
 });

@@ -1,0 +1,65 @@
+# keychains-lana-yara — LANA and YARA as foil-balloon letter keychains, one keychain a letter
+#
+# Omar, 2026-12-22: "can we print a small keycahin lana and yara in green? 40% of size?". 40% of the
+# maker's full-size letter (93.3 mm) is about 37 mm, and the maker's keychain set is already 38 mm
+# tall (47 mm with the loop), so the keychains print at 100%: scaling them to 40% would make the
+# letters 15 mm tall and shrink the 4.7 mm ring hole to 1.9 mm, too small for a split ring. Eight
+# keychains: L, A, N, A and Y, A, R, A. Green is AMS slot 3, Bambu PLA Basic #00AE42 (matte, not silk).
+#
+# The letters are the Foil Balloon Letter Keychains A-Z by 3D Printed Mom (3dprintedmom.com), bought
+# by Omar and downloaded 2026-12-19: puffy on both sides, a loop on top for a 10 mm split ring, printed
+# standing with tree supports. License: personal use only, gifts included; the files may not be shared
+# or uploaded anywhere. So they stay out of git: each mesh sits in the gitignored imports folder
+# (.bambu/imports, a link to Omar's iCloud CloudDesktop/data/3d-models/imports, a README row each),
+# taken out of the maker's project by find-model's threemf_to_stl.py, held to its sha256.
+#
+# The maker's settings go in a preset (tools/bambu/presets/foil-balloon-keychain-0.12.json): their
+# choices on top of the X2D's stock 0.20 mm process, at their 0.12 mm layers, tree supports. Each
+# project also has a modifier box that makes the loop solid and a support blocker in the ring hole. A
+# recipe's stl item takes no modifier, so the preset uses the maker's own advice for other slicers:
+# 100% infill for the whole letter ("the letters are small, so it barely adds any filament"). The
+# blocker comes along as a sphere (`support_blocker: at_mm`) at the centre of the maker's blocker box,
+# radius 6.6 mm, half the box's height; without it the slice grew support inside each ring hole. The X2D's stock auto brim stays on:
+# the maker says V and Y stand on a very small spot, and our YARA Y fell on balloon-names-1.
+#
+# Validate (no hardware; slicing is local):
+#   bambu slice compose docs/design/plates/keychains-lana-yara.yaml --dry-run
+
+bed: x2d
+profile:
+  settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/foil-balloon-keychain-0.12.json"
+  filament: "Bambu PLA Basic @BBL X2D 0.4 nozzle"
+
+id_code: KLY
+
+items:
+  - stl:     .bambu/imports/foil-balloon-keychain-l.stl # Foil Balloon L - Keychain.3mf, the letter mesh
+    sha256:   07622400a63b2af37584d7ead68b1addf57174cea60bafde4c84fefb6973fce2
+    count:    1
+    label:    LANA L
+    no_id:    "a gift keychain, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
+    support_blocker: { radius_mm: 6.6, at_mm: [-5.96, 0, 40.67] } # the centre of the maker's own blocker box at the loop
+  - stl:     .bambu/imports/foil-balloon-keychain-a.stl # Foil Balloon A - Keychain.3mf, the letter mesh
+    sha256:   ef00ee06cd260bb07514f6fd61ca7ddf5a81aac9a50c4a52645e77cc309014f8
+    count:    4
+    label:    LANA and YARA A
+    no_id:    "a gift keychain, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
+    support_blocker: { radius_mm: 6.6, at_mm: [0.06, 0, 41.07] } # the centre of the maker's own blocker box at the loop
+  - stl:     .bambu/imports/foil-balloon-keychain-n.stl # Foil Balloon N - Keychain.3mf, the letter mesh
+    sha256:   19ea9bb73cc0cb921732cadcfb2e621a683592cb11c74246a423a6a8cc2163fa
+    count:    1
+    label:    LANA N
+    no_id:    "a gift keychain, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
+    support_blocker: { radius_mm: 6.6, at_mm: [-7.92, 0, 39.97] } # the centre of the maker's own blocker box at the loop
+  - stl:     .bambu/imports/foil-balloon-keychain-y.stl # Foil Balloon Y - Keychain.3mf, the letter mesh
+    sha256:   25f335af551feea9924e62cc8a404521e2bbf77d0472a3b10f951819c1fcbba7
+    count:    1
+    label:    YARA Y
+    no_id:    "a gift keychain, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
+    support_blocker: { radius_mm: 6.6, at_mm: [-9.02, 0, 40.97] } # the centre of the maker's own blocker box at the loop
+  - stl:     .bambu/imports/foil-balloon-keychain-r.stl # Foil Balloon R - Keychain.3mf, the letter mesh
+    sha256:   e9a8d9ecb36533e211dec2785dab964047c92a2507d7a6cc6e91125d021fae1e
+    count:    1
+    label:    YARA R
+    no_id:    "a gift keychain, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
+    support_blocker: { radius_mm: 6.6, at_mm: [-1.57, 0, 41.19] } # the centre of the maker's own blocker box at the loop

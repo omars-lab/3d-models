@@ -505,6 +505,15 @@ def plate_objects(zf, with_z=False):
             meshes[(path, oid)] = (vs, ts)
         return meshes[(path, oid)]
 
+    # A support blocker or modifier is a part of the object that does not print (Studio marks its
+    # subtype in model_settings.config). Drawn, a keychain's loop blocker showed as a solid ball
+    # (keychains-lana-yara, 2026-12-22), so only the parts that print are drawn.
+    try:
+        cfg = zf.read("Metadata/model_settings.config").decode()
+    except KeyError:
+        cfg = ""
+    unprinted = {pid for pid, kind in re.findall(r'<part id="([^"]+)" subtype="([^"]+)"', cfg)
+                 if kind != "normal_part"}
     build = re.search(r"<build\b.*?</build>", model, re.S).group(0)
     out = []
     for tag in re.findall(r"<item\b[^>]*>", build):
@@ -512,6 +521,8 @@ def plate_objects(zf, with_z=False):
         place = transform((re.search(r'transform="([^"]*)"', tag) or [None, ""])[1], True)
         tris = []
         for path, sub, t in comps.get(oid, []):
+            if sub in unprinted:
+                continue
             local = transform(t, True)
             vs, ts = mesh(path, sub)
             pts = [place(*local(*v)) if with_z else place(*local(*v))[:2] for v in vs]

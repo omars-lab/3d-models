@@ -85,6 +85,9 @@ hexfit-1:
   - {iteration: 3, recipe: '5c48d713385e', date: '2026-10-28'}
 hexfit-2:
   - {iteration: 1, recipe: 'd8285a885a65', date: '2026-11-05'}
+keychains-lana-yara:
+  - {iteration: 1, recipe: 'fccf57146cad', date: '2026-12-22'}
+  - {iteration: 2, recipe: 'b95995abf09f', date: '2026-12-22'}
 minis-01:
   - {iteration: 1, recipe: '36ae647592c8', date: '2026-10-03'}
 minis-02:
