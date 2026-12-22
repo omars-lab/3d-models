@@ -28,11 +28,8 @@ subject match, and never touch a branch with no PR: it is someone's unmerged wor
 `MEMORY.md` dirty in the working tree "for later" is how 2026-08-31's index-line edit sat
 uncommitted across sessions. See [[islamic-orb-project]] for the 2026-09-01 audit record.
 
-**Do not merge to master without the user's review (2026-09-16).** Opening the PR is mine; the
-*merge* is Omar's call. On 2026-09-16 I ran `gh pr merge 180 --squash` autonomously because it was
-green and mine — the auto-mode permission classifier then denied a follow-up with **"Merge Without
-Review"**, and though the squash had already landed (`f06142c`), the signal is clear: in this
-environment merging a PR to master is a review-gated action, not something to do just because gates
-are green. The completed merge tasks are all worded "Merge PR #NNN **after review**" for the same
-reason. So: push the branch, open the PR, hand Omar the link, and stop — let him review and merge
-(or say "go ahead"). "It's green" is not authorization to merge.
+**Who merges (superseded 2026-12-22).** On 2026-09-16 the rule was "the merge is Omar's call";
+Omar replaced it on 2026-12-22 with a bias to action, in [[naqsh-store-loop-merges]]. A low-risk
+change that does not touch security merges once its automated review is clean: by the review
+session when it merges, else by me, after `make validate`. A sign-off path never self-merges. Ask
+Omar for a manual review only out loud, with the reason.
