@@ -1,13 +1,15 @@
 # balloon-names-1 — YARA and LANA in standing foil-balloon letters, one plate, a gift
 #
 # Omar, 2026-12-19: "i want to make a standing ballon for YARA and LANA", then "its a single plate
-# with both names". Both names on one bed, at the maker's full size:
+# with both names". Later the same day: "how can we reduce the size of the plate so its 5 hours ...
+# meaning make the pieces smaller", then "55%". So both names share one bed, every letter at 55% of
+# the maker's size (iteration 2; iteration 1 was full size, 19 h 28 min):
 #
-#   Y  x1   scale 1   84.8 x 35.9 x 86.6 mm
-#   A  x4   scale 1   92.3 x 35.9 x 86.6 mm   (two for YARA, two for LANA)
-#   R  x1   scale 1   82.6 x 35.9 x 86.6 mm
-#   L  x1   scale 1   73.0 x 35.9 x 86.6 mm
-#   N  x1   scale 1   87.6 x 35.9 x 86.6 mm
+#   Y  x1   scale 0.55   46.6 x 19.7 x 47.6 mm
+#   A  x4   scale 0.55   50.8 x 19.7 x 47.6 mm   (two for YARA, two for LANA)
+#   R  x1   scale 0.55   45.4 x 19.7 x 47.6 mm
+#   L  x1   scale 0.55   40.2 x 19.7 x 47.6 mm
+#   N  x1   scale 0.55   48.2 x 19.7 x 47.6 mm
 #
 # The letters are the Standing Foil Balloon Letters by 3D Printed Mom (3dprintedmom.com), bought
 # by Omar and downloaded 2026-12-19. They are puffy on both sides, with a crimped seam round the
@@ -19,10 +21,14 @@
 # each to its sha256.
 #
 # The maker's settings go in a preset (tools/bambu/presets/foil-balloon-standing-0.16.json),
-# because a recipe cannot set per-object settings on an outside mesh: 0.16 mm layers, tree
-# supports at a 30 degree threshold (the round bottoms and curve undersides need them), 3 walls,
-# 8% gyroid, 7 top layers, a slow 40 mm/s outer wall for a smooth silk face, no brim. Silk PLA for
-# the foil look; the color is picked at the send.
+# because a recipe cannot set per-object settings on an outside mesh. The preset keeps only what
+# the maker chose on top of their stock "0.20mm Standard @BBL P2S": supports on, 3 Arachne walls,
+# 8% gyroid, 7 top layers, a slow 40 mm/s outer wall for a smooth silk face, no brim. The rest is
+# the X2D's own stock (Omar, 2026-12-19: "configure the x2d with its own settings but our config"):
+# the support angle is the X2D's 25 degrees and the bottom its 4 layers, since the maker's 30 degrees
+# and 3 layers were only P2S stock. Silk PLA for the foil look, at the X2D's stock 230 C until the
+# two-letter test (balloon-temp-1 at 230 C, balloon-temp-2 at 235 C) says otherwise; the color is
+# picked at the send.
 #
 # Each name is a `group:`, so the bed lays YARA out in one column and LANA in the other
 # (group-layout.ts), and each name comes off the bed together.
@@ -41,36 +47,42 @@ items:
   - stl:     .bambu/imports/foil-balloon-standing-y.stl # Foil Balloon Y - Standing.3mf, its one mesh
     sha256:   3fccab2d93de508e4491e6c1a76744696f2f60fd4e6b80db9909f497a1e55674
     count:    1
+    scale:    0.55
     label:    YARA Y
     group:    YARA
     no_id:    "a gift letter, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
   - stl:     .bambu/imports/foil-balloon-standing-a.stl # Foil Balloon A - Standing.3mf, its one mesh
     sha256:   e741e16035988219794b8817b455ac2a9c50511781945d4e3270879a2649f32c
     count:    2
+    scale:    0.55
     label:    YARA A
     group:    YARA
     no_id:    "a gift letter, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
   - stl:     .bambu/imports/foil-balloon-standing-r.stl # Foil Balloon R - Standing.3mf, its one mesh
     sha256:   f8cbdfbfbbec02ac304c3d625f17706a693f75b28f936479358c3d917db97e59
     count:    1
+    scale:    0.55
     label:    YARA R
     group:    YARA
     no_id:    "a gift letter, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
   - stl:     .bambu/imports/foil-balloon-standing-l.stl # Foil Balloon L - Standing.3mf, its one mesh
     sha256:   ef675f214950d2bf7e507845067b834e3945e6b7e0127b1949a9419c7a337507
     count:    1
+    scale:    0.55
     label:    LANA L
     group:    LANA
     no_id:    "a gift letter, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
   - stl:     .bambu/imports/foil-balloon-standing-a.stl # Foil Balloon A - Standing.3mf, its one mesh
     sha256:   e741e16035988219794b8817b455ac2a9c50511781945d4e3270879a2649f32c
     count:    2
+    scale:    0.55
     label:    LANA A
     group:    LANA
     no_id:    "a gift letter, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
   - stl:     .bambu/imports/foil-balloon-standing-n.stl # Foil Balloon N - Standing.3mf, its one mesh
     sha256:   36284641a15963faa61ba89437d1d1f008393d98918937aee0dbfdee0a9b7a40
     count:    1
+    scale:    0.55
     label:    LANA N
     group:    LANA
     no_id:    "a gift letter, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"

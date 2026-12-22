@@ -2,7 +2,7 @@
 """Take the mesh out of a downloaded slicer project (.3mf) as an STL, and report what it holds.
 
 Why: a recipe's `stl:` item needs a plain mesh, and a maker's project (.3mf) carries the mesh plus
-the maker's per-object settings (layer height, supports, walls). This writes the mesh unchanged,
+the maker's per-object settings (layer height, supports, walls) and any layer ranges by height. This writes the mesh unchanged,
 placed as the maker placed it (component and build transforms applied, then moved so its lowest
 point sits at z = 0 and its footprint is centred on x = y = 0), and prints its size, triangle
 count, sha256 and the maker's per-object settings, so the recipe and the iCloud README row can
@@ -99,11 +99,21 @@ def load(path: str) -> dict:
                 settings = {md.get("key"): md.get("value") for md in o.findall("metadata")}
         except KeyError:
             pass
+        # The maker's layer heights by height (Studio's height range modifier), which the STL loses:
+        # a plate recipe carries them as the `stl:` item's `layer_ranges:` (tools/bambu/src/layer-ranges.ts).
+        ranges = []
+        try:
+            for r in ET.fromstring(z.read("Metadata/layer_config_ranges.xml")).iter("range"):
+                h = next((o.text for o in r.findall("option") if o.get("opt_key") == "layer_height"), None)
+                if h is not None:
+                    ranges.append((float(r.get("min_z")), float(r.get("max_z")), float(h)))
+        except KeyError:
+            pass
     v = np.vstack(verts)
     t = np.vstack(tris)
     lo, hi = v.min(0), v.max(0)
     v = v - np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
-    return {"v": v, "t": t, "settings": settings}
+    return {"v": v, "t": t, "settings": settings, "ranges": ranges}
 
 
 def write_stl(path: str, v: np.ndarray, t: np.ndarray, name: str) -> str:
@@ -137,6 +147,10 @@ def main() -> int:
                 "wall_loops", "sparse_infill_density", "outer_wall_speed"]
         print(f"{src}\n  size_mm={size[0]:.1f}x{size[1]:.1f}x{size[2]:.1f} triangles={len(d['t'])} "
               + " ".join(f"{k}={s[k]}" for k in keys if k in s))
+        if d["ranges"]:
+            print("  layer_ranges: # the maker's, at full size; copy into the recipe's stl: item")
+            for lo, hi, h in d["ranges"]:
+                print(f"    - {{ from_mm: {lo:g}, to_mm: {hi:g}, layer_mm: {h:g} }}")
         if not a.info:
             sha = write_stl(a.files[1], d["v"], d["t"], s.get("name", "mesh"))
             print(f"  wrote={a.files[1]} sha256={sha}")
