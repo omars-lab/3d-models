@@ -105,3 +105,8 @@ one rides with the first build step of [the design](../design/print-settings.md)
   (from the third review of #1117, 2026-12-22). Done when each prompt's merge step points at the
   "Merging: bias to action" rule in CLAUDE.md, and no prompt tells a session to merge a sign-off
   path.
+- **The merge rule's last clause reads narrower than meant.** "merge such a change yourself" is
+  only for one no review will look at" can be read as forbidding a self-merge after a clean
+  automated review when nothing auto-merges (accepted at #1117's merge, 2026-12-22). Done when the
+  clause says a low-risk change with a clean automated review and no auto-merge is merged by the
+  session that opened it; ride with the next change to that CLAUDE.md bullet.
