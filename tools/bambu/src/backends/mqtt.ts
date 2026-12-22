@@ -354,7 +354,9 @@ export class MqttBackend {
     await new Promise((r) => setTimeout(r, settleMs));
     while (this.fullReports === before) {
       // A connection that closed mid-wait will never bring the report: say so now, not at the timeout.
-      if (this.client?.connected === false) {
+      // Read through a widened type: the check before the wait narrows `connected` to true, but the
+      // connection can drop while this loop awaits, which TypeScript's narrowing cannot see.
+      if ((this.client?.connected as boolean | undefined) === false) {
         throw new Error("the connection to the printer closed while waiting for its full report (pushall)");
       }
       if (Date.now() - started >= timeoutMs) {

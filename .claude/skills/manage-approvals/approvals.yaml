@@ -7,6 +7,15 @@
 ball-1:
   - {iteration: 1, recipe: '76ba852d9c54', date: '2026-11-08'}
   - {iteration: 2, recipe: 'ebbb9aec4c92', date: '2026-11-08'}
+balloon-names-1:
+  - {iteration: 1, recipe: '514ae0a04735', date: '2026-12-19'}
+  - {iteration: 2, recipe: 'a17c91e6adaa', date: '2026-12-19'}
+balloon-temp-1:
+  - {iteration: 1, recipe: '3671d17e5be0', date: '2026-12-19'}
+balloon-temp-2:
+  - {iteration: 1, recipe: 'da3174a76456', date: '2026-12-19'}
+balloon-y-1:
+  - {iteration: 1, recipe: '312d49e1170a', date: '2026-12-20'}
 bedface-1:
   - {iteration: 1, recipe: '71a316e78c58', date: '2026-10-10'}
 bedface-2:
@@ -61,6 +70,12 @@ dragon-egg-1:
   - {iteration: 2, recipe: '72b05977ab3a', date: '2026-11-06'}
 fidget-star-1:
   - {iteration: 1, recipe: 'b6229fe5629e', date: '2026-11-08'}
+garland-sara-1:
+  - {iteration: 1, recipe: 'db5898307c9f', date: '2026-12-20'}
+  - {iteration: 2, recipe: '33ef6b271b36', date: '2026-12-20'}
+garland-sara-2:
+  - {iteration: 1, recipe: '0ec56f89975c', date: '2026-12-20'}
+  - {iteration: 2, recipe: '90c4d9ab972b', date: '2026-12-20'}
 hats-1:
   - {iteration: 1, recipe: 'ec47697a98db', date: '2026-12-13'}
   - {iteration: 2, recipe: '5505f5a317b7', date: '2026-12-13'}

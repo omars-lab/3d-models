@@ -1,0 +1,31 @@
+# balloon-temp-2: one standing foil-balloon A at 55%, silk at 235 °C. Half of a two-letter test.
+#
+# Omar, 2026-12-19: "lets do the two letter test". The YARA and LANA plate (balloon-names-1) prints
+# silk at the X2D's stock 230 °C. Bambu's silk guide says 235 °C. balloon-temp-1 prints one A at
+# 230 °C and balloon-temp-2 prints the same A at 235 °C, same printer, same settings, one after the
+# other. The two letters side by side decide the temperature for balloon-names-1.
+#
+# Each test is its own plate, not two letters on one bed: a temperature is set per filament, so one
+# bed at two temperatures needs two filament slots, and on the X2D that means two nozzles or a swap
+# every layer. Two short plates change only the temperature.
+#
+# Filament: Bambu PLA Silk at 235 °C (tools/bambu/presets/silk-235-x2d-0.4.json; Bambu's silk guide says 235 °C).
+# The letter is the maker's A (3D Printed Mom, personal use only, never in git; see balloon-names-1.yaml),
+# at the same 55% as balloon-names-1, with the same preset.
+#
+# Validate (no hardware; slicing is local):
+#   bambu slice compose docs/design/plates/balloon-temp-2.yaml --dry-run
+
+bed: x2d
+id_code: T2
+profile:
+  settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/foil-balloon-standing-0.16.json"
+  filament: "tools/bambu/presets/silk-235-x2d-0.4.json"
+
+items:
+  - stl:     .bambu/imports/foil-balloon-standing-a.stl # Foil Balloon A - Standing.3mf, its one mesh
+    sha256:   e741e16035988219794b8817b455ac2a9c50511781945d4e3270879a2649f32c
+    count:    1
+    scale:    0.55
+    label:    A 235
+    no_id:    "a test letter judged by its plate, one piece per plate; an outside mesh, so nothing is cut into it"

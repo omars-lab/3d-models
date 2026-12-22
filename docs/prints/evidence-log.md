@@ -44,6 +44,12 @@ Calibration bets a print record names: a number we print by before a print has s
 
 Plates printed and finished but not judged yet. Until they are, what they test is still a guess, and the longer they wait the more a later plate may replace them.
 
+- [balloon-names-1 — YARA and LANA in standing foil-balloon letters](../design/plates/balloon-names-1.md): 0 of 1 questions answered. Still open:
+  - Row 1: 1. Take the letters off the bed. 2. Peel the supports off the undersides. 3. Stand YARA and LANA on a shelf. Does each letter stand on its own, and is the front face smooth? All good, some marks, or a letter falls over
+- [balloon-temp-1 — one balloon A in silk at 230 °C](../design/plates/balloon-temp-1.md): 1 of 1 questions answered. Still open:
+- [balloon-temp-2 — one balloon A in silk at 235 °C](../design/plates/balloon-temp-2.md): 1 of 1 questions answered. Still open:
+- [balloon-y-1 — the YARA Y again, with a brim](../design/plates/balloon-y-1.md): 0 of 1 questions answered. Still open:
+  - Row 1: 1. Peel the brim and the supports off. 2. Stand it beside the YARA letters. Did it print to the top, and does it match them? Yes, or no (say what is wrong)
 - [brick-figures-4 — three whole figures: LANA, YARA and the CTO emblem](../design/plates/brick-figures-4.md): 0 of 11 questions answered. Still open:
   - Row 1: whether every letter and the emblem's lines are clean and readable.
   - Row 2: joints that won't go on, or that fall off.

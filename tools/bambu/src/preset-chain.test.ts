@@ -237,6 +237,20 @@ describe("compareSliceToPresets", () => {
     expect(compareSliceToPresets({ filament_flush_temp_fast: ["0", "5"] }, presets).mismatches).toHaveLength(1);
   });
 
+  it("allows the silk drying keys collapsed to their first element (balloon-yara-1, 2026-12-19)", () => {
+    const presets = [
+      flat("filament", {
+        name: "f",
+        filament_dev_ams_drying_heat_distortion_temperature: ["45", "45", "60", "60"],
+        filament_dev_drying_softening_temperature: ["50", "50", "65", "65"],
+      }),
+    ];
+    const ok = { filament_dev_ams_drying_heat_distortion_temperature: "45", filament_dev_drying_softening_temperature: "50" };
+    expect(compareSliceToPresets(ok, presets).mismatches).toEqual([]);
+    const wrong = { filament_dev_ams_drying_heat_distortion_temperature: "60", filament_dev_drying_softening_temperature: "50" };
+    expect(compareSliceToPresets(wrong, presets).mismatches).toHaveLength(1);
+  });
+
   it("allows a list collapsed to its first element only for the measured keys", () => {
     const presets = [
       flat("filament", {

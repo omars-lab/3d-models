@@ -52,8 +52,9 @@ import { recordProfileFrom } from "../header.js";
 import { platesDir, recordsDir, repoRoot } from "../paths.js";
 import { reportPlacement } from "./plate-checks.js";
 import { recipeHashOf, recipeIterationOf } from "../send-gate.js";
-import { footprintCentres, layoutGroups, writePlacements, type GroupLayout, type LayoutPiece, type PlacedPiece } from "../group-layout.js";
+import { footprintCentres, layoutGroups, onePlate, writePlacements, type GroupLayout, type LayoutPiece, type PlacedPiece } from "../group-layout.js";
 import { checkSupportBlocker, injectSupportBlockers, blockersByName, blockersMissing, type SupportBlocker } from "../support-blocker.js";
+import { checkLayerRanges, scaleLayerRanges, layerRangesXml, layerTopsByObject, layerRangesMissing, type LayerRange } from "../layer-ranges.js";
 import { readMember, writePlatePreview, readBeds, readPlacements, type Placement, type SlicedBed } from "../threemf.js";
 
 // ── The manifest ─────────────────────────────────────────────────────────────────────────────────
@@ -104,6 +105,7 @@ export interface ManifestItemStl {
   filament?: number;
   no_id?: string; // a file bikar did not make cannot be cut: say why it has none
   support_blocker?: SupportBlocker; // a sphere inside the piece where Studio builds no support (support-blocker.ts)
+  layer_ranges?: LayerRange[]; // finer layers by height, at the mesh's own size (layer-ranges.ts)
 }
 /** One ready-made mesh of a `parts:` item. Every part keeps its own coordinates, so a flush inlay
  *  modelled in place sits in its pockets. A part with no `palette:` prints in the plate's default
@@ -238,6 +240,11 @@ export function stlScaleParams(scale: ManifestItemStl["scale"]): Record<string, 
   const [x, y, z] = typeof scale === "number" ? [scale, scale, scale] : (scale ?? [1, 1, 1]);
   if (x === y && y === z) return x === 1 ? {} : { scale: x };
   return { scale_x: x, scale_y: y, scale_z: z };
+}
+
+/** An `stl:` item's z scale: its one scale, or the third of [x, y, z]. */
+function zScaleOf(scale: ManifestItemStl["scale"]): number {
+  return typeof scale === "number" ? scale : (scale?.[2] ?? 1);
 }
 
 /** The scale a resolved `stl:` item's copy is made at, read back from its params. */
@@ -581,6 +588,7 @@ async function writeObjectSettings(
   byName: Map<string, Record<string, string>>,
   placed: PlacedPiece[] | null,
   blockers: Map<string, SupportBlocker> = new Map(),
+  ranges: Map<string, LayerRange[]> = new Map(),
 ): Promise<void> {
   const member = "Metadata/model_settings.config";
   const xml = await readMember(arranged, member);
@@ -589,6 +597,13 @@ async function writeObjectSettings(
   mkdirSync(join(work, "Metadata"));
   let settings = injectObjectSettings(xml, byName);
   const members = [member];
+  if (ranges.size > 0) {
+    // Keyed by each object's place among the build items of 3D/3dmodel.model, which the steps below never reorder.
+    const rootModel = await readMember(arranged, "3D/3dmodel.model");
+    if (rootModel === null) throw new Error("the arranged plate has no 3D/3dmodel.model");
+    writeFileSync(join(work, "Metadata/layer_config_ranges.xml"), layerRangesXml(rootModel, xml, ranges));
+    members.push("Metadata/layer_config_ranges.xml");
+  }
   if (placed || blockers.size > 0) {
     const modelMember = "3D/3dmodel.model";
     let model = await readMember(arranged, modelMember);
@@ -600,7 +615,10 @@ async function writeObjectSettings(
       meshes.set(path, mesh);
     }
     mkdirSync(join(work, "3D"), { recursive: true });
-    if (placed) model = writePlacements(model, xml, placed, footprintCentres(model, meshes));
+    if (placed) {
+      model = writePlacements(model, xml, placed, footprintCentres(model, meshes));
+      settings = onePlate(settings); // the layout put every piece on bed 1; the stock arrange may not have
+    }
     if (blockers.size > 0) {
       // After the placements: the blocker sits in each object's own frame, so a move carries it along.
       const b = injectSupportBlockers(model, settings, meshes, blockers);
@@ -660,6 +678,10 @@ export function parseManifest(text: string): PlateManifest {
     if (it.support_blocker !== undefined) {
       if (it.stl === undefined) throw new Error(`${where}: only an \`stl:\` item takes \`support_blocker:\` so far`);
       it.support_blocker = checkSupportBlocker(it.support_blocker, where);
+    }
+    if (it.layer_ranges !== undefined) {
+      if (it.stl === undefined) throw new Error(`${where}: only an \`stl:\` item takes \`layer_ranges:\` so far`);
+      it.layer_ranges = checkLayerRanges(it.layer_ranges, where);
     }
     if (it.parts !== undefined) {
       checkPartsItem(it, where);
@@ -932,6 +954,7 @@ export interface ResolvedItem {
   partFiles?: ResolvedPart[]; // a `parts:` item's meshes, checked against their sha256 (slice coaster only)
   objectSettings?: Record<string, string>; // the item's `object_settings:`, absent when it has none
   supportBlocker?: SupportBlocker; // the item's `support_blocker:`, absent when it has none
+  layerRanges?: LayerRange[]; // the item's `layer_ranges:` at its printed size, absent when it has none
 }
 
 /** Resolve a bikar-tracked blob's source_sha256 at a ref, or throw a clear error. */
@@ -1020,6 +1043,7 @@ function resolveStlItem(
     piece: "",
     params,
     ...(item.support_blocker ? { support_blocker: item.support_blocker } : {}), // absent unless set: ids stay byte-identical
+    ...(item.layer_ranges ? { layer_ranges: item.layer_ranges } : {}), // likewise
     slice_profile: itemSliceProfile(item, sliceProfile),
   };
   return {
@@ -1038,6 +1062,7 @@ function resolveStlItem(
     filament: item.filament ?? 1,
     file,
     ...(item.support_blocker ? { supportBlocker: item.support_blocker } : {}),
+    ...(item.layer_ranges ? { layerRanges: scaleLayerRanges(item.layer_ranges, zScaleOf(item.scale)) } : {}),
   };
 }
 
@@ -1439,7 +1464,9 @@ async function runCompose(manifestPath: string, opts: ComposeOpts, raw: string[]
   }
   const blockersByStaged = new Map<string, SupportBlocker>();
   for (const r of resolved) if (r.supportBlocker) blockersByStaged.set(stagedName(r), r.supportBlocker);
-  const twoPass = settingsByName.size > 0 || layout !== null || blockersByStaged.size > 0;
+  const rangesByStaged = new Map<string, LayerRange[]>();
+  for (const r of resolved) if (r.layerRanges) rangesByStaged.set(stagedName(r), r.layerRanges);
+  const twoPass = settingsByName.size > 0 || layout !== null || blockersByStaged.size > 0 || rangesByStaged.size > 0;
   const arrangedDir = twoPass ? mkdtempSync(join(tmpdir(), "bambu-arranged-")) : "";
   const arrangedPath = join(arrangedDir, "arranged.3mf");
   const withSettingsPath = join(arrangedDir, "with-settings.3mf");
@@ -1499,6 +1526,10 @@ async function runCompose(manifestPath: string, opts: ComposeOpts, raw: string[]
       for (const r of resolved.filter((x) => x.supportBlocker)) {
         console.log(`  ${r.entry}: ${stagedName(r)} a support blocker of radius ${r.supportBlocker!.radius_mm} mm at the centre its vertices fit`);
       }
+      for (const r of resolved.filter((x) => x.layerRanges)) {
+        const set = r.layerRanges!.map((g) => `${g.layer_mm} mm from ${g.from_mm} to ${g.to_mm}`).join(", ");
+        console.log(`  ${r.entry}: ${stagedName(r)} layers ${set}`);
+      }
       console.log("dry run — would execute, arrange and slice as stock:");
       console.log(shown(studioArgs));
       console.log("then the slice again, of that plate with the settings written in:");
@@ -1538,7 +1569,7 @@ async function runCompose(manifestPath: string, opts: ComposeOpts, raw: string[]
       return;
     }
     try {
-      await writeObjectSettings(arrangedPath, withSettingsPath, settingsByName, layout?.pieces ?? null, blockersByStaged);
+      await writeObjectSettings(arrangedPath, withSettingsPath, settingsByName, layout?.pieces ?? null, blockersByStaged, rangesByStaged);
     } catch (err) {
       console.error(`could not write the per-piece settings into the arranged plate: ${(err as Error).message}`);
       process.exitCode = 1;
@@ -1598,6 +1629,27 @@ async function runCompose(manifestPath: string, opts: ComposeOpts, raw: string[]
       return;
     }
     if (wantBlockers.length > 0) console.log(`support blocker check: PASS — ${wantBlockers.length} piece(s) carry one blocker each in the slice.`);
+    if (rangesByStaged.size > 0) {
+      // Read back from the G-code that is sent, not the XML: Studio drops a range it cannot match without a word.
+      const gcode = (await readMember(outPath, "Metadata/plate_1.gcode")) ?? "";
+      const info = (await readMember(outPath, "Metadata/slice_info.config")) ?? "";
+      const project = (await readMember(outPath, "Metadata/project_settings.config")) ?? "{}";
+      const plateLayer = Number((JSON.parse(project) as { layer_height?: string }).layer_height ?? NaN);
+      const wantRanges = [...rangesByStaged].map(([name, ranges]) => ({ name, ranges }));
+      const rangeProblems = !gcode || !Number.isFinite(plateLayer)
+        ? ["the slice has no plate_1.gcode or no layer_height to read the layers against"]
+        : layerRangesMissing(layerTopsByObject(gcode, info), wantRanges, plateLayer);
+      if (rangeProblems.length > 0) {
+        const rejected = outPath.replace(/\.3mf$/i, "") + ".layers-mismatch.3mf";
+        renameSync(outPath, rejected);
+        console.error("layer ranges check: FAIL — the G-code does not print them as the recipe says:");
+        for (const p of rangeProblems) console.error(`  ✗ ${p}`);
+        console.error(`The plate was moved aside to ${rejected}; do not send it.`);
+        process.exitCode = 1;
+        return;
+      }
+      console.log(`layer ranges check: PASS — every object of ${rangesByStaged.size} piece(s) prints its ranges in the G-code, and the rest print none.`);
+    }
   }
 
   // A plate that spilled onto more beds than the manifest allows is refused: no sidecar, no record,
