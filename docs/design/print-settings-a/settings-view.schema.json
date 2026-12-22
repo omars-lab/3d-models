@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/omars-lab/3d-models/blob/master/docs/design/print-settings-a/settings-view.schema.json",
+  "title": "Print settings: the worked-out view of one plate across its iterations (generated, never committed)",
+  "description": "Printed by the proposed `bambu settings <plate> --json`, read by the Print Hub. Every value here is worked out on read: the preset chain is flattened (preset-chain.ts) at each iteration's commit, compared with the stock parent, joined with the stored reasons (settings-reasons.schema.json) and with the plate's prints. Nothing here is a decision; a change here is never committed. Proposal from docs/design/print-settings-a.md.",
+  "type": "object",
+  "required": ["schema", "plate", "studio_version", "iterations", "suggestions"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "naqsh.print-settings.view.v1" },
+    "plate": { "type": "string" },
+    "studio_version": { "description": "The Bambu Studio build whose bundled profiles gave the stock values, e.g. 02.08.02.61.", "type": "string" },
+    "iterations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/iteration" }
+    },
+    "suggestions": {
+      "description": "The stored suggestions, each with the value it would replace worked out from its iteration.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "address", "from", "to", "status"],
+        "properties": {
+          "id": { "type": "string" },
+          "address": { "type": "string" },
+          "from": { "$ref": "#/$defs/value" },
+          "to": { "$ref": "#/$defs/value" },
+          "status": { "enum": ["open", "accepted", "rejected", "superseded"] }
+        }
+      }
+    },
+    "lints": {
+      "description": "Findings the view works out with no source needed.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["address", "kind", "line"],
+        "additionalProperties": false,
+        "properties": {
+          "address": { "type": "string" },
+          "kind": { "enum": ["restates-stock", "no-reason", "not-in-studio", "narrow-variant-key", "not-in-slice"] },
+          "line": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "value": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }, { "type": "null" }] },
+    "iteration": {
+      "type": "object",
+      "required": ["iteration", "recipe", "commit", "profile", "settings", "runs"],
+      "additionalProperties": false,
+      "properties": {
+        "iteration": { "type": "integer", "minimum": 1 },
+        "recipe": { "description": "The recipe hash from approvals.yaml.", "type": "string", "pattern": "^[0-9a-f]{12}$" },
+        "commit": { "description": "The first master commit whose recipe hashes to it.", "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "profile": {
+          "type": "object",
+          "required": ["machine", "process", "filament", "stock_process", "stock_filament"],
+          "properties": {
+            "machine": { "type": "string" },
+            "process": { "description": "As the recipe names it: a display name or a house preset path.", "type": "string" },
+            "filament": { "type": "string" },
+            "stock_process": { "description": "The Bambu system preset the process inherits from.", "type": "string" },
+            "stock_filament": { "type": "string" }
+          }
+        },
+        "settings": {
+          "description": "Every setting that is not stock at this iteration, one row each.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/row" }
+        },
+        "runs": {
+          "description": "The prints of this iteration, read from the plate page's Approvals and print log. Links, not copies.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["run", "outcome"],
+            "additionalProperties": false,
+            "properties": {
+              "run": { "description": "The run key, e.g. 2026-11-09-ball-1.", "type": "string" },
+              "outcome": { "type": "string" },
+              "verdicts": { "description": "Count of piece verdicts by kind, e.g. {keep: 6, drop: 2}.", "type": "object", "additionalProperties": { "type": "integer" } },
+              "record": { "description": "Path of the print record, when one is in docs/prints/.", "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "row": {
+      "type": "object",
+      "required": ["address", "state", "ours", "stock", "scope"],
+      "additionalProperties": false,
+      "properties": {
+        "address": { "type": "string" },
+        "label": { "description": "The Studio menu label, when known.", "type": "string" },
+        "scope": { "enum": ["plate", "piece", "send"] },
+        "state": {
+          "description": "differs: ours is not the stock chain's value. restates-stock: same value (a dead override). builtin-default: the stock chain does not set it, so stock is Studio's built-in default.",
+          "enum": ["differs", "restates-stock", "builtin-default"]
+        },
+        "ours": { "$ref": "#/$defs/value" },
+        "stock": { "$ref": "#/$defs/value" },
+        "in_slice": { "description": "The value the slice's G-code config block holds, when a slice of this iteration exists.", "$ref": "#/$defs/value" },
+        "why": { "type": "string" },
+        "source": { "type": "object" },
+        "changed_from_previous": { "description": "True when this row's value differs from the iteration before.", "type": "boolean" }
+      }
+    }
+  }
+}

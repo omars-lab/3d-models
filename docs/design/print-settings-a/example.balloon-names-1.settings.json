@@ -1,0 +1,54 @@
+{
+  "$schema": "./settings-reasons.schema.json",
+  "schema": "naqsh.print-settings.reasons.v1",
+  "subject": {
+    "plate": "balloon-names-1"
+  },
+  "reasons": {
+    "send:filament": {
+      "why": "Silk PLA for the foil-balloon look.",
+      "source": {
+        "kind": "maker",
+        "ref": "the recipe header: Silk PLA for the foil look (balloon-names-1.yaml, 2026-12-19)"
+      },
+      "since_iteration": 1
+    }
+  },
+  "suggestions": [
+    {
+      "id": "S1",
+      "against_iteration": 1,
+      "address": "filament:no_slow_down_for_cooling_on_outwalls",
+      "to": [
+        "1"
+      ],
+      "why": "Keep the outer wall at one speed so the silk shine is even; Bambu's silk guide turns this on.",
+      "source": {
+        "kind": "rule",
+        "ref": "silk.outer-wall-constant"
+      },
+      "confidence": "attributed",
+      "status": "open"
+    },
+    {
+      "id": "S2",
+      "against_iteration": 1,
+      "address": "filament:nozzle_temperature",
+      "to": [
+        "235",
+        "235",
+        "235",
+        "235",
+        "235",
+        "235"
+      ],
+      "why": "Bambu's silk guide sets 235 C for a fuller melt and a shinier face; stock is 230 C.",
+      "source": {
+        "kind": "rule",
+        "ref": "silk.nozzle-235"
+      },
+      "confidence": "attributed",
+      "status": "open"
+    }
+  ]
+}
