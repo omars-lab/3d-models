@@ -1,0 +1,18 @@
+{
+  "schema": "naqsh.print_settings.v1",
+  "subject": { "plate": "balloon-names-1" },
+  "reasons": {},
+  "suggestions": [
+    {
+      "id": "S1",
+      "against_iteration": 1,
+      "address": "filament:nozzle_temperature",
+      "to": "235",
+      "why": "Bambu's silk guide sets 235 C.",
+      "source": { "kind": "vendor", "ref": "https://wiki.bambulab.com/en/x1/manual/printing-with-silk-filaments" },
+      "confidence": "attributed",
+      "status": "accepted",
+      "applied_in_iteration": 2
+    }
+  ]
+}

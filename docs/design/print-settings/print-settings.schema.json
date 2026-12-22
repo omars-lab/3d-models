@@ -1,0 +1,430 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/omars-lab/3d-models/blob/master/docs/design/print-settings/print-settings.schema.json",
+  "title": "Print settings decisions, naqsh.print_settings.v1",
+  "description": "What a person decided about the slicer settings of one plate or one house preset: why each setting differs from stock, and each suggestion with Omar's yes or no in his words. Only decisions are stored. The resolved values, the diff against stock and the prints of each iteration are worked out on read by `bambu settings` (docs/design/print-settings.md, section 2). One file per plate (docs/design/plates/<plate>.settings.json) or per house preset (tools/bambu/presets/<name>.reasons.json).",
+  "type": "object",
+  "required": [
+    "schema",
+    "subject",
+    "reasons"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema": {
+      "const": "naqsh.print_settings.v1"
+    },
+    "subject": {
+      "description": "What the file is about: one plate, or one house preset that several plates may name.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "plate"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "plate": {
+              "$ref": "#/$defs/plate_name"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "preset"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "description": "The house preset file, from the repo root.",
+              "type": "string",
+              "pattern": "^tools/bambu/presets/[a-z0-9.-]+\\.json$"
+            }
+          }
+        }
+      ]
+    },
+    "intent": {
+      "description": "What the plate is for, in Omar's terms. Asked once per plate; it steers the suggestions. Plate files only.",
+      "$ref": "#/$defs/intent"
+    },
+    "reasons": {
+      "description": "Why each setting differs from stock, keyed by setting address. A preset file holds a reason for each key the preset sets that does not restate stock. A plate file holds the plate's own choices: a piece's object_settings, a support blocker, the filament, the build plate, the color.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/address"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/reason"
+      }
+    },
+    "suggestions": {
+      "description": "Every suggestion made against this plate, oldest first. Plate files only. Append only: a decided row's decision is never edited. A new row supersedes it, and the old row then changes only its status to superseded and gains superseded_by; its decided and applied_in_iteration stay. Ids are unique in the file and superseded_by names a row in it: the schema cannot check either, settings_check.py does. One setting per suggestion.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/suggestion"
+      }
+    }
+  },
+  "$defs": {
+    "plate_name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "address": {
+      "description": "Where a setting lives, then its Studio key as PrintConfig.cpp spells it. process:<key> and machine:<key> are preset keys; filament:<slot>:<key> is a filament key in slot 1, 2, ... of a plate; filament:<key>, with no slot, is a key of a filament house preset (such as silk-235-x2d-0.4.json), which has no slot, and is allowed only in a preset file; object:<item label>:<key> is an object_settings key on one recipe item; blocker:<item label> is a support blocker; send:filament, send:plate_type and send:color are chosen at the send. The schema checks the shape only; the checker checks the key against the installed Studio.",
+      "type": "string",
+      "pattern": "^(process:[a-z][a-z0-9_]*|machine:[a-z][a-z0-9_]*|filament:[1-9][0-9]?:[a-z][a-z0-9_]*|filament:[a-z][a-z0-9_]*|object:[^:]+:[a-z][a-z0-9_]*|blocker:[^:]+|send:(filament|plate_type|color))$"
+    },
+    "value": {
+      "description": "A value as Studio stores it: one string, or one string per extruder variant. One string set over a per-variant key means every variant gets it (the balloon slice wrote outer_wall_speed = 40,40).",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      ]
+    },
+    "source": {
+      "description": "Where a reason or a suggestion comes from.",
+      "type": "object",
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "description": "omar: his words. maker: the model maker's own project. vendor: the slicer or filament maker's docs. rule: a rule id in the tune-settings rules file. research: a repo research file. print: a run key whose result led to it. cal: a CAL-* bet.",
+          "enum": [
+            "omar",
+            "maker",
+            "vendor",
+            "rule",
+            "research",
+            "print",
+            "cal"
+          ]
+        },
+        "ref": {
+          "description": "A URL, a repo path, a rule id, a run key, a CAL-* id, or Omar's words with the date.",
+          "type": "string",
+          "minLength": 3
+        },
+        "read": {
+          "description": "Whether the source itself was read (fetched, local) or only seen as a search snippet.",
+          "enum": [
+            "fetched",
+            "local",
+            "snippet"
+          ]
+        }
+      }
+    },
+    "reason": {
+      "type": "object",
+      "required": [
+        "why",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "why": {
+          "description": "One plain sentence: what the change is for.",
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 300
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "since_iteration": {
+          "description": "The plate iteration (approvals.yaml) that first carried this choice. Plate files only.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "intent": {
+      "type": "object",
+      "required": [
+        "use"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "use": {
+          "enum": [
+            "display",
+            "gift",
+            "functional",
+            "experiment",
+            "calibration"
+          ]
+        },
+        "look": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "glossy-face",
+              "smooth-curves",
+              "sharp-detail",
+              "flat-bed-face",
+              "hidden-seam",
+              "strength"
+            ]
+          }
+        },
+        "words": {
+          "description": "Omar's own words, quoted.",
+          "type": "string"
+        }
+      }
+    },
+    "decided": {
+      "type": "object",
+      "required": [
+        "date",
+        "words"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "words": {
+          "description": "Omar's words, quoted as given. Required for a reject too, so the next suggestion knows why.",
+          "type": "string",
+          "minLength": 1
+        },
+        "via": {
+          "enum": [
+            "hub",
+            "chat",
+            "vault"
+          ]
+        }
+      }
+    },
+    "suggestion": {
+      "type": "object",
+      "required": [
+        "id",
+        "against_iteration",
+        "address",
+        "to",
+        "why",
+        "source",
+        "confidence",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "S1, S2, ... per file, never reused.",
+          "type": "string",
+          "pattern": "^S[1-9][0-9]*$"
+        },
+        "against_iteration": {
+          "description": "The plate iteration it was made against. The value it would replace is worked out from that iteration, never stored.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "address": {
+          "$ref": "#/$defs/address"
+        },
+        "to": {
+          "$ref": "#/$defs/value"
+        },
+        "why": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 300
+        },
+        "trade": {
+          "description": "What it costs or risks, in plain words.",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "confidence": {
+          "description": "grounded: a fetched source says so for this setup, or one of our prints showed it. attributed: a source for another setup, or a snippet. wants-cal: only a print can settle it; offered as a test piece, never as a plate setting.",
+          "enum": [
+            "grounded",
+            "attributed",
+            "wants-cal"
+          ]
+        },
+        "status": {
+          "enum": [
+            "open",
+            "accepted",
+            "rejected",
+            "superseded",
+            "withdrawn"
+          ]
+        },
+        "decided": {
+          "$ref": "#/$defs/decided"
+        },
+        "applied_in_iteration": {
+          "description": "For an accepted suggestion: the iteration whose recipe or preset carries the new value. Absent until the edit is made.",
+          "type": "integer",
+          "minimum": 2
+        },
+        "superseded_by": {
+          "type": "string",
+          "pattern": "^S[1-9][0-9]*$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "accepted",
+                  "rejected"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "decided"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "open",
+                  "withdrawn"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "decided"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "superseded"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "superseded_by"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "not": {
+                  "enum": [
+                    "accepted",
+                    "superseded"
+                  ]
+                }
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "applied_in_iteration"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "description": "A preset file holds reasons only. Suggestions and intent live in plate files, because a suggestion is made against a plate iteration; one that changes a shared preset is still filed on the plate that prompted it.",
+      "if": {
+        "properties": {
+          "subject": {
+            "required": [
+              "preset"
+            ]
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "suggestions"
+              ]
+            },
+            {
+              "required": [
+                "intent"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "subject": {
+            "required": [
+              "plate"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reasons": {
+            "propertyNames": {
+              "not": {
+                "pattern": "^filament:[a-z]"
+              }
+            }
+          },
+          "suggestions": {
+            "items": {
+              "properties": {
+                "address": {
+                  "not": {
+                    "pattern": "^filament:[a-z]"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

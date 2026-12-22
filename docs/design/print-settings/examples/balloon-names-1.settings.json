@@ -1,0 +1,51 @@
+{
+  "schema": "naqsh.print_settings.v1",
+  "subject": { "plate": "balloon-names-1" },
+  "intent": {
+    "use": "gift",
+    "look": ["glossy-face", "smooth-curves"],
+    "words": "i want to make a standing ballon for YARA and LANA"
+  },
+  "reasons": {
+    "send:filament": {
+      "why": "Silk PLA for the shiny foil-balloon look.",
+      "source": { "kind": "maker", "ref": "docs/design/plates/balloon-names-1.yaml header", "read": "local" },
+      "since_iteration": 1
+    }
+  },
+  "suggestions": [
+    {
+      "id": "S1",
+      "against_iteration": 1,
+      "address": "filament:1:nozzle_temperature",
+      "to": "235",
+      "why": "Bambu's silk guide sets 235 C for better layer bond and shine; X2D stock silk is 230 C.",
+      "trade": "The maker's file printed at 220 C, but that is stock Generic PLA Silk on a P2S, not a choice for these letters. No print settles it yet: test 230 and 235 on two letters.",
+      "source": { "kind": "vendor", "ref": "https://wiki.bambulab.com/en/x1/manual/printing-with-silk-filaments", "read": "fetched" },
+      "confidence": "attributed",
+      "status": "open"
+    },
+    {
+      "id": "S2",
+      "against_iteration": 1,
+      "address": "filament:1:no_slow_down_for_cooling_on_outwalls",
+      "to": "1",
+      "why": "Keep the outer wall at one speed on short layers, so the shine is even up to the top of each letter.",
+      "trade": "Short layers cool less; check the letter tops in the preview.",
+      "source": { "kind": "vendor", "ref": "https://wiki.bambulab.com/en/x1/manual/printing-with-silk-filaments", "read": "fetched" },
+      "confidence": "attributed",
+      "status": "open"
+    },
+    {
+      "id": "S3",
+      "against_iteration": 1,
+      "address": "process:brim_type",
+      "to": "auto_brim",
+      "why": "Each letter is 86.6 mm tall on a small flat spot; a tall part on a small base wants a brim.",
+      "trade": "A ring to trim off the flat spot. The maker printed with no brim, and tree supports may already hold each letter.",
+      "source": { "kind": "vendor", "ref": "https://wiki.bambulab.com/en/software/bambu-studio/auto-brim", "read": "fetched" },
+      "confidence": "attributed",
+      "status": "open"
+    }
+  ]
+}
