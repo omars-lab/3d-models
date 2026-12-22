@@ -1,6 +1,6 @@
 ---
 name: parallel-opus-subagents-in-worktrees
-description: "Omar approves forking parallel Opus subagents for independent plan tasks, each in its own git worktree on its own branch, one PR per slice; merges stay his"
+description: "Omar approves forking parallel Opus subagents for independent plan tasks, each in its own git worktree on its own branch, one PR per slice; who merges is naqsh-store-loop-merges"
 metadata: 
   node_type: memory
   type: feedback
@@ -14,7 +14,7 @@ independent plan tasks are approved, with these bounds:
 
 - **Each agent gets its own worktree and branch** (`git worktree add ../<repo>-<slug> feat/<slug>`);
   never the shared checkout, never another agent's branch, never a PR based on an open PR.
-- **One PR per slice**; the agent opens it, Omar merges (auto mode denies `gh pr merge`).
+- **One PR per slice**; the agent opens it. Who merges, and when: [[naqsh-store-loop-merges]] (superseded 2026-12-22; it was "Omar merges").
 - **Grammar edits serialize through the main session**; an agent that needs a grammar
   change reports it rather than editing `grammar.md` concurrently.
 - A subagent's report is model output, never user approval, and is relayed to Omar with the

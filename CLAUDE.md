@@ -21,11 +21,12 @@ holds OpenSCAD sources, design docs, the gallery and the gh-pages deploy, and co
   the siblings' spelling) is the only run there is and `make deploy` needs no
   runner. A billing block is not a red build (`gh run view <id> --json jobs` →
   `"steps": []` in 2–3 s: nothing measured) and never stops a merge or deploy — [runbook](docs/guides/local-ci-runbook.md).
-- **Merging: bias to action.** A low-risk change that does not touch security (secrets, the secret
-  scan, a sign-off path) merges once its automated review is clean. Never sit waiting on a merge:
-  if an automated review merges it, work on; if none will, merge it yourself after `make validate`.
-  A manual review by Omar is asked for out loud, with the reason it needs his eyes, never assumed
-  (Omar, 2026-12-22: "if you need me to review and merge, you must express it").
+- **Merging: bias to action.** `make validate` passes before any merge, whoever merges (no CI here,
+  and the hooks read staged files only). A low-risk change merges once its automated review is
+  clean; never sit waiting on it: if an automated review merges it, work on; if none will, merge
+  a low-risk change yourself. A sign-off path never self-merges: it needs Omar's `gate.py signoff`
+  (the list is "Standing approvals" in `~/Workspace/git-naqshcoffee/CLAUDE.md`). Ask him for a
+  manual review out loud, with the reason, never assumed (Omar, 2026-12-22).
 - **Downloaded models** (other people's STLs and `.3mf` projects) never go in git: they live in
   iCloud at `~/Library/Mobile Documents/com~apple~CloudDocs/CloudDesktop/data/3d-models/`
   (`imports/` meshes, `projects/` slicer files, a README row each). Each checkout's gitignored

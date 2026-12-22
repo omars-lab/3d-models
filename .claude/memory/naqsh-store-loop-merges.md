@@ -10,9 +10,10 @@ metadata:
 
 Omar, 2026-12-22: "add a tenant to never wait on merging if there isnt an automated review process where we auto merge after", "if you need me to review and merge, you must express it, and there must be good reason for the manual review", "we should ahve a bias for action, low risk chagnes that don't impact security psoture shoudl be merged post auytoamted reviews". The rule is in 3d-models `CLAUDE.md` (Mechanics, "Merging: bias to action").
 
-- When the Naqsh store-loop session reviews and auto-merges a PR (`~/Workspace/git-naqshcoffee/CLAUDE.md`), let it, and keep working meanwhile.
-- When no automated review will merge it, merge it yourself after `make validate`.
-- A sign-off path (`.githooks/`, a workflow, the secret scan, `.gitleaksignore`, `.gitattributes`, `.env*`) touches security, so it still needs Omar's `gate.py signoff`.
+- `make validate` passes before any merge, whoever merges.
+- When the Naqsh store-loop session reviews and merges a PR (`~/Workspace/git-naqshcoffee/CLAUDE.md`), let it, and keep working meanwhile. A PR that session holds for its gate stays with it.
+- When no automated review will merge it, merge a low-risk change yourself.
+- A sign-off path never self-merges: it needs Omar's `gate.py signoff`. Don't copy the list; it is "Standing approvals" in `~/Workspace/git-naqshcoffee/CLAUDE.md` (the "Still needs his sign-off" row, and the Makefile and `.claude/settings.json` row).
 
 **Why:** On 2026-12-21 I merged #1114, a `.githooks/` change, without his sign-off. On 2026-12-22 the keychains print then waited on a three-line approval PR in the review queue until Omar said "merge and print".
 

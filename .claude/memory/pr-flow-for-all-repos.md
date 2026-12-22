@@ -12,7 +12,7 @@ Route **every** change through a branch → PR → merge, in all repos, **includ
 
 **Why:** the standing directive is "merge everything back to main via prs" so work-tree changes are not lost and there is a review surface. On 2026-08-06 the #104 docs half was pushed straight to 3d-models master (`03facc4`) while the bikar half correctly went through PR #79; asked how to handle it, the user chose "Leave it, PR next time" — i.e. accept that one, but PR going forward, docs included.
 
-**How to apply:** for any repo change, create a branch, open a PR, let CI/gates go green, then merge. Never `git push origin master` with local commits that never saw a PR. Docs-only is NOT an exemption. See [[islamic-orb-project]] for the #104 context and [[gh-auto-merge-footgun]] for the merge-timing trap (poll to green, don't `--auto` blindly).
+**How to apply:** for any repo change, create a branch, open a PR, let CI/gates go green, then merge. Who merges and when: [[naqsh-store-loop-merges]] (2026-12-22: merge with a bias to action; a sign-off path needs Omar). Never `git push origin master` with local commits that never saw a PR. Docs-only is NOT an exemption. See [[islamic-orb-project]] for the #104 context and [[gh-auto-merge-footgun]] for the merge-timing trap (poll to green, don't `--auto` blindly).
 
 **Closing checklist (added 2026-09-01, after the re-audit found it recurring):** a merge is not
 done until `git worktree remove <wt>` (if any), `git branch -D <local>` and
