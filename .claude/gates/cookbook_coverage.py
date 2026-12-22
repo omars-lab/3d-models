@@ -330,6 +330,28 @@ def _self_test() -> int:
         cases.append(("...and with no merge in progress it is growth (the control)",
                       any("GREW" in p for p in check(kws, cover, merged, not_yet_at_head(repo)))))
 
+    # The pre-commit soft pass: a copy with no bikar beside it (the PR review tool's) may
+    # commit a change outside the cookbook, never one inside it.
+    saved = os.environ.pop("BIKAR_DIR", None)
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "3d-models"
+            repo.mkdir()
+            env = _git_env()
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True, env=env)
+            (repo / "notes.md").write_text("x\n")
+            subprocess.run(["git", "add", "notes.md"], cwd=repo, check=True, env=env)
+            cases.append(("no bikar, nothing staged in the cookbook: the hook may pass",
+                          may_skip_unread(repo)))
+            (repo / COOKBOOK_REL).mkdir(parents=True)
+            (repo / README_REL).write_text("# Cookbook\n")
+            subprocess.run(["git", "add", README_REL], cwd=repo, check=True, env=env)
+            cases.append(("...but not with a cookbook file staged",
+                          not may_skip_unread(repo)))
+    finally:
+        if saved is not None:
+            os.environ["BIKAR_DIR"] = saved
+
     ok = True
     for name, passed in cases:
         print(f"self-test {'ok  ' if passed else 'FAIL'}: {name}")
@@ -337,10 +359,25 @@ def _self_test() -> int:
     return 0 if ok else 1
 
 
+def staged_cookbook_files(root: Path = ROOT) -> list[str]:
+    """Staged paths under docs/cookbook/. Fails loud if git cannot say."""
+    out = subprocess.run(["git", "diff", "--cached", "--name-only"], cwd=root, env=_git_env(),
+                         check=True, capture_output=True, text=True).stdout
+    return [f for f in out.splitlines() if f.startswith(COOKBOOK_REL + "/")]
+
+
+def may_skip_unread(root: Path) -> bool:
+    """Pre-commit only: bikar cannot be read here, and nothing under the cookbook is staged."""
+    return read_from_bikar(GRAMMAR_MD_REL, root) is None and not staged_cookbook_files(root)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--staged", action="store_true",
+                    help="pre-commit mode: when bikar cannot be read and no staged file is under "
+                         "docs/cookbook/, warn and pass, since this commit cannot change coverage")
     args = ap.parse_args()
     if args.self_test:
         return _self_test()
@@ -348,6 +385,14 @@ def main() -> int:
         return 0
     keywords, why = statement_keywords()
     if why:
+        # A commit with nothing staged under the cookbook cannot change coverage, and a copy
+        # with no bikar beside it (the PR review tool's checkout) refused every fix it made.
+        # The whole-tree run (make validate-cookbook) still fails here.
+        if args.staged and may_skip_unread(ROOT):
+            print(f"cookbook coverage: WARNING, not checked — {why}. Nothing staged under "
+                  f"{COOKBOOK_REL}/, so this commit cannot change coverage; "
+                  f"`make validate` checks it.", file=sys.stderr)
+            return 0
         print(f"cookbook coverage: CANNOT CHECK — {why}", file=sys.stderr)
         return 1
     cover = covered()
