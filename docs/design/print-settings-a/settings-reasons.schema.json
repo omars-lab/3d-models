@@ -46,6 +46,7 @@
   },
   "$defs": {
     "plateName": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "why": { "description": "One plain sentence: what the change is for.", "type": "string", "minLength": 8, "maxLength": 300 },
     "settingAddress": {
       "description": "Where a setting lives, then its Studio key. process:<key> and filament:<key> are preset keys; piece:<item label>:<key> is an object_settings key on one recipe item; send:filament and send:plate_type are chosen at the send; blocker:<item label> is a support blocker.",
       "type": "string",
@@ -70,7 +71,7 @@
       "required": ["why", "source"],
       "additionalProperties": false,
       "properties": {
-        "why": { "description": "One plain sentence: what the change is for.", "type": "string", "minLength": 8, "maxLength": 300 },
+        "why": { "$ref": "#/$defs/why" },
         "source": { "$ref": "#/$defs/source" },
         "since_iteration": {
           "description": "The plate iteration (approvals.yaml) that first carried this choice. Plate files only.",
@@ -95,7 +96,7 @@
           "description": "The proposed value, as Studio stores it (strings, or a list of strings for a per-variant key written at full width).",
           "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" }, "minItems": 1 }]
         },
-        "why": { "type": "string", "minLength": 8, "maxLength": 300 },
+        "why": { "$ref": "#/$defs/why" },
         "source": { "$ref": "#/$defs/source" },
         "confidence": {
           "description": "grounded: a fetched source says so for this setup; attributed: a snippet or a source for another setup; wants-cal: only a print can settle it.",
