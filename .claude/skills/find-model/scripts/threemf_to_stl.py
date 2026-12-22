@@ -125,6 +125,11 @@ def read_parts(z: zipfile.ZipFile, comps: list, build: np.ndarray, path: str) ->
         m = build @ transform(c.get("transform"))
         v = (np.c_[v, np.ones(len(v))] @ m.T)[:, :3]
         kind = subtype.get(c.get("objectid"), "normal_part")
+        if kind == "negative_part":
+            # A cut changes the shape, and a recipe cannot carry it: an STL without it is wrong.
+            raise SystemExit(f"error: {path} cuts its mesh with a negative part "
+                             f"({part_name.get(c.get('objectid'), '')!r}); this tool cannot apply it. "
+                             "Export the STL from Bambu Studio, which applies the cut.")
         if kind != "normal_part":
             others.append((kind, part_name.get(c.get("objectid"), ""), v))
             continue

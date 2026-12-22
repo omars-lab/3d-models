@@ -200,11 +200,16 @@ export function injectSupportBlockers(
     let inner = Infinity;
     let outer = -Infinity;
     for (const d of dist) { if (d < inner) inner = d; if (d > outer) outer = d; }
-    // The 1 mm rule is for a blocker centred inside a hollow piece; a placed one sits where its recipe says.
-    if (!want.at_mm && want.radius_mm > outer - 1) {
+    // Centred (a hollow piece): the sphere may not reach within 1 mm of the outer face. Placed (at_mm):
+    // the same bound, from the placed point, keeps a mistyped radius (66 for 6.6) from covering the
+    // whole piece and taking all its support away without a word.
+    if (want.radius_mm > outer - 1) {
       throw new Error(
-        `object ${name}: a blocker of radius ${want.radius_mm} mm reaches within 1 mm of the piece's outer face ` +
-          `(${outer.toFixed(2)} mm from its centre), so it would also stop the support the bed gives the outside`,
+        want.at_mm
+          ? `object ${name}: a blocker of radius ${want.radius_mm} mm at ${JSON.stringify(want.at_mm)} reaches past the whole ` +
+            `piece (its farthest point is ${outer.toFixed(2)} mm away), so it would stop every support the piece needs`
+          : `object ${name}: a blocker of radius ${want.radius_mm} mm reaches within 1 mm of the piece's outer face ` +
+            `(${outer.toFixed(2)} mm from its centre), so it would also stop the support the bed gives the outside`,
       );
     }
     nextId += 1;

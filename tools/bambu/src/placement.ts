@@ -137,6 +137,11 @@ export function pieceBoxes(models: Map<string, string>, settingsXml: string): Pi
   };
   const settings = parseObjectSettings(settingsXml);
   const plates = parseObjectPlates(settingsXml);
+  // A support blocker or modifier part does not print, so it is no part of the piece's box: a blocker
+  // placed low (support_blocker at_mm) would otherwise read as the piece sinking into the bed.
+  const unprinted = new Set(
+    [...settingsXml.matchAll(/<part\s+id="([^"]*)"\s+subtype="([^"]*)"/g)].filter((m) => m[2] !== "normal_part").map((m) => m[1]!),
+  );
   const build = root.match(/<build\b[\s\S]*?<\/build>/)?.[0] ?? "";
   const out: PieceBox[] = [];
   for (const item of build.matchAll(/<item\b([^>]*)\/?>/g)) {
@@ -155,7 +160,10 @@ export function pieceBoxes(models: Map<string, string>, settingsXml: string): Pi
           if (p[k]! > box.max[k]!) box.max[k] = p[k]!;
         }
       }
-      for (const c of obj.components) walk(c.path ?? path, c.objectId, compose(c.transform, m), depth + 1);
+      for (const c of obj.components) {
+        if (unprinted.has(c.objectId)) continue;
+        walk(c.path ?? path, c.objectId, compose(c.transform, m), depth + 1);
+      }
     };
     walk("/3D/3dmodel.model", objectId, parseMat(item[1]!.match(/\btransform="([^"]*)"/)?.[1]), 0);
     if (!Number.isFinite(box.min[0])) throw new Error(`build item ${objectId} has no vertices`);

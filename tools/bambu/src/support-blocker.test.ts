@@ -131,6 +131,10 @@ describe("support blocker — a sphere inside a hollow piece where no support gr
     expect(p.radius).toBe(3);
     expect(p.inner).toBeLessThan(p.outer);
     expect(blockersMissing(blockersByName(out.settingsXml), [{ name: "it-abc.stl", count: 1 }])).toEqual([]);
+    // A mistyped radius (66 for 6.6) covers the whole piece: refused, not silent.
+    expect(() =>
+      injectSupportBlockers(a.rootModel, a.settingsXml, a.meshes, new Map([["it-abc.stl", { radius_mm: 66, at_mm: [0, 0, 36] }]])),
+    ).toThrow(/reaches past the whole piece/);
   });
 
   it("the recipe's at_mm is [x, y, z] with z not below 0, and the key stays out when absent", () => {

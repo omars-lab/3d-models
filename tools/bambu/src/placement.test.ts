@@ -49,6 +49,21 @@ describe("pieceBoxes", () => {
     const [b] = pieceBoxes(plate(["1 0 0 0 1 0 0 0 1 100 0 0"], true), "");
     expect(b!.min).toEqual([105, 0, 0]);
   });
+  it("leaves a support blocker part out of the piece's box (a blocker placed low reads as no sink)", () => {
+    const m = plate(["1 0 0 0 1 0 0 0 1 100 0 0"], true);
+    // A second component: a blocker cube that reaches 5 mm below the piece's floor.
+    m.set("/3D/3dmodel.model", m.get("/3D/3dmodel.model")!.replace(
+      "</components>",
+      '<component p:path="/3D/Objects/o.model" objectid="9" transform="1 0 0 0 1 0 0 0 1 0 0 -5"/></components>',
+    ));
+    m.set("/3D/Objects/o.model", m.get("/3D/Objects/o.model")!.replace(
+      "</resources>",
+      '<object id="9" type="model"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="2" y="2" z="2"/></vertices></mesh></object></resources>',
+    ));
+    const blocker = `<config><object id="2"><metadata key="name" value="K"/><part id="1" subtype="normal_part"></part><part id="9" subtype="support_blocker"></part></object></config>`;
+    expect(pieceBoxes(m, blocker)[0]!.min[2]).toBe(0);
+    expect(pieceBoxes(m, "")[0]!.min[2]).toBe(-5); // the control: counted as geometry, it sinks
+  });
   it("takes names and filament slots from the model settings", () => {
     const settings = `<config><object id="1"><metadata key="name" value="CAP"/><part id="1"><metadata key="extruder" value="2"/></part></object></config>`;
     const [b] = pieceBoxes(plate(["1 0 0 0 1 0 0 0 1 0 0 0"]), settings);
