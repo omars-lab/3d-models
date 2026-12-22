@@ -23,6 +23,14 @@ schema files and examples are in [print-settings-b/](print-settings-b/).
 
 These come from reading the code and three real 3MF files, not from the web.
 
+**Measured at commit c7833225 (2026-12-19), and master has moved since.** Every count below and
+in sections 2, 3.2 and 7 is from that commit. #1100 then cut the balloon preset to the maker's
+real choices (the six lines equal to stock, the support angle and the bottom layers are gone) and
+moved balloon-names-1 to iteration 2 at 55%; #1111 dropped its `brim_type` line, so it sets 15
+keys now, not 24. The tree at this merge has 7 presets and 80 plate recipes, 14 of which name a
+preset file. Re-measure before building the gate; the findings stand as what one day of drift
+looked like.
+
 1. **Our presets copy a maker's diff that was made for another printer.** The balloon preset
    `tools/bambu/presets/foil-balloon-standing-0.16.json` sets 24 keys. Six of them equal the
    X2D 0.16 stock value and change nothing. The maker's diff was against a P2S 0.20 preset. So
@@ -378,8 +386,10 @@ judging a print (review-print).
 2. Run `bambu settings <plate> --json`. It returns every setting that differs from stock, its
    stock value, its layer, its reason or "no reason", and the "same as stock" lines.
 3. Fix what needs no judgment: write a reason for each differing key whose source is plain (the
-   maker's file, a research doc, an earlier plate), and remove a line that equals stock. Both are
-   recipe or preset edits, so they make a new iteration (section 3.2).
+   maker's file, a research doc, an earlier plate), and remove a line that equals stock. Removing
+   a line is a recipe or preset edit, so it makes a new iteration (section 3.2). Writing a reason
+   edits only the plate's settings file or the preset's sidecar (section 3), changes no setting,
+   and makes none.
 4. Read the features that drive settings: overhang share, tallest part against its footprint,
    thinnest wall, large flat bottom, curved display top, the loaded filament (silk, matte, PETG).
    print-model's mesh reading supplies these; this skill does not measure meshes itself.
@@ -483,9 +493,12 @@ no preset or `object_settings` line equals its stock value.
 PASS: the bed-face preset `tools/bambu/presets/bed-face-0.20.json` sets 3 keys, all 3 differ
 from X2D 0.20 stock (measured 2026-12-19). With a sidecar giving each a reason, it passes.
 
-FAIL: the balloon preset as it stands. Its `layer_height: "0.16"` equals the stock 0.16, so it
-fails even though both files pass the schema; only the worked-out diff can see it. It also has 15
-differing keys with no reason, against the 3 reasons in the example sidecar.
+FAIL: the balloon preset as it stood at commit c7833225 (24 keys). Its `layer_height: "0.16"`
+equals the stock 0.16, so it fails even though both files pass the schema; only the worked-out
+diff can see it. It also has 15 differing keys with no reason, against the 3 reasons in the
+example sidecar. Master has since removed that line and the `support_threshold_angle` line the
+example sidecar gives a reason for (#1100), so against today's preset the sidecar itself fails
+"no reason names a key that equals stock"; re-measure this case before the gate is built.
 
 **Validator:** `bambu settings` reads a scalar over a list as every variant getting that value.
 
@@ -499,8 +512,8 @@ FAIL: the same preset reported as "unchanged" or as six separate changes.
 - It does not pick orientation, nozzle or filament. print-model does.
 - It does not measure the mesh. print-model's reading supplies the features.
 - It does not change a setting without Omar's accept, except removing a line that does nothing
-  and writing a reason that has a plain source. Both still make a new iteration and reset the
-  approval.
+  and writing a reason that has a plain source. Removing a line still makes a new iteration and
+  resets the approval; writing a reason changes no setting and makes none.
 - It does not store resolved settings or diffs.
 
 ## 9. Open questions
@@ -515,8 +528,9 @@ FAIL: the same preset reported as "unchanged" or as six separate changes.
 4. **Silk temperature: 220 °C (maker) or 235 °C (Bambu guide)?** The sources disagree. This is a
    print question, not a design one: suggestion S-1 offers to test both.
 5. **Should the six no-op keys and the dropped maker filament keys be fixed on balloon-names-1
-   before it prints?** Its page is at stage proposed today. This design does not change
-   it; the caller should raise it with Omar.
+   before it prints?** Its page was at stage proposed at c7833225. This design does not change
+   it; the caller should raise it with Omar. Since then #1100 removed the six no-op keys and the
+   plate's page is at stage sent on iteration 2; the dropped filament keys are still open.
 6. **Past prints' stock.** Reading old presets from the BambuStudio repository at a tag needs the
    network. If that is too slow for the hub, a generated cache per Studio version is the fallback.
 7. **How to fix the iteration hash (section 3.2):** cover preset content in the recipe hash
