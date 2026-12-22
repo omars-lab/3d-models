@@ -1,0 +1,121 @@
+---
+plate: garland-sara-2
+recipe: garland-sara-2.yaml
+iteration: 2
+stage: proposed
+times_printed: 0
+runs: []
+answers: "Do the flat foil-balloon garland letters and spacer beads print clean on the X2D at 80%, and does the cord thread through letters and beads?"
+kind: new
+maturity: experiment
+bets: []
+unblocks: []
+minutes: 662
+grams: 191
+bed_plates: 1
+risk: ok
+pictures:
+  - garland-sara-2-media/bed.png
+---
+
+# garland-sara-2 — HAPPY BIRTHDAY SARA garland, plate 2 of 2: BIRTHDAY and the beads
+
+**In short.** You asked for HAPPY BIRTHDAY SARA as a foil-balloon garland, then for 80% on two
+plates. This is plate 2 of 2: BIRTHDAY, eight letters, each about 75 mm tall, lying flat with a
+hidden cord tunnel near the top, and the 18 spacer beads that go between the letters. Plate 1,
+[garland-sara-1](garland-sara-1.md), holds HAPPY and SARA. The plate is
+[`garland-sara-2.yaml`](garland-sara-2.yaml). It is a gift print, not a coaster question.
+
+## What it is
+
+- **The letters.** The Foil Balloon Letters by 3D Printed Mom, the "With Cord Hole" version,
+  bought and downloaded on 2026-12-19. Each letter lies flat, puffy on top like a foil balloon,
+  with a hidden tunnel near the top for the cord. The spacer bead threads between letters so they
+  don't slide together.
+- **80% size.** About 75 mm (3 in) tall, against the maker's 93 mm. The cord hole shrinks with
+  the letter, from 5 mm to about 4 mm: thin cord, twine or narrow ribbon.
+- **The maker's choices, on the X2D's own stock.** The preset
+  `tools/bambu/presets/foil-balloon-flat-0.20.json` starts from the X2D's stock 0.20 mm
+  profile and keeps what the maker changed: 3 Arachne walls, 8% gyroid, 7 top layers, a slow
+  40 mm/s outer wall for smooth silk. No supports, as the maker prints them.
+- **Fine layers on the rounded top.** Each letter carries the maker's own layer ranges, copied
+  from its project file: 0.2 mm below, then 0.16, 0.12 and 0.08 mm up the dome, so the face prints
+  smooth. The slicer reads them per letter, and compose checks the G-code prints them. A flat
+  0.12 mm everywhere would take nearly twice as long.
+- **Silk PLA, one color, picked at the send.** At the X2D's stock 230 °C, which balloon-temp-1
+  and balloon-temp-2 showed is as good as 235 °C.
+
+The files are not in git. The license is personal use only, gifts included, and the files may
+not be shared or uploaded anywhere. So they sit in your iCloud imports folder, and the recipe
+holds each to its hash.
+
+**What I assumed, for you to change:**
+
+- **Both plates in one color.** Two colors means a color per plate, picked at each send.
+- **18 beads**: one in each of the 14 gaps inside the words, and two in each gap between words.
+- **Enough silk for one plate, not both, in the blue.** The printer reads the blue/purple silk
+  (#0047BB, AMS slot 2) at 37% left: about 370 g if it is a 1 kg spool. The two plates need 382 g
+  together, 191 g each. So this plate fits on it, but garland-sara-1 would run it out part way: load a
+  new spool, or pick another silk, before the second send.
+
+## Why print it
+
+You asked for it, a birthday garland for Sara.
+
+## Pictures
+
+The slice: BIRTHDAY and the 18 beads on the bed, seen at an angle. The slicer placed them; each label names its word.
+
+![garland-sara-2 on the bed](garland-sara-2-media/bed.png)
+
+| Piece | Copies | Size (mm, lying flat) |
+|---|---|---|
+| BIRTHDAY B | 1 | 66.9 x 74.6 x 22.6 |
+| BIRTHDAY I | 1 | 48.5 x 74.6 x 23.8 |
+| BIRTHDAY R | 1 | 66.1 x 74.6 x 23.9 |
+| BIRTHDAY T | 1 | 57.5 x 74.6 x 25.0 |
+| BIRTHDAY H | 1 | 68.0 x 74.6 x 26.0 |
+| BIRTHDAY D | 1 | 63.5 x 74.6 x 24.4 |
+| BIRTHDAY A | 1 | 74.9 x 74.6 x 22.3 |
+| BIRTHDAY Y | 1 | 67.8 x 74.6 x 24.6 |
+| spacer bead | 18 | 14.4 x 14.4 x 9.2, standing on one end |
+
+## Cost and risk
+
+One bed, about 11 h 2 min, 191.06 g of silk (local slice, 2026-12-20, X2D 0.4 nozzle, the flat
+foil-balloon preset on the X2D's stock 0.20 mm profile with each letter's fine top layers, Bambu PLA
+Silk at 230 °C, Textured PEI plate, no supports). The fine tops add about 2 h 40 min over a flat
+0.2 mm slice of the same plate (9 h 10 min).
+
+**Risk: ok.** The slicer gave no warnings, and every pre-send check passes. Each letter lies flat on
+its whole back, so its first layer covers its footprint: the reach check reads 0.5 mm past the first
+layer on every letter, against a 13 mm limit. The slicer's stock auto brim added none: the G-code has no brim lines. The beads stand 9.2 mm tall on a 10 mm foot, under the reach check's 20 mm height, so it skips them; the maker prints them the same way.
+The compose read-back checked the G-code: every letter prints its 0.16, 0.12 and 0.08 mm layers in
+its own ranges, starting at its own range's height, and no other piece prints finer than 0.2 mm.
+
+## After the print
+
+| Pieces | The question | What we expect, and why | What each answer changes |
+|---|---|---|---|
+| BIRTHDAY B, I, R, T, H, D, A, Y and the 18 spacer beads (no carved ids; each letter is its own name, and the beads are all alike) | 1. Take the pieces off the bed. 2. Look at the rounded fronts. 3. Push a piece of your cord through two letters and a bead. Is each front smooth, and does the cord go through? All good, some marks, or the cord won't go through | All good: the maker prints them flat with no supports, and these are her layers | All good: string the garland. Some marks: say where, and we look at that letter's layers. Cord won't go through: use thinner cord, or reprint that letter larger |
+
+## Your call
+
+- [ ] **Approve as it stands** — BIRTHDAY and the beads at 80%, the maker's fine top layers, one silk color picked at the send, 230 °C
+- [ ] **Hold** — say why in the notes
+
+Notes:
+
+## Approvals
+
+Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A tick under Your call, or a yes in chat, becomes a row here through the manage-approvals skill's `plate_approve.py`; a send spends the open approval, and a recipe change resets it.
+
+| Date | Decision | By | Covers | Spent by |
+|---|---|---|---|---|
+
+## Timeline
+
+| Date | What happened | Where it is written |
+|---|---|---|
+| 2026-12-20 | proposed — at Omar's ask: HAPPY BIRTHDAY SARA as a foil-balloon garland, then "qxtually 80% two plates" | this page |
+| 2026-12-20 | sliced — iteration 2 (no word blocks; the slicer's own arrange), fits one bed, about 11 h 2 min, 191.06 g, no slicer warnings, every plate check passes | this page |
