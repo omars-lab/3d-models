@@ -2,7 +2,7 @@
 plate: keychains-lana-yara
 recipe: keychains-lana-yara.yaml
 iteration: 2
-stage: proposed
+stage: approved
 times_printed: 0
 runs: []
 answers: "Do the maker's foil-balloon letter keychains print clean on the X2D in PLA Basic, standing with tree supports, with the ring hole clear?"
@@ -94,6 +94,7 @@ The slice, seen at an angle: each keychain standing, loop on top.
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
+| 2026-12-22 | approved | Omar, in chat: "yes" (to sending keychains-lana-yara in the green #00AE42 once #1115 merged) | iteration 2 @ f99f5d6fe7 in #00AE42 | |
 
 ## Timeline
 
