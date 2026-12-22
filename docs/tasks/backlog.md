@@ -63,3 +63,27 @@ of its own.
   each loop and runs on across loops. So the wrinkles and the seam crimp jump at each contour's
   start point. Done when each loop has its own seamless arc length and a letter with two loops
   (O or A) shows no step in a render at either start point.
+
+## Print settings: design gaps to settle at build time
+
+The second review of the print-settings design (#1099) found six gaps, accepted on 2026-12-21. Each
+one rides with the first build step of [the design](../design/print-settings.md) that touches it.
+
+- **A shared preset edit can unfreeze a production plate.** A suggestion accepted on one plate can
+  edit a house preset. A production plate that names that preset then gets a new recipe hash and
+  loses its standing approval (D-095). Step 8 guards only the production plate's own suggestions.
+  Done when the design says what happens to a production plate when a preset it names changes.
+- **`send:` and `blocker:` reasons have no row in the view.** A view row needs a state, ours and
+  stock, and the tabs are Process, Filament, Per piece and Machine. Done when the view schema has a
+  place for these reasons, or the design says they are not shown and the reasons check skips them.
+- **Superseding loses the decision.** Superseding a decided suggestion overwrites `status`, so
+  "accepted" or "rejected" is lost. Done when the decision is stored apart from the status.
+- **The silk seed rule contradicts the print.** The rule `silk.nozzle-235` still suggests 235 °C on
+  silk plates, but balloon-temp-1 and -2 settled on 230 °C. Done when the rule is dropped, demoted,
+  or replaced by a rule the prints proved.
+- **The sent row's iteration is stored twice and paired by order.** Adding `iteration` to the sent
+  row stores it a second time, and prints are still matched to rows by order. Done when a print is
+  joined to its row by a key.
+- **The schema lets two kinds of stray field through.** It accepts `superseded_by` on open,
+  accepted and rejected rows. It also lets a preset file carry `since_iteration` and plate-only
+  addresses. Done when the schema refuses both, or the checker does.
