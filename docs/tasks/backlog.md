@@ -42,3 +42,24 @@ while paused. Five choices wait on the
 split halves. None was answered before the hold. After a yes, the first test piece (a small
 pocket coupon with no steel in it) goes to the plates-and-feedback session. Nothing in it may
 risk the printer.
+
+## Balloon letter tool: review leftovers
+
+Three findings from the review of the balloon letter design (#1096), accepted as leftovers on
+2026-12-21. Each rides with the change that makes `tools/balloon_letter_poc.py` the one letter tool
+([design section 7](../design/balloon-letters.md#7-where-the-code-lives)). None gets a pull request
+of its own.
+
+- **The plateau is logged, not scored.** `check_bands` prints the median depth more than 10 mm in from
+  the outline but never fails a letter on it. On a thin letter (Fredoka L, weight 400, grow 0) no
+  point is that far in, so it prints NaN and the run still passes. Done when the plateau is scored
+  against its 14.0–15.5 mm band, and a letter with no point that far in is reported as "no plateau",
+  not NaN. A test covers both cases.
+- **The closed-mesh check misses zero-area triangles.** `check_closed` counts edges by vertex number,
+  and `write_stl` keeps zero-area triangles. So Fredoka Bold Y at grow 2 passes the check while
+  Bambu Studio's `--info` reports "not manifold", with 4 edges. Done when the check drops zero-area
+  triangles, or runs admesh as the slicer would, and that Y fails before the fix and passes after.
+- **Arc length wraps at each outline loop.** `outline_fields` returns arc length that restarts at
+  each loop and runs on across loops. So the wrinkles and the seam crimp jump at each contour's
+  start point. Done when each loop has its own seamless arc length and a letter with two loops
+  (O or A) shows no step in a render at either start point.
