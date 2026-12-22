@@ -22,6 +22,17 @@ This is the doc to act on. It is built from two independent research passes,
 and paths in the hub repo (3d-model-hub, read at 0602215), are written in plain text, because they
 do not exist in this repo yet.
 
+**Measured on 2026-12-19; master has moved since.** The counts in sections 1 to 9 were taken that
+day unless a line says otherwise. Since then #1100 and #1111 cut the foil-balloon preset to the
+maker's own choices, balloon-names-1 printed at iteration 2, and the silk test plates
+balloon-temp-1 (230 °C) and balloon-temp-2 (235 °C) printed. Re-measured on 2026-12-21 at the merge
+of master into this branch: **14 recipes name a house preset** (ball-1, balloon-names-1,
+balloon-temp-1, balloon-temp-2, balloon-y-1, bedface-1, brick-figures-1 to -4, garland-sara-1 and
+-2, hats-1, toys-1), and **none holds a live approval** (`plate_approve.py --status` on each). The
+foil-balloon preset **sets 15 keys: 12 differ from X2D 0.16 stock, 3 replace Studio's built-in
+default, and none restates stock.** The mockup and the examples still show the preset as it stood on
+2026-12-19; they illustrate the shape of the view, not today's values.
+
 ## 1. What the design must fix
 
 Each item was found by both passes unless marked, and re-checked
@@ -30,11 +41,13 @@ Each item was found by both passes unless marked, and re-checked
 1. **A preset edit is invisible to approvals.** The recipe hash reads only the recipe YAML. Editing
    `tools/bambu/presets/supports-bed-only-0.20.json` left hats-1 at the same hash and the same
    iteration (re-run). The send's freshness check compares the same hash, so an old slice passes.
-   Nine recipes name a house preset.
+   Nine recipes named a house preset on 2026-12-19; 14 do on 2026-12-21.
 2. **We cannot read our own diff back from our 3MF.** Studio's `different_settings_to_system` in our
    CLI slices is `['enable_prime_tower', '', '']`. The diff must come from the preset chain.
-3. **Our largest preset has six dead lines.** The foil-balloon preset sets 24 keys: 14 differ from
-   X2D 0.16 stock, 4 replace Studio's built-in default, and 6 equal stock and do nothing.
+3. **Our largest preset had six dead lines.** On 2026-12-19 the foil-balloon preset set 24 keys: 14
+   differed from X2D 0.16 stock, 4 replaced Studio's built-in default, and 6 equalled stock and did
+   nothing. #1100 and #1111 removed them by hand; it sets 15 keys now (12 + 3 + 0). Nothing stops
+   the next dead line, which is what this item is about.
 4. **A misspelled key we write passes** (A only). The slice check prints a key missing from the
    slice as a note and passes. That is right for Bambu's renamed keys, wrong for ours.
 5. **Prints are matched to iterations by order** (B only). The hub pairs "sent" rows with Approvals
@@ -44,7 +57,7 @@ Each item was found by both passes unless marked, and re-checked
    30° threshold and 3 bottom layers are P2S stock too, yet on the X2D they are live changes
    (X2D 0.16 stock is 25° and 4 layers) that nobody chose. "What the maker changed" must be a
    value comparison.
-7. **No reason is written for any changed key.** None of the 24 balloon keys has one, outside the
+7. **No reason is written for any changed key.** None of the balloon preset's keys (24 then, 15 now) has one, outside the
    recipe's header comment.
 
 ## 2. The data: what is stored, what is worked out
@@ -80,8 +93,8 @@ Studio's built-in default, then the system preset chain, then our preset or piec
 | State | Meaning | Example (foil-balloon preset) |
 |---|---|---|
 | differs | ours is not the stock chain's value | `wall_loops`: stock 2, ours 3 |
-| replaces built-in | the stock chain does not set it; stock is Studio's built-in default | `brim_type`: built-in auto, ours no_brim |
-| restates stock | same value as stock: a dead line | `layer_height` 0.16 |
+| replaces built-in | the stock chain does not set it; stock is Studio's built-in default | `precise_outer_wall`: not in the X2D chain, ours 1 |
+| restates stock | same value as stock: a dead line | `layer_height` 0.16 (in the balloon preset until #1100) |
 
 A single value over a per-variant key means every variant gets it. The balloon slice wrote
 `outer_wall_speed = 40,40`, so the diff reads "200/50 → 40" as one change.
@@ -136,23 +149,28 @@ What the schema enforces:
 
 - `subject` is one plate or one house preset, never both.
 - An address is `process:KEY`, `machine:KEY`, `filament:SLOT:KEY`, `object:LABEL:KEY`,
-  `blocker:LABEL`, or `send:filament|plate_type|color`. The key keeps Studio's spelling.
+  `blocker:LABEL`, or `send:filament|plate_type|color`. A filament house preset (such as
+  `tools/bambu/presets/silk-235-x2d-0.4.json`) has no slot, so its reasons file writes
+  `filament:KEY`; a plate file may not use that form. The key keeps Studio's spelling.
 - A value is a string or a list of strings, as Studio stores it. No suggestion stores a "from"
   value; it is worked out from `against_iteration`.
 - Every reason and suggestion names a source: omar, maker, vendor, rule, research, print or cal,
   with an optional `read` mark (fetched, local, snippet).
 - An accepted or rejected suggestion carries `decided` with Omar's words; an open one does not.
-  `applied_in_iteration` only on an accepted one; `superseded_by` on a superseded one.
+  `applied_in_iteration` only on an accepted or superseded one; `superseded_by` on a superseded
+  one. Superseding changes only the old row's status and adds `superseded_by`; its words and
+  `applied_in_iteration` stay.
 - No extra properties anywhere, so a resolved value cannot creep in.
 
 What the schema cannot check, and the checker does (section 6): the key is a real Studio option,
-the reasoned key really differs from stock, every differing key has a reason, and an accepted
-suggestion's value reached its iteration.
+the reasoned key really differs from stock, every differing key has a reason, an accepted
+suggestion's value reached its iteration, suggestion ids are unique in the file, and each
+`superseded_by` names a suggestion in the same file.
 
 **Examples** (in [print-settings/examples/](print-settings/examples/)):
 [balloon-names-1.settings.json](print-settings/examples/balloon-names-1.settings.json) (passes),
 [foil-balloon-standing-0.16.reasons.json](print-settings/examples/foil-balloon-standing-0.16.reasons.json)
-(passes the schema; it is partial, 3 of 18 live keys, so it would fail the reasons check in
+(passes the schema; it is partial, 3 of 15 live keys, so it would fail the reasons check in
 section 6), and
 [fail-accepted-without-words.settings.json](print-settings/examples/fail-accepted-without-words.settings.json)
 (fails). The suggestions in the examples are proposals, not Omar's answers. A preset file may hold
@@ -210,7 +228,9 @@ for planning a new model (print-model), sending (send-plate) or judging a print 
 7. Write each suggestion as `open`, with why, trade, source and confidence. Validate. Open a PR.
    The hub shows them.
 8. When Omar accepts on the hub, apply the edit, run `plate_approve.py PLATE --iterate`, re-slice,
-   and set `applied_in_iteration`. An accepted suggestion is never a yes to send (D-093). When he
+   and set `applied_in_iteration`. A production plate refuses `--iterate` (D-095): derive a new
+   experiment plate from it (grade-plate), file the accepted suggestion there with his words, and
+   apply it there. The production plate's row stays accepted with no `applied_in_iteration`. An accepted suggestion is never a yes to send (D-093). When he
    rejects, nothing changes; his words stay.
 
 **Rules for a suggestion.** One setting per suggestion. A wants-cal rule is offered as a test
@@ -306,8 +326,8 @@ jsonschema -V Draft202012Validator -i docs/design/print-settings/examples/balloo
 PASS: `balloon-names-1.settings.json` and `foil-balloon-standing-0.16.reasons.json` exit 0 with no
 output.
 
-FAIL: `fail-accepted-without-words.settings.json` exits 1 with two errors: `'filament:nozzle_temperature' does not match …`
-(no filament slot) and `'decided' is a required property` (accepted with no words).
+FAIL: `fail-accepted-without-words.settings.json` exits 1 with two errors: `'filament:nozzle_temperature' should not be valid under {'pattern': '^filament:[a-z]'}`
+(no filament slot in a plate file; re-run 2026-12-21) and `'decided' is a required property` (accepted with no words).
 
 The jsonschema command line is deprecated; the build uses check-jsonschema, the maintained tool
 its warning names, or the library inside settings_check.py.
@@ -316,7 +336,7 @@ its warning names, or the library inside settings_check.py.
 line that is missing from the slice's project settings fails the slice. Bambu's own retired keys
 (11 on balloon-names-1) stay a note.
 
-PASS: balloon-names-1 slices; all 24 foil-balloon keys are in its project settings.
+PASS: balloon-names-1 slices; every foil-balloon key (24 on 2026-12-19) is in its project settings.
 
 FAIL: the same preset with `wall_loop` (misspelled). Today it lands in the "not options in this
 Studio build" note and the slice passes (A ran this; the code path is re-read in the check doc).
@@ -324,11 +344,11 @@ Under this check the slice fails and names the key.
 
 **Validator:** every key we write that is not dead has a reason; no reason names a dead key.
 
-PASS: the foil-balloon preset with a reasons file covering its 18 live keys (14 differ, 4 replace
-built-ins).
+PASS: the foil-balloon preset with a reasons file covering its 15 live keys (12 differ, 3 replace
+built-ins; 2026-12-21).
 
-FAIL: the foil-balloon preset as it stands: 18 live keys, no reasons file. Also: a reason for
-`process:layer_height`, which restates stock 0.16; both files pass the schema, and only the
+FAIL: the foil-balloon preset as it stands: 15 live keys, no reasons file. Also: a reason for
+`process:layer_height`, which restates stock 0.16 (the line #1100 removed); both files pass the schema, and only the
 worked-out diff sees it.
 
 **Validator:** an accepted suggestion took effect. Its `applied_in_iteration` exists in
@@ -359,7 +379,7 @@ FAIL: the view shows it as unchanged, or as six rows.
 
 | # | Step | Value | Effort | Repo |
 |---|---|---|---|---|
-| 1 | Fold each named house preset's content into the recipe hash (`iterations.py` and `recipe-hash.ts` together, tested against each other) | Closes a real hole in approvals and the send check | Small; nine plates re-iterate once, none with a live approval | 3d-models |
+| 1 | Fold each named house preset's content into the recipe hash (`iterations.py` and `recipe-hash.ts` together, tested against each other) | Closes a real hole in approvals and the send check | Small; 14 plates re-iterate once, none with a live approval (2026-12-21) | 3d-models |
 | 2 | Fail the slice on a missing key we wrote | Catches a silent typo | Very small (one branch in `enforceSliceCarriesPresets`) | 3d-models |
 | 3 | `bambu settings PLATE --json` with lints | The diff everything else reads | Medium (reuses `flattenPreset`, `carries`) | 3d-models |
 | 4 | Schema, settings_file.py, settings_check.py, hook | Reasons and decisions get a home and a gate | Small | 3d-models |
@@ -372,7 +392,8 @@ The new skill and new files need no A/B test (net-new). Step 7's print-model cha
 
 ## 8. Read against itself (K7)
 
-- The numbers agree everywhere: 24 = 14 + 4 + 6; 18 live keys need reasons; nine plates.
+- The numbers agree everywhere: on 2026-12-19, 24 = 14 + 4 + 6 and nine plates; on 2026-12-21,
+  15 = 12 + 3 + 0, 15 live keys need reasons, 14 plates, none with a live approval.
 - Suggestions live only in plate files, in section 2, the schema and the skill steps.
 - The schema stores no value but `to`; the view is the only place values appear (section 2).
 - Accepting a suggestion edits the plate and resets the approval in section 4 step 8, the
@@ -394,27 +415,23 @@ The new skill and new files need no A/B test (net-new). Step 7's print-model cha
 
    | Option | Pros | Cons | Commits us to |
    |---|---|---|---|
-   | **A. Fold it in** (recommended; both passes) | One rule; a preset edit resets every plate naming it, as D-097 wants | Nine plates hash differently once and need one `--iterate` each; none holds a live approval (checked) | A preset edit is a print change everywhere |
+   | **A. Fold it in** (recommended; both passes) | One rule; a preset edit resets every plate naming it, as D-097 wants | 14 plates hash differently once and need one `--iterate` each; none holds a live approval (checked 2026-12-21) | A preset edit is a print change everywhere |
    | B. Second hash beside the recipe, for new iterations only | No re-iterate today | Two values that can disagree | A second check to keep in step |
 
-3. **Silk on balloon-names-1 before it prints?** It is at stage proposed.
-
-   | Option | Pros | Cons | Commits us to |
-   |---|---|---|---|
-   | **A. Test 230 and 235 °C, outer walls held, on two letters first** (recommended) | Settles the guide's 235 on our printer; small | One extra small print | A two-letter test plate |
-   | B. Print as is (stock 230) | No delay | Guide says 235 for shine; unknown | Nothing new |
-   | C. Use 220 °C as "the maker's" | — | 220 is Generic silk's stock on a P2S, not the maker's choice (check §2) | Not recommended |
-
-   The same plate also prints 30° and 3 bottom layers where X2D stock is 25° and 4, because the
-   preset copied P2S stock values. Keep them, with a reason, or drop the two lines to take X2D
-   stock: the skill will raise both as reasons to write or lines to drop.
+3. **Silk on balloon-names-1 before it prints?** Settled by print, not by this doc. Option A ran:
+   [balloon-temp-1](plates/balloon-temp-1.md) printed the A at 230 °C and
+   [balloon-temp-2](plates/balloon-temp-2.md) at 235 °C. Omar called the 230 °C A great ("lets do
+   them all that way") and saw "no difference" side by side, so balloon-names-1 printed iteration 2
+   at the stock 230 °C. #1100 also dropped the P2S support angle and bottom layers from the preset,
+   so the plate takes X2D stock for both. The example file's S1 (235 °C) is a sample of the shape;
+   on the real plate it would now be filed as rejected, with those words.
 
 4. **Dead lines: gate failure or warning?** A dead line (equals stock) changes nothing today, but
    hides a change if stock moves.
 
    | Option | Pros | Cons | Commits us to |
    |---|---|---|---|
-   | **A. Fail only in a staged preset** (recommended) | New dead lines stop; old ones are fixed when the file is next touched | Six balloon lines stay until then | Hook reads staged files, as all hooks here do |
+   | **A. Fail only in a staged preset** (recommended) | New dead lines stop; old ones are fixed when the file is next touched | Any dead line already in a preset stays until then (none in the balloon preset since #1100) | Hook reads staged files, as all hooks here do |
    | B. Fail everywhere now | Clean at once | Blocks unrelated commits until fixed | One cleanup PR first |
    | C. Warning only | No friction | Dead lines grow | Hub shows them; nothing enforces |
 

@@ -77,6 +77,7 @@
               "run": { "description": "The run key, e.g. 2026-12-14-hats-1.", "type": "string" },
               "outcome": { "type": "string" },
               "studio_version": { "description": "From the sent row, when it carries one.", "type": "string" },
+              "stock_moved": { "description": "True when this run's studio_version differs from the installed Studio, so today's stock may not be what this run printed with (section 2.2). Worked out on read.", "type": "boolean" },
               "paired_by": { "enum": ["iteration", "order"] },
               "verdicts": { "type": "object", "additionalProperties": { "type": "integer" } },
               "record": { "type": "string" }

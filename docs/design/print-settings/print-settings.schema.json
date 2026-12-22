@@ -63,7 +63,7 @@
       }
     },
     "suggestions": {
-      "description": "Every suggestion made against this plate, oldest first. Plate files only. Append only: a decided row is never edited; a new row supersedes it. One setting per suggestion.",
+      "description": "Every suggestion made against this plate, oldest first. Plate files only. Append only: a decided row's decision is never edited. A new row supersedes it, and the old row then changes only its status to superseded and gains superseded_by; its decided and applied_in_iteration stay. Ids are unique in the file and superseded_by names a row in it: the schema cannot check either, settings_check.py does. One setting per suggestion.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/suggestion"
@@ -76,9 +76,9 @@
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
     },
     "address": {
-      "description": "Where a setting lives, then its Studio key as PrintConfig.cpp spells it. process:<key> and machine:<key> are preset keys; filament:<slot>:<key> is a filament preset key in slot 1, 2, ...; object:<item label>:<key> is an object_settings key on one recipe item; blocker:<item label> is a support blocker; send:filament, send:plate_type and send:color are chosen at the send. The schema checks the shape only; the checker checks the key against the installed Studio.",
+      "description": "Where a setting lives, then its Studio key as PrintConfig.cpp spells it. process:<key> and machine:<key> are preset keys; filament:<slot>:<key> is a filament key in slot 1, 2, ... of a plate; filament:<key>, with no slot, is a key of a filament house preset (such as silk-235-x2d-0.4.json), which has no slot, and is allowed only in a preset file; object:<item label>:<key> is an object_settings key on one recipe item; blocker:<item label> is a support blocker; send:filament, send:plate_type and send:color are chosen at the send. The schema checks the shape only; the checker checks the key against the installed Studio.",
       "type": "string",
-      "pattern": "^(process:[a-z][a-z0-9_]*|machine:[a-z][a-z0-9_]*|filament:[1-9][0-9]?:[a-z][a-z0-9_]*|object:[^:]+:[a-z][a-z0-9_]*|blocker:[^:]+|send:(filament|plate_type|color))$"
+      "pattern": "^(process:[a-z][a-z0-9_]*|machine:[a-z][a-z0-9_]*|filament:[1-9][0-9]?:[a-z][a-z0-9_]*|filament:[a-z][a-z0-9_]*|object:[^:]+:[a-z][a-z0-9_]*|blocker:[^:]+|send:(filament|plate_type|color))$"
     },
     "value": {
       "description": "A value as Studio stores it: one string, or one string per extruder variant. One string set over a per-variant key means every variant gets it (the balloon slice wrote outer_wall_speed = 40,40).",
@@ -345,7 +345,10 @@
             "properties": {
               "status": {
                 "not": {
-                  "const": "accepted"
+                  "enum": [
+                    "accepted",
+                    "superseded"
+                  ]
                 }
               }
             }
@@ -387,6 +390,39 @@
               ]
             }
           ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "subject": {
+            "required": [
+              "plate"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reasons": {
+            "propertyNames": {
+              "not": {
+                "pattern": "^filament:[a-z]"
+              }
+            }
+          },
+          "suggestions": {
+            "items": {
+              "properties": {
+                "address": {
+                  "not": {
+                    "pattern": "^filament:[a-z]"
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }
