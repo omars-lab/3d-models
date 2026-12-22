@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/omars-lab/3d-models/blob/master/docs/design/print-settings-b/preset-reasons.schema.json",
+  "title": "Why each key in one of our presets differs from stock, naqsh.preset_reasons.v1",
+  "description": "A sidecar beside tools/bambu/presets/<name>.json. A preset can be shared by several plates, so the reason for each of its keys lives here once, not in every plate's file.",
+  "type": "object",
+  "required": ["schema", "preset", "reasons"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "naqsh.preset_reasons.v1" },
+    "preset": { "description": "The preset's `name`, as in its JSON file.", "type": "string", "minLength": 1 },
+    "reasons": {
+      "type": "object",
+      "propertyNames": { "$ref": "plate-settings.schema.json#/$defs/setting_key" },
+      "additionalProperties": { "$ref": "plate-settings.schema.json#/$defs/reason" }
+    }
+  }
+}

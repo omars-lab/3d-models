@@ -1,0 +1,22 @@
+{
+  "schema": "naqsh.plate_settings.v1",
+  "plate": "balloon-names-1",
+  "iterations": [
+    {
+      "iteration": 2,
+      "recipe": "0123456789ab",
+      "suggestions": [
+        {
+          "id": "S-1",
+          "scope": "filament:1",
+          "key": "nozzle_temperature",
+          "to": "220",
+          "why": "The maker printed these letters at 220 C.",
+          "source": { "kind": "maker", "ref": "Foil Balloon D - Standing.3mf" },
+          "status": "accepted",
+          "applied_in": 2
+        }
+      ]
+    }
+  ]
+}
