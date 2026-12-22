@@ -14,9 +14,14 @@
  * Every function here is PURE: XML text in, XML text out.
  */
 
-/** A recipe's `support_blocker:` on an `stl:` item. */
+/** A recipe's `support_blocker:` on an `stl:` item. With `at_mm` the sphere sits at that point of the
+ *  printed piece (x and y from the centre of its footprint box, z up from its lowest point), the frame
+ *  find-model's threemf_to_stl.py reports a maker's own blocker in; without it, at the piece's fit centre.
+ *  Why `at_mm`: the maker's keychains keep support out of the ring hole on top with a blocker there
+ *  (keychains-lana-yara, 2026-12-22), and the hole is nowhere near the letter's centre. */
 export interface SupportBlocker {
   radius_mm: number;
+  at_mm?: [number, number, number];
 }
 
 /** Check a recipe's `support_blocker:`: a mapping with one key, `radius_mm`, a number above 0. */
@@ -26,12 +31,22 @@ export function checkSupportBlocker(raw: unknown, where: string): SupportBlocker
   }
   const s = raw as Record<string, unknown>;
   for (const k of Object.keys(s)) {
-    if (k !== "radius_mm") throw new Error(`${where}: \`support_blocker.${k}\` is not a blocker setting; it takes radius_mm`);
+    if (k !== "radius_mm" && k !== "at_mm") {
+      throw new Error(`${where}: \`support_blocker.${k}\` is not a blocker setting; it takes radius_mm and at_mm`);
+    }
   }
   if (typeof s.radius_mm !== "number" || !Number.isFinite(s.radius_mm) || s.radius_mm <= 0) {
     throw new Error(`${where}: \`support_blocker.radius_mm\` must be a number of mm above 0, got ${JSON.stringify(s.radius_mm)}`);
   }
-  return { radius_mm: s.radius_mm };
+  if (s.at_mm === undefined) return { radius_mm: s.radius_mm };
+  const at = s.at_mm;
+  if (!Array.isArray(at) || at.length !== 3 || !at.every((n) => typeof n === "number" && Number.isFinite(n)) || (at[2] as number) < 0) {
+    throw new Error(
+      `${where}: \`support_blocker.at_mm\` must be [x, y, z] in mm (x and y from the piece's footprint centre, z up from ` +
+        `its lowest point, z not below 0), got ${JSON.stringify(at)}`,
+    );
+  }
+  return { radius_mm: s.radius_mm, at_mm: [at[0], at[1], at[2]] as [number, number, number] };
 }
 
 type Vec3 = [number, number, number];
@@ -101,6 +116,22 @@ function apply(t: number[], [x, y, z]: Vec3): Vec3 {
   ];
 }
 
+/** The point `at` of a piece, from its vertices' box: x and y from the box's centre, z up from its
+ *  floor. Throws when the point is outside the box, since a blocker there would block nothing. */
+export function pointInBox(pts: Vec3[], at: [number, number, number], name: string): Vec3 {
+  const lo: Vec3 = [Infinity, Infinity, Infinity];
+  const hi: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const p of pts) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i]!, p[i]!); hi[i] = Math.max(hi[i]!, p[i]!); }
+  const c: Vec3 = [(lo[0] + hi[0]) / 2 + at[0], (lo[1] + hi[1]) / 2 + at[1], lo[2] + at[2]];
+  for (let i = 0; i < 3; i++) {
+    if (c[i]! < lo[i]! || c[i]! > hi[i]!) {
+      throw new Error(`object ${name}: support_blocker.at_mm ${JSON.stringify(at)} is outside the piece's box ` +
+        `(${(hi[0] - lo[0]).toFixed(1)} x ${(hi[1] - lo[1]).toFixed(1)} x ${(hi[2] - lo[2]).toFixed(1)} mm)`);
+    }
+  }
+  return c;
+}
+
 const IDENTITY = "1 0 0 0 1 0 0 0 1 0 0 0";
 const BLOCKER_NAME = "no support inside";
 
@@ -163,11 +194,14 @@ export function injectSupportBlockers(
         pts.push(apply(t, [Number(v[1]), Number(v[2]), Number(v[3])]));
       }
     }
-    const fit = sphereFit(pts);
+    const fit = want.at_mm ? { centre: pointInBox(pts, want.at_mm, name), radius: 0 } : sphereFit(pts);
     const dist = pts.map((p) => Math.hypot(p[0] - fit.centre[0], p[1] - fit.centre[1], p[2] - fit.centre[2]));
-    const inner = Math.min(...dist);
-    const outer = Math.max(...dist);
-    if (want.radius_mm > outer - 1) {
+    // A loop, not Math.min(...dist): a maker's keychain has ~2 million vertices, past the call stack.
+    let inner = Infinity;
+    let outer = -Infinity;
+    for (const d of dist) { if (d < inner) inner = d; if (d > outer) outer = d; }
+    // The 1 mm rule is for a blocker centred inside a hollow piece; a placed one sits where its recipe says.
+    if (!want.at_mm && want.radius_mm > outer - 1) {
       throw new Error(
         `object ${name}: a blocker of radius ${want.radius_mm} mm reaches within 1 mm of the piece's outer face ` +
           `(${outer.toFixed(2)} mm from its centre), so it would also stop the support the bed gives the outside`,

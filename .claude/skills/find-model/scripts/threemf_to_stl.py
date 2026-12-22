@@ -77,16 +77,10 @@ def load(path: str) -> dict:
         item = items[0]
         build = transform(item.get("transform"))
         obj = root.find(f"m:resources/m:object[@id='{item.get('objectid')}']", NS)
-        verts, tris = [], []
+        verts, tris, others = [], [], []
         comps = obj.findall("m:components/m:component", NS) if obj is not None else []
         if comps:
-            for c in comps:
-                ref = c.get(P_PATH, "/3D/3dmodel.model").lstrip("/")
-                v, t = read_mesh(z.read(ref), c.get("objectid"))
-                m = build @ transform(c.get("transform"))
-                v = (np.c_[v, np.ones(len(v))] @ m.T)[:, :3]
-                tris.append(t + sum(len(x) for x in verts))
-                verts.append(v)
+            verts, tris, others = read_parts(z, comps, build, path)
         else:
             v, t = read_mesh(z.read("3D/3dmodel.model"), item.get("objectid"))
             verts.append((np.c_[v, np.ones(len(v))] @ build.T)[:, :3])
@@ -112,8 +106,47 @@ def load(path: str) -> dict:
     v = np.vstack(verts)
     t = np.vstack(tris)
     lo, hi = v.min(0), v.max(0)
-    v = v - np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
-    return {"v": v, "t": t, "settings": settings, "ranges": ranges}
+    shift = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
+    v = v - shift
+    # Each left-out part's box, in the STL's own frame (centred in x and y, standing on z = 0).
+    parts = [(kind, name, ov.min(0) - shift, ov.max(0) - shift) for kind, name, ov in others]
+    return {"v": v, "t": t, "settings": settings, "ranges": ranges, "parts": parts}
+
+
+def read_parts(z: zipfile.ZipFile, comps: list, build: np.ndarray, path: str) -> tuple[list, list, list]:
+    """The object's normal parts as meshes, and its other parts (modifier, blocker) with their kind
+    and name. Studio keeps a modifier box and a support blocker as parts beside the letter; they are
+    not geometry to print, so only normal parts go in the STL and the others are reported."""
+    subtype, part_name = part_subtypes(z)
+    verts, tris, others = [], [], []
+    for c in comps:
+        ref = c.get(P_PATH, "/3D/3dmodel.model").lstrip("/")
+        v, t = read_mesh(z.read(ref), c.get("objectid"))
+        m = build @ transform(c.get("transform"))
+        v = (np.c_[v, np.ones(len(v))] @ m.T)[:, :3]
+        kind = subtype.get(c.get("objectid"), "normal_part")
+        if kind != "normal_part":
+            others.append((kind, part_name.get(c.get("objectid"), ""), v))
+            continue
+        tris.append(t + sum(len(x) for x in verts))
+        verts.append(v)
+    if not verts:
+        raise SystemExit(f"error: {path} has no normal part to print")
+    return verts, tris, others
+
+
+def part_subtypes(z: zipfile.ZipFile) -> tuple[dict[str, str], dict[str, str]]:
+    """{part id: subtype} and {part id: name} from model_settings.config; empty when it has none."""
+    try:
+        cfg = ET.fromstring(z.read("Metadata/model_settings.config"))
+    except KeyError:
+        return {}, {}
+    kinds, names = {}, {}
+    for part in cfg.iter("part"):
+        kinds[part.get("id")] = part.get("subtype", "normal_part")
+        names[part.get("id")] = next((m.get("value") for m in part.findall("metadata")
+                                      if m.get("key") == "name"), "")
+    return kinds, names
 
 
 def write_stl(path: str, v: np.ndarray, t: np.ndarray, name: str) -> str:
@@ -151,6 +184,9 @@ def main() -> int:
             print("  layer_ranges: # the maker's, at full size; copy into the recipe's stl: item")
             for lo, hi, h in d["ranges"]:
                 print(f"    - {{ from_mm: {lo:g}, to_mm: {hi:g}, layer_mm: {h:g} }}")
+        for kind, name, plo, phi in d["parts"]:
+            print(f"  left out: {kind} {name!r}, box x {plo[0]:.2f}..{phi[0]:.2f} y {plo[1]:.2f}..{phi[1]:.2f} "
+                  f"z {plo[2]:.2f}..{phi[2]:.2f} mm (STL frame); a recipe carries it as a setting, not a mesh")
         if not a.info:
             sha = write_stl(a.files[1], d["v"], d["t"], s.get("name", "mesh"))
             print(f"  wrote={a.files[1]} sha256={sha}")
