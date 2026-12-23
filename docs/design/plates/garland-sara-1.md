@@ -79,7 +79,7 @@ The slice: HAPPY and SARA on the bed, seen at an angle. The slicer placed them; 
 
 One bed, about 11 h 55 min, 184.15 g of Silk+ (local slice, 2026-12-23, Silk+ preset, X2D 0.4 nozzle, the flat
 foil-balloon preset on the X2D's stock 0.20 mm profile with each letter's fine top layers, Bambu PLA
-Silk at 230 °C, Textured PEI plate, no supports). The fine tops add about 2 h 40 min over a flat
+Silk+ at 230 °C, Textured PEI plate, no supports). The fine tops add about 2 h 40 min over a flat
 0.2 mm slice of the same plate (9 h 16 min).
 
 **Risk: ok.** The slicer gave no warnings, and every pre-send check passes. Each letter lies flat on
@@ -96,7 +96,7 @@ its own ranges, starting at its own range's height, and no other piece prints fi
 
 ## Your call
 
-- [ ] **Approve as it stands** — HAPPY and SARA at 80%, the maker's fine top layers, one silk color picked at the send, 230 °C
+- [ ] **Approve as it stands** — HAPPY and SARA at 80%, the maker's fine top layers, pink Silk+ (#F7ADA6), 230 °C
 - [ ] **Hold** — say why in the notes
 
 Notes:
