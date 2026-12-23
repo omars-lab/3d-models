@@ -1,8 +1,9 @@
 ---
 plate: keychains-lana-yara
+print_log: '[[print-logs/keychains-lana-yara|print log]]'
 recipe: keychains-lana-yara.yaml
 iteration: 2
-stage: approved
+stage: sent
 times_printed: 0
 runs: []
 answers: "Do the maker's foil-balloon letter keychains print clean on the X2D in PLA Basic, standing with tree supports, with the ring hole clear?"
@@ -72,6 +73,14 @@ The slice, seen at an angle: each keychain standing, loop on top.
 | YARA Y | 1 | 36.2 x 15.3 x 46.8 |
 | YARA R | 1 | 36.3 x 15.8 x 46.8 |
 
+## The print
+
+The print as the chamber camera saw it: 33 pictures from 18:28 to 04:43 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log.
+
+![keychains-lana-yara printing, as the chamber camera saw it](keychains-lana-yara-media/timelapse.webp)
+
+![keychains-lana-yara finished, on the bed](keychains-lana-yara-media/finished.webp)
+
 ## Cost and risk
 
 - **6 h 40 min, 96.6 g** of green, from the slice. The green spool reads 44% left, about 440 g if
@@ -94,7 +103,7 @@ The slice, seen at an angle: each keychain standing, loop on top.
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
-| 2026-12-22 | approved | Omar, in chat: "yes" (to sending keychains-lana-yara in the green #00AE42 once #1115 merged) | iteration 2 @ f99f5d6fe7 in #00AE42 | |
+| 2026-12-22 | approved | Omar, in chat: "yes" (to sending keychains-lana-yara in the green #00AE42 once #1115 merged) | iteration 2 @ f99f5d6fe7 in #00AE42 | sent 2026-12-22 |
 
 ## Timeline
 
@@ -102,3 +111,4 @@ The slice, seen at an angle: each keychain standing, loop on top.
 |---|---|---|
 | 2026-12-22 | proposed — Omar, in chat: "can we print a small keycahin lana and yara in green? 40% of size?" | this page |
 | 2026-12-22 | sliced — 6 h 40 min, 96.6 g; iteration 2 adds a support blocker at each loop | [bed](keychains-lana-yara-media/bed.png) |
+| 2026-12-22 | sent — by `bambu print send`; spends the approval of 2026-12-22, iteration 2 @ f99f5d6fe7 in #00AE42 | this page |

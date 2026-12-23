@@ -76,6 +76,9 @@ Plates printed and finished but not judged yet. Until they are, what they test i
   - Row 5: a flat, clean floor, and whether the sticker lies flat and fits.
   - Row 6: whether the filled part looks right, or spoils the hat's shape.
   - Row 7: which read clearly as their hat from across the room.
+- [keychains-lana-yara — LANA and YARA as letter keychains, in green](../design/plates/keychains-lana-yara.md): 0 of 2 questions answered. Still open:
+  - Row 1: 1. Peel the supports off. 2. Look through each ring hole. 3. Push a 10 mm split ring through one loop. Are the holes clear, and does the ring go through?
+  - Row 2: Did it stand to the top, with no wobble marks near the loop?
 - [toys-1 — a magic cube, an airless ping-pong ball and an 8-point fidget star](../design/plates/toys-1.md): 0 of 3 questions answered. Still open:
   - Row 1: 1. Take the cube off the bed. 2. If it has moving parts, try to move them. Does it come out clean and, if it is meant to move, does it move? Clean, rough, or stuck
   - Row 2: 1. Take the ball off the bed. 2. Pull off any support, inside and out, and look at its bottom, where it stood. 3. Squeeze it gently. Did it print round all the way up, did the supports come out, and does it bounce? Clean, supports stuck inside, rough, or failed
