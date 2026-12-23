@@ -2,7 +2,7 @@
 plate: garland-sara-1
 recipe: garland-sara-1.yaml
 iteration: 3
-stage: waiting
+stage: approved
 times_printed: 0
 runs: []
 answers: "Do the flat foil-balloon garland letters print clean on the X2D at 80%, with the maker's fine top layers, and does the cord thread through?"
@@ -108,6 +108,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
 | 2026-12-23 | approved | Omar, in chat: "lets proceede with the two plates for happy birthday sara", then "Pink silk, both (Recommended)" | iteration 2 @ afab59a1c7 in #F7ADA6 | reset 2026-12-23 |
+| 2026-12-23 | approved | Omar, in chat: "Yes, both in pink Silk+ (Recommended)" (to sending both plates re-sliced with the Silk+ preset, one send each) | iteration 3 @ dd3ab27625 in #F7ADA6 | |
 
 ## Timeline
 
