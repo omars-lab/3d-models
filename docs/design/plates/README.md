@@ -49,8 +49,8 @@ Written by `python3 .claude/gates/plates_gate.py --write` from the plate pages a
 | 27 | [theme-midnight-blue-10101](theme-midnight-blue-10101.md) | waiting | 1 | 1.1 | 0.90 | ok | Midnight blue, one of its 2 plates: does its frame ×1 come out as the theme draws it, in PLA Basic Black (10101)? |
 | 28 | [theme-terracotta-souk-10101](theme-terracotta-souk-10101.md) | waiting | 1 | 1.1 | 0.90 | ok | Terracotta souk, one of its 4 plates: does its frame ×1 come out as the theme draws it, in PLA Basic Black (10101)? |
 | 29 | [theme-night-sky-13101](theme-night-sky-13101.md) | waiting | 1 | 1.1 | 0.89 | ok | Night sky, one of its 4 plates: does its frame ×1 come out as the theme draws it, in PLA Sparkle Onyx Black Sparkle (13101)? |
-| 30 | [garland-sara-2](garland-sara-2.md) | proposed | 2 | 12.9 | 0.15 | ok | Do the flat foil-balloon garland letters and spacer beads print clean on the X2D at 80%, and does the cord thread through letters and beads? |
-| 31 | [garland-sara-1](garland-sara-1.md) | proposed | 2 | 13.8 | 0.14 | ok | Do the flat foil-balloon garland letters print clean on the X2D at 80%, with the maker's fine top layers, and does the cord thread through? |
+| 30 | [garland-sara-2](garland-sara-2.md) | approved | 2 | 12.9 | 0.15 | ok | Do the flat foil-balloon garland letters and spacer beads print clean on the X2D at 80%, and does the cord thread through letters and beads? |
+| 31 | [garland-sara-1](garland-sara-1.md) | approved | 2 | 13.8 | 0.14 | ok | Do the flat foil-balloon garland letters print clean on the X2D at 80%, with the maker's fine top layers, and does the cord thread through? |
 
 **Waiting on a build** (no recipe or slice yet, so no hours; highest value first): [pkt-2](pkt-2.md) (value 6), [sheets-05](sheets-05.md) (value 5).
 
