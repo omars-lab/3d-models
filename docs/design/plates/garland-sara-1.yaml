@@ -22,8 +22,8 @@
 # on top of the X2D's stock 0.20 mm process, as for the standing letters, and no supports (the X2D
 # stock). Each letter's `layer_ranges:` are the maker's own, copied from its project file at full size
 # (compose scales them by 0.8): 0.16, 0.12, then 0.08 mm up the rounded top, so the dome prints smooth.
-# The bead has none in the maker's file. Silk PLA for the foil look, at the X2D's stock 230 C (no
-# difference from 235 C on balloon-temp-1 and -2); the color is picked at the send.
+# The bead has none in the maker's file. Silk+ PLA for the foil look, at the X2D's stock 230 C (no
+# difference from 235 C on balloon-temp-1 and -2); pink (#F7ADA6), named with `--color` at the send.
 #
 # No `group:` blocks: group-layout.ts stacks a word's letters in one column, and a flat 75 mm letter
 # needs 397 mm of depth for HAPPY alone. The slicer's own arrange fits them; each label names its word.
@@ -34,7 +34,7 @@
 bed: x2d
 profile:
   settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/foil-balloon-flat-0.20.json"
-  filament: "Bambu PLA Silk @BBL X2D 0.4 nozzle"
+  filament: "Bambu PLA Silk+ @BBL X2D 0.4 nozzle"
 
 id_code: GS1
 

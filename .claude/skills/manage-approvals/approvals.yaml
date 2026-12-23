@@ -73,9 +73,11 @@ fidget-star-1:
 garland-sara-1:
   - {iteration: 1, recipe: 'db5898307c9f', date: '2026-12-20'}
   - {iteration: 2, recipe: '33ef6b271b36', date: '2026-12-20'}
+  - {iteration: 3, recipe: '00c420d2babf', date: '2026-12-23'}
 garland-sara-2:
   - {iteration: 1, recipe: '0ec56f89975c', date: '2026-12-20'}
   - {iteration: 2, recipe: '90c4d9ab972b', date: '2026-12-20'}
+  - {iteration: 3, recipe: '74721ed0634c', date: '2026-12-23'}
 hats-1:
   - {iteration: 1, recipe: 'ec47697a98db', date: '2026-12-13'}
   - {iteration: 2, recipe: '5505f5a317b7', date: '2026-12-13'}
