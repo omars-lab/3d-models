@@ -601,10 +601,10 @@ def magick_ok(cmd: list[str], log: Log) -> bool:
     return r.returncode == 0
 
 
-def fit_timelapse(frames: list[Path], out: Path, log: Log) -> int | None:
+def fit_timelapse(frames: list[Path], out: Path, log: Log) -> tuple[int, list[Path]] | None:
     """The timelapse already made at the first quality step, made again a step lower while it is
-    over the cap. The quality it ends at (maybe still over the cap: the caller refuses that), or
-    None when magick failed."""
+    over the cap, then with fewer pictures. The quality and the pictures it ends with (maybe still
+    over the cap: the caller refuses that), or None when magick failed."""
     quality = MEDIA_QUALITY_STEPS[0]
     for lower in MEDIA_QUALITY_STEPS[1:]:
         if out.stat().st_size <= MEDIA_MAX_BYTES:
@@ -613,7 +613,15 @@ def fit_timelapse(frames: list[Path], out: Path, log: Log) -> int | None:
         quality = lower
         if not magick_ok(webp_cmd(frames, out, quality), log):
             return None
-    return quality
+    # Still over at the last step: drop every other picture, keeping the last, until it fits or two
+    # are left. keychains-lana-yara (2026-12-23): a 10 h print with a long pause made 64 pictures,
+    # 510,896 bytes at quality 40.
+    while out.stat().st_size > MEDIA_MAX_BYTES and len(frames) > 2:
+        frames = frames[:-1][::2] + frames[-1:]
+        log("publish_thin", frames=len(frames), bytes=out.stat().st_size)
+        if not magick_ok(webp_cmd(frames, out, quality), log):
+            return None
+    return quality, frames
 
 
 def publish(plate: str, log: Log, leave_out: list[str] = ()) -> int:
@@ -646,9 +654,10 @@ def publish(plate: str, log: Log, leave_out: list[str] = ()) -> int:
     try:
         if not all(magick_ok(cmd, log) for cmd in made.values()):
             return 1
-        quality = fit_timelapse(frames, work / f"timelapse{sfx}.webp", log)
-        if quality is None:
+        fit = fit_timelapse(frames, work / f"timelapse{sfx}.webp", log)
+        if fit is None:
             return 1
+        quality, frames = fit  # the caption counts the pictures the timelapse shows
         codes = codes_in([work / f for f in made])
     except subprocess.TimeoutExpired:
         log("publish_timeout", timeout_s=PUBLISH_TIMEOUT_S)
@@ -1126,9 +1135,23 @@ def self_test() -> int:
                 shutil.rmtree(media)
                 (pg.PLATES / "x.md").write_text(body, encoding="utf-8")
                 rc = publish("x", quiet, ["20261010T152500Z"])
+                lapse = media / "timelapse.webp"
+                got = lapse.stat().st_size if lapse.is_file() else None
+                shown = len(re.findall(r"ev=publish_thin frames=(\d+)",
+                                       (t / "x.log").read_text(encoding="utf-8")))
+                last = re.findall(r"ev=publish_thin frames=(\d+)", (t / "x.log").read_text(encoding="utf-8"))
+                check(rc == 0 and got is not None and got <= MEDIA_MAX_BYTES and shown
+                      and f"saw it: {last[-1]} pictures from" in (pg.PLATES / "x.md").read_text(encoding="utf-8"),
+                      "still over the cap at the last quality: fewer pictures, published under "
+                      "the cap", f"rc={rc} cap={MEDIA_MAX_BYTES} got={got}")
+                MEDIA_MAX_BYTES = 1000
+                shutil.rmtree(media)
+                (pg.PLATES / "x.md").write_text(body, encoding="utf-8")
+                rc = publish("x", quiet, ["20261010T152500Z"])
                 check(rc == 1 and not media.exists()
                       and (pg.PLATES / "x.md").read_text(encoding="utf-8") == body,
-                      "still over the cap at the last quality: refused, nothing written", f"rc={rc}")
+                      "still over the cap with two pictures left: refused, nothing written",
+                      f"rc={rc}")
             finally:
                 MEDIA_MAX_BYTES = saved_cap
         except (FileNotFoundError, subprocess.CalledProcessError) as e:
