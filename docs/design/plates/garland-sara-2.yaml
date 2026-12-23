@@ -34,7 +34,7 @@
 bed: x2d
 profile:
   settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/foil-balloon-flat-0.20.json"
-  filament: "Bambu PLA Silk @BBL X2D 0.4 nozzle"
+  filament: "Bambu PLA Silk+ @BBL X2D 0.4 nozzle"
 
 id_code: GS2
 
