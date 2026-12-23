@@ -42,7 +42,7 @@ print, not a coaster question.
   from its project file: 0.2 mm below, then 0.16, 0.12 and 0.08 mm up the dome, so the face prints
   smooth. The slicer reads them per letter, and compose checks the G-code prints them. A flat
   0.12 mm everywhere would take nearly twice as long.
-- **Silk PLA, one color, picked at the send.** At the X2D's stock 230 °C, which balloon-temp-1
+- **Silk PLA in pink (#F7ADA6), both plates.** At the X2D's stock 230 °C, which balloon-temp-1
   and balloon-temp-2 showed is as good as 235 °C.
 
 The files are not in git. The license is personal use only, gifts included, and the files may
@@ -51,12 +51,9 @@ holds each to its hash.
 
 **What I assumed, for you to change:**
 
-- **Both plates in one color.** Two colors means a color per plate, picked at each send.
 - **18 beads**: one in each of the 14 gaps inside the words, and two in each gap between words.
-- **Enough silk for one plate, not both, in the blue.** The printer reads the blue/purple silk
-  (#0047BB, AMS slot 2) at 37% left: about 370 g if it is a 1 kg spool. The two plates need 382 g
-  together, 191 g each. So this plate fits on it, but garland-sara-2 would run it out part way: load a
-  new spool, or pick another silk, before the second send.
+- **Enough pink silk for both plates.** They need 382 g together, 191 g each. How much pink is
+  left is not recorded here, so check the spool before each send.
 
 ## Why print it
 
