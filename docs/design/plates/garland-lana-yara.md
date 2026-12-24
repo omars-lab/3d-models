@@ -98,7 +98,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
-| 2026-12-24 | approved | Omar, in chat: "Yes, pink Silk+ (Recommended)" (to sending garland-lana-yara once its plan merges) | iteration 1 @ 0ee1961158 in #F7ADA6 | |
+| 2026-12-24 | approved | Omar, in chat: "Yes, pink Silk+ (Recommended)", then, told L and N have never printed and the cord fit is not checked, "Yes, print it now (Recommended)" | iteration 1 @ 0ee1961158 in #F7ADA6 | |
 
 ## Timeline
 
