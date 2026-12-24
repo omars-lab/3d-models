@@ -70,6 +70,8 @@ dragon-egg-1:
   - {iteration: 2, recipe: '72b05977ab3a', date: '2026-11-06'}
 fidget-star-1:
   - {iteration: 1, recipe: 'b6229fe5629e', date: '2026-11-08'}
+garland-lana-yara:
+  - {iteration: 1, recipe: '99ef0383e318', date: '2026-12-24'}
 garland-sara-1:
   - {iteration: 1, recipe: 'db5898307c9f', date: '2026-12-20'}
   - {iteration: 2, recipe: '33ef6b271b36', date: '2026-12-20'}
