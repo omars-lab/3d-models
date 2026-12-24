@@ -72,9 +72,10 @@ plate, then anything you can't see before sending, then config ergonomics.
 - **A print watched from start to finish can be listed as not watched.** `watchedRuns` in
   `tools/bambu/src/timed-prints.ts` starts a run only on a print-log row at layer `0/`. The first
   `watching` row can still show the previous print's last layer (garland-sara-2's first row says
-  368/368), so the whole run is missed. No order plan changes today. Done when a run whose first
-  row is stale still counts from its `printing 0/…` row, with a test. Don't edit the log row: it is
-  the printer's own record. Found in the review of #1122 (2026-12-24), outside its diff.
+  368/368, balloon-names-1's says 297/297), so the whole run is missed. No order plan changes today.
+  Done when a run whose first row is stale still counts from its first `printing 0/…` row, and a
+  `printing` row after a stall still starts no run, with a test for each. Don't edit the log row: it
+  is the printer's own record. Found in the review of #1122 (2026-12-24), outside its diff.
 
 ## Waiting on Omar
 

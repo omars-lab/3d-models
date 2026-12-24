@@ -73,15 +73,17 @@ One bed, about 11 h 20 min, 172.40 g of Silk+ (local slice, 2026-12-24, Silk+ pr
 the flat foil-balloon preset on the X2D's stock 0.20 mm profile with each letter's fine top layers,
 Bambu PLA Silk+ at 230 °C, Textured PEI plate, no supports).
 
-**Risk: ok.** The slicer gave no warnings. The same letters and beads, with these settings, printed
-clean on garland-sara-1 and garland-sara-2. The compose read-back checked the G-code: every letter
-prints its own fine layers in its own ranges, and nothing else prints finer than 0.2 mm.
+**Risk: ok.** The slicer gave no warnings. A, Y, R and the beads, with these settings, finished on
+garland-sara-1 and garland-sara-2, and you said the print "looks great"; whether the cord goes
+through is not recorded yet. L and N have not printed before: they are the same maker's letters, at
+the same size and settings. The compose read-back checked the G-code: every letter prints its own
+fine layers in its own ranges, and nothing else prints finer than 0.2 mm.
 
 ## After the print
 
 | Pieces | The question | What we expect, and why | What each answer changes |
 |---|---|---|---|
-| LANA L, A, N, A and YARA Y, A, R, A, and the 10 spacer beads (no carved ids; each letter is its own name, and the beads are all alike) | 1. Take the pieces off the bed. 2. Look at the rounded fronts. 3. Push your cord through two letters and a bead. Is each front smooth, and does the cord go through? All good, some marks, or the cord won't go through | All good: the SARA garland printed clean with the same letters and settings | All good: string the garland. Some marks: say where, and we look at that letter's layers. Cord won't go through: use thinner cord, or reprint that letter larger |
+| LANA L, A, N, A and YARA Y, A, R, A, and the 10 spacer beads (no carved ids; each letter is its own name, and the beads are all alike) | 1. Take the pieces off the bed. 2. Look at the rounded fronts. 3. Push your cord through two letters and a bead. Is each front smooth, and does the cord go through? All good, some marks, or the cord won't go through | All good: you said the SARA garland, with the same A, Y, R, beads and settings, looks great. L and N, and the cord, are not proven yet (see Risk above) | All good: string the garland. Some marks: say where, and we look at that letter's layers. Cord won't go through: use thinner cord, or reprint that letter larger |
 
 ## Your call
 
