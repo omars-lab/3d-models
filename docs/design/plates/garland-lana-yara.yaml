@@ -1,0 +1,91 @@
+# garland-lana-yara — LANA and YARA as a foil-balloon garland, one plate: the eight letters and 10 spacer beads
+#
+# Omar, 2026-12-24, after garland-sara-1 and -2 printed: "print done, looks great, i want ot do one more
+# similar plate, smae size with LANA and YARA with the small beads too". So it is the garland-sara plates'
+# recipe with these letters: every letter at 80% of the maker's size (about 75 mm tall), the same preset,
+# the maker's own layer ranges, and the spacer bead.
+#
+# Beads: 10, an assumption, since Omar named no count; the page says how they are spread.
+#
+# The letters are the Foil Balloon Letters, "With Cord Hole" version, by 3D Printed Mom
+# (3dprintedmom.com), bought by Omar and downloaded 2026-12-19: flat, puffy on top, a hidden tunnel
+# near the top for the cord, printed face up with no supports. License: personal use only, gifts
+# included; the files may not be shared or uploaded anywhere. So they stay out of git (this repo is
+# public): each mesh sits in the gitignored imports folder (.bambu/imports, a link to Omar's iCloud
+# folder CloudDesktop/data/3d-models/imports, a README row each), taken out of the maker's Bambu Studio
+# project unchanged by find-model's threemf_to_stl.py, and the recipe holds each to its sha256. L and N
+# were taken out on 2026-12-24 for this plate.
+#
+# The maker's settings are in the preset (tools/bambu/presets/foil-balloon-flat-0.20.json), as for
+# garland-sara-1 and -2. Silk+ PLA with Bambu's Silk+ preset, at the X2D's stock 230 C. The color is
+# named with `--color` at the send.
+#
+# No `group:` blocks: the slicer's own arrange fits flat 75 mm letters better than a column a word.
+#
+# Validate (no hardware; slicing is local):
+#   bambu slice compose docs/design/plates/garland-lana-yara.yaml --dry-run
+
+bed: x2d
+profile:
+  settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/foil-balloon-flat-0.20.json"
+  filament: "Bambu PLA Silk+ @BBL X2D 0.4 nozzle"
+
+id_code: GLY
+
+items:
+  - stl:     .bambu/imports/foil-balloon-cord-l.stl # Foil Balloon L - Cord Hole.3mf, its one mesh
+    sha256:   3470fa42f16dec290495ff43fd0a4c2a6f9f1e285039e4c11c64ae52d4fd88bd
+    count:    1
+    scale:    0.8
+    label:    LANA L
+    no_id:    "a gift letter, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
+    layer_ranges: # the maker's, at full size
+      - { from_mm: 17.4, to_mm: 18.844, layer_mm: 0.16 }
+      - { from_mm: 18.844, to_mm: 20.367, layer_mm: 0.12 }
+      - { from_mm: 20.367, to_mm: 30.351, layer_mm: 0.08 }
+  - stl:     .bambu/imports/foil-balloon-cord-a.stl # Foil Balloon A - Cord Hole.3mf, its one mesh
+    sha256:   be68fb187d087f4dff650cfc282802bdef6ff393c56b6f91aef1310274e7a031
+    count:    4
+    scale:    0.8
+    label:    A (two in LANA, two in YARA)
+    no_id:    "a gift letter, not an experiment, and the letter is its own name, two in each name; an outside mesh, so nothing is cut into it"
+    layer_ranges: # the maker's, at full size
+      - { from_mm: 15.8, to_mm: 16.354, layer_mm: 0.16 }
+      - { from_mm: 16.354, to_mm: 16.764, layer_mm: 0.12 }
+      - { from_mm: 16.764, to_mm: 28.84, layer_mm: 0.08 }
+  - stl:     .bambu/imports/foil-balloon-cord-n.stl # Foil Balloon N - Cord Hole.3mf, its one mesh
+    sha256:   b97d234ec22877fad49e9338a767003bce36d5da5c9afe68081e94f8539ce911
+    count:    1
+    scale:    0.8
+    label:    LANA N
+    no_id:    "a gift letter, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
+    layer_ranges: # the maker's, at full size
+      - { from_mm: 19.4, to_mm: 20.836, layer_mm: 0.16 }
+      - { from_mm: 20.836, to_mm: 22.396, layer_mm: 0.12 }
+      - { from_mm: 22.396, to_mm: 35.427, layer_mm: 0.08 }
+  - stl:     .bambu/imports/foil-balloon-cord-y.stl # Foil Balloon Y - Cord Hole.3mf, its one mesh
+    sha256:   be2f0535d067c39686b2e51602f97dc2ef5ceb424cbb1cefa75cf6fda32f3899
+    count:    1
+    scale:    0.8
+    label:    YARA Y
+    no_id:    "a gift letter, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
+    layer_ranges: # the maker's, at full size
+      - { from_mm: 17.8, to_mm: 19.054, layer_mm: 0.16 }
+      - { from_mm: 19.054, to_mm: 20.445, layer_mm: 0.12 }
+      - { from_mm: 20.445, to_mm: 31.804, layer_mm: 0.08 }
+  - stl:     .bambu/imports/foil-balloon-cord-r.stl # Foil Balloon R - Cord Hole.3mf, its one mesh
+    sha256:   c3099f14ad688483d1b22827347100815321752929e49c239b3f7621cab401c5
+    count:    1
+    scale:    0.8
+    label:    YARA R
+    no_id:    "a gift letter, not an experiment, and the letter is its own name; an outside mesh, so nothing is cut into it"
+    layer_ranges: # the maker's, at full size
+      - { from_mm: 18.6, to_mm: 20.177, layer_mm: 0.16 }
+      - { from_mm: 20.177, to_mm: 21.573, layer_mm: 0.12 }
+      - { from_mm: 21.573, to_mm: 30.971, layer_mm: 0.08 }
+  - stl:     .bambu/imports/foil-balloon-spacer-bead.stl # Foil Balloon Spacer Bead.3mf, its one mesh
+    sha256:   5a39739324449da5b003ce1057bc39d86ee2629cb8ab043914f663c6fde94262
+    count:    10
+    scale:    0.8
+    label:    spacer bead
+    no_id:    "a plain bead between the letters, 10 alike; an outside mesh, so nothing is cut into it"
