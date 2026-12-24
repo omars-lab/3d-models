@@ -1,8 +1,9 @@
 ---
 plate: garland-sara-2
+print_log: '[[print-logs/garland-sara-2|print log]]'
 recipe: garland-sara-2.yaml
 iteration: 3
-stage: approved
+stage: sent
 times_printed: 0
 runs: []
 answers: "Do the flat foil-balloon garland letters and spacer beads print clean on the X2D at 80%, and does the cord thread through letters and beads?"
@@ -77,6 +78,14 @@ The slice: BIRTHDAY and the 18 beads on the bed, seen at an angle. The slicer pl
 | BIRTHDAY Y | 1 | 67.8 x 74.6 x 24.6 |
 | spacer bead | 18 | 14.4 x 14.4 x 9.2, standing on one end |
 
+## The print
+
+The print as the chamber camera saw it: 35 pictures from 04:50 to 15:54 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log.
+
+![garland-sara-2 printing, as the chamber camera saw it](garland-sara-2-media/timelapse.webp)
+
+![garland-sara-2 finished, on the bed](garland-sara-2-media/finished.webp)
+
 ## Cost and risk
 
 One bed, about 11 h 2 min, 183.82 g of Silk+ (local slice, 2026-12-23, Silk+ preset, X2D 0.4 nozzle, the flat
@@ -110,7 +119,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
 | 2026-12-23 | approved | Omar, in chat: "lets proceede with the two plates for happy birthday sara", then "Pink silk, both (Recommended)" | iteration 2 @ afab59a1c7 in #F7ADA6 | reset 2026-12-23 |
-| 2026-12-23 | approved | Omar, in chat: "Yes, both in pink Silk+ (Recommended)" (to sending both plates re-sliced with the Silk+ preset, one send each) | iteration 3 @ dd3ab27625 in #F7ADA6 | |
+| 2026-12-23 | approved | Omar, in chat: "Yes, both in pink Silk+ (Recommended)" (to sending both plates re-sliced with the Silk+ preset, one send each) | iteration 3 @ dd3ab27625 in #F7ADA6 | sent 2026-12-23 |
 
 ## Timeline
 
@@ -119,3 +128,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-20 | proposed — at Omar's ask: HAPPY BIRTHDAY SARA as a foil-balloon garland, then "qxtually 80% two plates" | this page |
 | 2026-12-20 | sliced — iteration 2 (no word blocks; the slicer's own arrange), fits one bed, about 11 h 2 min, 191.06 g, no slicer warnings, every plate check passes | this page |
 | 2026-12-23 | sliced — iteration 3 (filament preset Bambu PLA Silk+, to match the pink Silk+ spool in AMS slot 2), about 11 h 2 min, 183.82 g, no slicer warnings | this page |
+| 2026-12-23 | sent — by `bambu print send`; spends the approval of 2026-12-23, iteration 3 @ dd3ab27625 in #F7ADA6 | this page |
