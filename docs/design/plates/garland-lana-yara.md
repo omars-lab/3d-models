@@ -1,8 +1,9 @@
 ---
 plate: garland-lana-yara
+print_log: '[[print-logs/garland-lana-yara|print log]]'
 recipe: garland-lana-yara.yaml
 iteration: 1
-stage: approved
+stage: sent
 times_printed: 0
 runs: []
 answers: "Do LANA and YARA print as clean as the HAPPY BIRTHDAY SARA garland letters at 80%, and does the cord thread through letters and beads?"
@@ -45,7 +46,7 @@ holds each to its hash.
 
 - **10 beads**: one between each pair of letters in a name, and one at each end of each name.
   That is 5 per name.
-- **The color is yours to name at the send.** The SARA garland used pink Silk+ (#F7ADA6).
+- **Pink Silk+ (#F7ADA6)**, the color you named at the send, the same as the SARA garland.
 
 ## Why print it
 
@@ -66,6 +67,14 @@ them; each label names its name. The green is the slicer's default color, not th
 | YARA Y | 1 | 67.8 x 74.6 x 24.6 |
 | YARA R | 1 | 66.1 x 74.6 x 23.9 |
 | spacer bead | 10 | 14.4 x 14.4 x 9.2, standing on one end |
+
+## The print
+
+The print as the chamber camera saw it: 36 pictures from 18:31 to 05:55 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log.
+
+![garland-lana-yara printing, as the chamber camera saw it](garland-lana-yara-media/timelapse.webp)
+
+![garland-lana-yara finished, on the bed](garland-lana-yara-media/finished.webp)
 
 ## Cost and risk
 
@@ -98,7 +107,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
-| 2026-12-24 | approved | Omar, in chat: "Yes, pink Silk+ (Recommended)", then, told L and N have never printed and the cord fit is not checked, "Yes, print it now (Recommended)" | iteration 1 @ 0ee1961158 in #F7ADA6 | |
+| 2026-12-24 | approved | Omar, in chat: "Yes, pink Silk+ (Recommended)", then, told L and N have never printed and the cord fit is not checked, "Yes, print it now (Recommended)" | iteration 1 @ 0ee1961158 in #F7ADA6 | sent 2026-12-24 |
 
 ## Timeline
 
@@ -106,3 +115,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 |---|---|---|
 | 2026-12-24 | proposed — at Omar's ask: "one more similar plate, smae size with LANA and YARA with the small beads too" | this page |
 | 2026-12-24 | sliced — iteration 1, fits one bed, about 11 h 20 min, 172.40 g, no slicer warnings | this page |
+| 2026-12-24 | sent — by `bambu print send`; spends the approval of 2026-12-24, iteration 1 @ 0ee1961158 in #F7ADA6 | this page |
