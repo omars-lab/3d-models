@@ -46,7 +46,7 @@ holds each to its hash.
 
 - **10 beads**: one between each pair of letters in a name, and one at each end of each name.
   That is 5 per name.
-- **The color is yours to name at the send.** The SARA garland used pink Silk+ (#F7ADA6).
+- **Pink Silk+ (#F7ADA6)**, the color you named at the send, the same as the SARA garland.
 
 ## Why print it
 

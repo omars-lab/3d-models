@@ -77,13 +77,15 @@ plate, then anything you can't see before sending, then config ergonomics.
   `printing` row after a stall still starts no run, with a test for each. Don't edit the log row: it
   is the printer's own record. Found in the review of #1122 (2026-12-24), outside its diff.
 
-- **The pre-send plate checks fail when the first `python3` has no Pillow.** Each check in
-  `.claude/skills/send-plate/plate-checks.yaml` runs a bare `python3`. In a shell where that is
-  Homebrew's Python 3.14 (no Pillow), `reach_check.py` stops at its `print_review` import, and the
-  send refuses with `✗ reach` though the plate is fine (garland-lana-yara, 2026-12-24; it passed
-  under the conda Python). The Makefile's `PYTHON` already picks the first Python that has PIL.
-  Done when the checks use that same choice, with a test of a PATH whose first `python3` lacks PIL.
-  The checks are a gate's scripts, so the change needs Omar's sign-off.
+- **The pre-send `reach` check fails when the first `python3` has no Pillow.**
+  `.claude/skills/send-plate/plate-checks.yaml` runs `reach_check.py` with a bare `python3`. In a
+  shell where that is Homebrew's Python 3.14 (no Pillow), it stops at its `print_review` import, and
+  the send refuses with `✗ reach` though the plate is fine (garland-lana-yara, 2026-12-24; it passed
+  under the conda Python). The check draws nothing: it needs only `plate_objects`, but
+  `tools/print_review.py` imports PIL at the top. Move `plate_objects` to a module that imports no
+  PIL, as `tools/piece_grams.py` is, or import PIL only where `print_review.py` draws.
+  Done when `reach_check.py` passes under a Python without Pillow, with a test.
+  The check is a gate's script, so a change to it needs Omar's sign-off.
 
 ## Waiting on Omar
 
