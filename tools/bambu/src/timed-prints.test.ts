@@ -33,6 +33,35 @@ describe("watchedRuns — a run counts only when watched from its start to its e
     );
     expect(watchedRuns(rows)).toEqual([{ started: "2026-10-03 12:00", watched: 48 }]);
   });
+
+  it("counts a run whose watching row still shows the last print's layer, from its printing 0/ row", () => {
+    // garland-sara-2, 2026-12-24: the watch began while the printer prepared, so its first row kept
+    // the previous print's 368/368; the next row is the real start.
+    const rows = logRows(
+      log([
+        "| 2026-12-24 04:50 | sent |  |  | fed #f7ada6 from AMS 0 · slot 2, 183.82 g by the slice |",
+        "| 2026-12-24 04:50 | watching | 368/368 | 0% | PREPARE |",
+        "| 2026-12-24 04:51 | printing | 0/352 | 0% | RUNNING |",
+        "| 2026-12-24 10:23 | progress | 53/352 | 50% | 50% |",
+        "| 2026-12-24 15:54 | finished | 352/352 | 100% | FINISH |",
+      ]),
+    );
+    expect(watchedRuns(rows)).toEqual([{ started: "2026-12-24 04:51", watched: 663 }]);
+  });
+
+  it("does not start a run from a printing 0/ row with no watch before it, or after a break", () => {
+    const rows = logRows(
+      log([
+        "| 2026-12-24 04:51 | printing | 0/352 | 0% | RUNNING |",
+        "| 2026-12-24 05:30 | finished | 352/352 | 100% | FINISH |",
+        "| 2026-12-24 06:00 | watching | 368/368 | 0% | PREPARE |",
+        "| 2026-12-24 06:01 | paused | 0/80 | 0% | 0500-8051 |",
+        "| 2026-12-24 06:10 | printing | 0/80 | 0% | RUNNING |",
+        "| 2026-12-24 07:00 | finished | 80/80 | 100% | FINISH |",
+      ]),
+    );
+    expect(watchedRuns(rows)).toEqual([]);
+  });
 });
 
 const BASIC = "Bambu PLA Basic @BBL X2D 0.4 nozzle";
