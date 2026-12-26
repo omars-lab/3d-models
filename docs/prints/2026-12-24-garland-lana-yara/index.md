@@ -24,7 +24,7 @@ objects:
     source_sha256: "3470fa42f16dec290495ff43fd0a4c2a6f9f1e285039e4c11c64ae52d4fd88bd"
     params: {"scale":0.8}
     count: 1
-    iteration: "it-99ef0383e318"
+    iteration: "it-8354000d0a63"
     verdict: keep
     notes:
       - "LANA L at 80%, a bought foil-balloon letter (not ours), its first print"
@@ -34,7 +34,7 @@ objects:
     source_sha256: "be68fb187d087f4dff650cfc282802bdef6ff393c56b6f91aef1310274e7a031"
     params: {"scale":0.8}
     count: 4
-    iteration: "it-99ef0383e318"
+    iteration: "it-4f4f28633036"
     verdict: keep
     notes:
       - "The four A's at 80%, two in each name"
@@ -44,7 +44,7 @@ objects:
     source_sha256: "b97d234ec22877fad49e9338a767003bce36d5da5c9afe68081e94f8539ce911"
     params: {"scale":0.8}
     count: 1
-    iteration: "it-99ef0383e318"
+    iteration: "it-f78a953cc7e6"
     verdict: keep
     notes:
       - "LANA N at 80%, its first print"
@@ -54,7 +54,7 @@ objects:
     source_sha256: "be2f0535d067c39686b2e51602f97dc2ef5ceb424cbb1cefa75cf6fda32f3899"
     params: {"scale":0.8}
     count: 1
-    iteration: "it-99ef0383e318"
+    iteration: "it-25fbe7694662"
     verdict: keep
     notes:
       - "YARA Y at 80%"
@@ -64,7 +64,7 @@ objects:
     source_sha256: "c3099f14ad688483d1b22827347100815321752929e49c239b3f7621cab401c5"
     params: {"scale":0.8}
     count: 1
-    iteration: "it-99ef0383e318"
+    iteration: "it-48e5119fd694"
     verdict: keep
     notes:
       - "YARA R at 80%"
@@ -74,7 +74,7 @@ objects:
     source_sha256: "5a39739324449da5b003ce1057bc39d86ee2629cb8ab043914f663c6fde94262"
     params: {"scale":0.8}
     count: 10
-    iteration: "it-99ef0383e318"
+    iteration: "it-0c7ca6dbb7f9"
     verdict: keep
     notes:
       - "Spacer beads at 80%, 10 alike"

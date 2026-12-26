@@ -111,7 +111,7 @@ Omar's answers to the rows of After the print, word for word, one row each, olde
 
 | Row | Answer | His words | Date |
 |---|---|---|---|
-| 1 | in my words | print done, looks great | 2026-12-26 |
+| 1 | in my words | print done, looks great | 2026-12-24 |
 
 ## Your call
 
