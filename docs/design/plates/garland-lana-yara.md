@@ -3,9 +3,9 @@ plate: garland-lana-yara
 print_log: '[[print-logs/garland-lana-yara|print log]]'
 recipe: garland-lana-yara.yaml
 iteration: 1
-stage: sent
-times_printed: 0
-runs: []
+stage: printed
+times_printed: 1
+runs: [2026-12-24-garland-lana-yara]
 answers: "Do LANA and YARA print as clean as the HAPPY BIRTHDAY SARA garland letters at 80%, and does the cord thread through letters and beads?"
 kind: new
 maturity: experiment
@@ -94,6 +94,15 @@ fine layers in its own ranges, and nothing else prints finer than 0.2 mm.
 |---|---|---|---|
 | LANA L, A, N, A and YARA Y, A, R, A, and the 10 spacer beads (no carved ids; each letter is its own name, and the beads are all alike) | 1. Take the pieces off the bed. 2. Look at the rounded fronts. 3. Push your cord through two letters and a bead. Is each front smooth, and does the cord go through? All good, some marks, or the cord won't go through | All good: you said the SARA garland, with the same A, Y, R, beads and settings, looks great. L and N, and the cord, are not proven yet (see Risk above) | All good: string the garland. Some marks: say where, and we look at that letter's layers. Cord won't go through: use thinner cord, or reprint that letter larger |
 
+## Judged
+
+Omar's answers to the rows of After the print, word for word, one row each, oldest first. They are written by the review-print skill's `after_print.py answer` (the hub's Judge a print page calls it); the newest answer to a row is the one that counts. A session turns them into the print record with review-print.
+
+| Row | Answer | His words | Date |
+|---|---|---|---|
+| 1 | in my words | L and N are good, prints are good | 2026-12-26 |
+| 1 | All good | L and N are good, prints are good; then: good on cord and beads | 2026-12-26 |
+
 ## Your call
 
 - [ ] **Approve as it stands** — LANA and YARA and 10 beads at 80%, the maker's fine top layers, in the color you name
@@ -116,3 +125,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-24 | proposed — at Omar's ask: "one more similar plate, smae size with LANA and YARA with the small beads too" | this page |
 | 2026-12-24 | sliced — iteration 1, fits one bed, about 11 h 20 min, 172.40 g, no slicer warnings | this page |
 | 2026-12-24 | sent — by `bambu print send`; spends the approval of 2026-12-24, iteration 1 @ 0ee1961158 in #F7ADA6 | this page |
+| 2026-12-26 | printed — all 365 layers, 18:31 UTC on 2026-12-24 to 05:55 UTC on 2026-12-25 in pink Silk+; judged in chat: All good ("L and N are good, prints are good"; "good on cord and beads"). Next: reuse the garland recipe for any name | [the record](../../prints/2026-12-24-garland-lana-yara/index.md) |
