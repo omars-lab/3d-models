@@ -49,14 +49,25 @@ export function logRows(text: string): LogRow[] {
 export function watchedRuns(rows: LogRow[]): Array<{ started: string; watched: number }> {
   const runs: Array<{ started: string; watched: number }> = [];
   let start: LogRow | null = null;
+  // A `watching` row written while the printer still prepares can carry the last print's layer
+  // (garland-sara-2's said 368/368 at 0%, PREPARE). So once a watch has begun, a `printing` row at
+  // layer 0 and 0% also starts the run. A watch that began mid-print never shows layer 0, so it
+  // still does not count.
+  let watching = false;
+  const atZero = (r: LogRow) => /^0\//.test(r.layer) && r.done === "0%";
   for (const r of rows) {
     if (r.event === "watching") {
-      start = /^0\//.test(r.layer) && r.done === "0%" ? r : null;
+      watching = true;
+      start = atZero(r) ? r : null;
     } else if (BREAKS.has(r.event)) {
       start = null;
+      watching = false;
+    } else if (r.event === "printing" && watching && !start && atZero(r)) {
+      start = r;
     } else if (r.event === "finished" && start) {
       runs.push({ started: start.time, watched: minutesBetween(start.time, r.time) });
       start = null;
+      watching = false;
     }
   }
   return runs;

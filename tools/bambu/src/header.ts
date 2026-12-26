@@ -17,7 +17,7 @@
 
 import type { PrinterStatus } from "./backends/mqtt.js";
 import { readPlateMeta, type PlateMeta } from "./threemf.js";
-import { colorHex, loadedSlot, pick, type Tray } from "./frame.js";
+import { collectSlots, colorHex, loadedSlot, pick, type Tray } from "./frame.js";
 
 /** How a field got its value — drives both rendering and the honesty guarantee. */
 export type FieldState =
@@ -174,9 +174,13 @@ function materialBrand(t: Tray): Field {
   return manual("operator (third-party spool has no RFID brand)");
 }
 
-/** Build the profile header from a report frame and (optionally) parsed `.3mf` metadata. */
-export function buildHeader(frame: PrinterStatus, plate: PlateMeta | null, now: Date = new Date()): Header {
-  const slot = loadedSlot(frame);
+/** Build the profile header from a report frame and (optionally) parsed `.3mf` metadata. `fed` is the
+ *  tray index the print feeds from (a send's `ams_mapping`), when the caller knows it: the header then
+ *  describes that tray. Without it, the first loaded tray stands in, which is wrong whenever a lower
+ *  slot holds another spool (garland-lana-yara's draft named slot 0's PLA Basic for a Silk+ print
+ *  fed from slot 2, 2026-12-24). */
+export function buildHeader(frame: PrinterStatus, plate: PlateMeta | null, now: Date = new Date(), fed?: number): Header {
+  const slot = (fed !== undefined ? collectSlots(frame).find((s) => s.index === fed) : undefined) ?? loadedSlot(frame);
   const tray = slot?.tray ?? {};
 
   // ---- material (printer-side, from the AMS) ----
@@ -358,10 +362,10 @@ export function headerToRecordProfile(h: Header): RecordProfile {
  *  share one profile builder (D-052: one code path), and so does `slice compose`, which
  *  passes an empty frame: it never talks to the printer, so only the slice-side fields fill. Without a plate, material/spool still fill from
  *  the frame's AMS; the slice-side fields stay TODO. */
-export async function recordProfileFrom(frame: PrinterStatus, plateFile?: string): Promise<RecordProfile | undefined> {
+export async function recordProfileFrom(frame: PrinterStatus, plateFile?: string, fed?: number): Promise<RecordProfile | undefined> {
   try {
     const plateMeta = plateFile ? await readPlateMeta(plateFile) : null;
-    return headerToRecordProfile(buildHeader(frame, plateMeta));
+    return headerToRecordProfile(buildHeader(frame, plateMeta, new Date(), fed));
   } catch {
     return undefined; // fall back to the TODO scaffold
   }

@@ -198,7 +198,7 @@ function buildProjectOptions(remoteName: string, opts: SendOpts, plate: number |
  * a missing printer or an unreadable frame degrades to the plain TODO scaffold, never a crash — and
  * never a fabricated field (the builder leaves unconfirmed/manual fields out of the record profile).
  */
-async function buildRecordProfile(plateFile: string): Promise<RecordProfile | undefined> {
+async function buildRecordProfile(plateFile: string, fed?: number): Promise<RecordProfile | undefined> {
   let frame: PrinterStatus = {};
   const mqtt = new MqttBackend();
   if (mqtt.configured()) {
@@ -211,7 +211,7 @@ async function buildRecordProfile(plateFile: string): Promise<RecordProfile | un
       await mqtt.close();
     }
   }
-  return recordProfileFrom(frame, plateFile);
+  return recordProfileFrom(frame, plateFile, fed);
 }
 
 /**
@@ -580,7 +580,9 @@ async function runSend(plate: string, opts: SendOpts): Promise<void> {
   if (opts.record) {
     try {
       const slug = opts.slug ?? basename(abs, ".3mf").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-      const profile = await buildRecordProfile(abs);
+      // The record names the tray the print feeds from (the first mapped one), not the first loaded tray.
+      const fed = Array.isArray(projectOpts.amsMapping) ? projectOpts.amsMapping.find((i) => i >= 0) : undefined;
+      const profile = await buildRecordProfile(abs, fed);
       const dir = await scaffoldRecord({
         slug,
         plateName: basename(abs, ".3mf"),
