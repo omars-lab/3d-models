@@ -94,6 +94,14 @@ fine layers in its own ranges, and nothing else prints finer than 0.2 mm.
 |---|---|---|---|
 | LANA L, A, N, A and YARA Y, A, R, A, and the 10 spacer beads (no carved ids; each letter is its own name, and the beads are all alike) | 1. Take the pieces off the bed. 2. Look at the rounded fronts. 3. Push your cord through two letters and a bead. Is each front smooth, and does the cord go through? All good, some marks, or the cord won't go through | All good: you said the SARA garland, with the same A, Y, R, beads and settings, looks great. L and N, and the cord, are not proven yet (see Risk above) | All good: string the garland. Some marks: say where, and we look at that letter's layers. Cord won't go through: use thinner cord, or reprint that letter larger |
 
+## Judged
+
+Omar's answers to the rows of After the print, word for word, one row each, oldest first. They are written by the review-print skill's `after_print.py answer` (the hub's Judge a print page calls it); the newest answer to a row is the one that counts. A session turns them into the print record with review-print.
+
+| Row | Answer | His words | Date |
+|---|---|---|---|
+| 1 | in my words | L and N are good, prints are good | 2026-12-26 |
+
 ## Your call
 
 - [ ] **Approve as it stands** — LANA and YARA and 10 beads at 80%, the maker's fine top layers, in the color you name
