@@ -22,7 +22,7 @@ objects:
   - entry: "c1"
     source: "3d-models:.bambu/imports/foil-balloon-cord-l.stl"
     source_sha256: "3470fa42f16dec290495ff43fd0a4c2a6f9f1e285039e4c11c64ae52d4fd88bd"
-    params: {}
+    params: {"scale":0.8}
     count: 1
     iteration: "it-99ef0383e318"
     verdict: keep
@@ -32,7 +32,7 @@ objects:
   - entry: "c2"
     source: "3d-models:.bambu/imports/foil-balloon-cord-a.stl"
     source_sha256: "be68fb187d087f4dff650cfc282802bdef6ff393c56b6f91aef1310274e7a031"
-    params: {}
+    params: {"scale":0.8}
     count: 4
     iteration: "it-99ef0383e318"
     verdict: keep
@@ -42,7 +42,7 @@ objects:
   - entry: "c3"
     source: "3d-models:.bambu/imports/foil-balloon-cord-n.stl"
     source_sha256: "b97d234ec22877fad49e9338a767003bce36d5da5c9afe68081e94f8539ce911"
-    params: {}
+    params: {"scale":0.8}
     count: 1
     iteration: "it-99ef0383e318"
     verdict: keep
@@ -52,7 +52,7 @@ objects:
   - entry: "c4"
     source: "3d-models:.bambu/imports/foil-balloon-cord-y.stl"
     source_sha256: "be2f0535d067c39686b2e51602f97dc2ef5ceb424cbb1cefa75cf6fda32f3899"
-    params: {}
+    params: {"scale":0.8}
     count: 1
     iteration: "it-99ef0383e318"
     verdict: keep
@@ -62,7 +62,7 @@ objects:
   - entry: "c5"
     source: "3d-models:.bambu/imports/foil-balloon-cord-r.stl"
     source_sha256: "c3099f14ad688483d1b22827347100815321752929e49c239b3f7621cab401c5"
-    params: {}
+    params: {"scale":0.8}
     count: 1
     iteration: "it-99ef0383e318"
     verdict: keep
@@ -72,7 +72,7 @@ objects:
   - entry: "c6"
     source: "3d-models:.bambu/imports/foil-balloon-spacer-bead.stl"
     source_sha256: "5a39739324449da5b003ce1057bc39d86ee2629cb8ab043914f663c6fde94262"
-    params: {}
+    params: {"scale":0.8}
     count: 10
     iteration: "it-99ef0383e318"
     verdict: keep
