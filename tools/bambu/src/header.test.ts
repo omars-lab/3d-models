@@ -282,6 +282,30 @@ describe("buildHeader — spool id / third-party material honesty", () => {
     const frame: PrinterStatus = { ams: { ams: [{ id: "0", tray: [{ id: "0", tray_type: "PETG", tray_color: "00FF00FF" }] }] } };
     expect(buildHeader(frame, null).material_brand.state).toBe("manual");
   });
+
+  it("describes the tray the print feeds from when the caller names it, not the first loaded tray", () => {
+    // garland-lana-yara, 2026-12-24: slot 0 held pink PLA Basic, the print fed pink Silk+ from slot 2.
+    const frame: PrinterStatus = {
+      ams: {
+        ams: [
+          {
+            id: "0",
+            tray: [
+              { id: "0", tray_type: "PLA", tray_color: "F5547CFF", tray_sub_brands: "PLA Basic" },
+              { id: "1", tray_type: "PLA", tray_color: "0047BBFF", tray_sub_brands: "PLA Silk" },
+              { id: "2", tray_type: "PLA", tray_color: "F7ADA6FF", tray_sub_brands: "PLA Silk+" },
+            ],
+          },
+        ],
+      },
+    };
+    const fed = buildHeader(frame, null, new Date(), 2);
+    expect(fed.material_color.value).toBe("#F7ADA6");
+    expect(fed.material_brand.value).toBe("PLA Silk+");
+    // No fed tray named, or one the frame does not hold: the first loaded tray, as before.
+    expect(buildHeader(frame, null).material_color.value).toBe("#F5547C");
+    expect(buildHeader(frame, null, new Date(), 9).material_color.value).toBe("#F5547C");
+  });
 });
 
 describe("buildHeader — nozzle cross-check mismatch", () => {
