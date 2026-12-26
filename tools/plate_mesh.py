@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
 """A sliced 3MF's build items as bed-placed triangles, with the standard library only.
 
-Moved out of print_review.py (2026-12-26) so a check that needs only the geometry runs under any
-Python 3. print_review.py imports Pillow at its top, so the send's reach check, which imported
-plate_objects from it, stopped at the import under a Python with no Pillow and refused a good
-plate (garland-lana-yara, 2026-12-24). print_review.py imports these back, so its callers are
-unchanged.
+Keep Pillow out of here: the send's reach check imports this under whatever python3 is first on
+PATH, which may not have it (garland-lana-yara, 2026-12-24).
 """
 import re
 

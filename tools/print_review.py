@@ -118,6 +118,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 from piece_grams import piece_grams
+from plate_mesh import plate_objects
 
 S = 400          # tile size, px
 CAPTION = 32     # caption band under each tile, px
@@ -470,7 +471,6 @@ BED_MM = 256     # the X2D bed, mm (D-053)
 BED_PX = 4       # px per mm on the bed picture
 ZOOM_PX = 1400   # the long side of a --zoom bed picture, px (the size the plate pages shrink to)
 ZOOM_MARGIN = 8  # mm of bed kept round the pieces on a --zoom picture
-from plate_mesh import NUM, plate_objects, transform  # noqa: E402,F401  (stdlib only; the reach check imports it directly)
 
 
 def crosses(line, box):
