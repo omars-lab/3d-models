@@ -3,9 +3,9 @@ plate: garland-lana-yara
 print_log: '[[print-logs/garland-lana-yara|print log]]'
 recipe: garland-lana-yara.yaml
 iteration: 1
-stage: sent
-times_printed: 0
-runs: []
+stage: printed
+times_printed: 1
+runs: [2026-12-24-garland-lana-yara]
 answers: "Do LANA and YARA print as clean as the HAPPY BIRTHDAY SARA garland letters at 80%, and does the cord thread through letters and beads?"
 kind: new
 maturity: experiment
@@ -101,6 +101,7 @@ Omar's answers to the rows of After the print, word for word, one row each, olde
 | Row | Answer | His words | Date |
 |---|---|---|---|
 | 1 | in my words | L and N are good, prints are good | 2026-12-26 |
+| 1 | All good | L and N are good, prints are good; then: good on cord and beads | 2026-12-26 |
 
 ## Your call
 
@@ -124,3 +125,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-24 | proposed — at Omar's ask: "one more similar plate, smae size with LANA and YARA with the small beads too" | this page |
 | 2026-12-24 | sliced — iteration 1, fits one bed, about 11 h 20 min, 172.40 g, no slicer warnings | this page |
 | 2026-12-24 | sent — by `bambu print send`; spends the approval of 2026-12-24, iteration 1 @ 0ee1961158 in #F7ADA6 | this page |
+| 2026-12-26 | printed — all 365 layers, 18:31 UTC on 2026-12-24 to 05:55 UTC on 2026-12-25 in pink Silk+; judged in chat: All good ("L and N are good, prints are good"; "good on cord and beads"). Next: reuse the garland recipe for any name | [the record](../../prints/2026-12-24-garland-lana-yara/index.md) |
