@@ -62,6 +62,7 @@ sys.path.insert(0, str(ROOT / ".claude" / "skills" / "manage-approvals" / "scrip
 
 import plates_gate as pg  # noqa: E402
 import plate_approve  # noqa: E402
+from plate_mesh import plate_objects  # noqa: E402
 
 BED_MM = 256.0  # the X2D bed (D-053), as print_review.py and compose use
 
@@ -96,8 +97,6 @@ def area(poly: list[tuple[float, float]]) -> float:
 def bed_fill(plate: Path) -> dict:
     """{fill, objects, off_bed}: hull area of the objects on the first bed over the bed's area.
     An object whose centre is off the 256 mm square went to another bed and is counted apart."""
-    from print_review import plate_objects  # needs Pillow; only --fill and the grade load it
-
     with zipfile.ZipFile(plate) as zf:
         objs = plate_objects(zf)
     used, on, off = 0.0, 0, 0
