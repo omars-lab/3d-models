@@ -29,9 +29,11 @@ import sys
 import zipfile
 from pathlib import Path
 
-ROOT = next(p for p in Path(__file__).resolve().parents if (p / "tools" / "print_review.py").exists())
+ROOT = next(p for p in Path(__file__).resolve().parents if (p / "tools" / "plate_mesh.py").exists())
 sys.path.insert(0, str(ROOT / "tools"))
-from print_review import plate_objects  # noqa: E402
+# plate_mesh, not print_review: print_review imports Pillow at its top, and this check needs only the
+# geometry, so it must run under a Python with no Pillow (garland-lana-yara's send, 2026-12-24).
+from plate_mesh import plate_objects  # noqa: E402
 
 MOVE = re.compile(r"^G[0123]\b")
 
@@ -147,7 +149,10 @@ def self_test():
     if real.exists():  # the plate the rule came from, when this checkout has its slice
         bad = [o for o, _ in check(measure(zipfile.ZipFile(real)), 13, 20)]
         assert len(bad) == 1, f"balloon-names-1: expected only the Y to fail, got {bad}"
-    print("reach_check self-test: ok (stood pass, fell fails, a wide brim cures it, short pieces skipped)")
+    # The send runs this check with whatever python3 is first on PATH, which may have no Pillow
+    # (garland-lana-yara, 2026-12-24). Nothing it imports may load PIL.
+    assert "PIL" not in sys.modules, "the reach check loaded Pillow; it must run under a Python without it"
+    print("reach_check self-test: ok (stood pass, fell fails, a wide brim cures it, short pieces skipped, no Pillow)")
 
 
 def main():
