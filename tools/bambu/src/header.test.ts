@@ -84,7 +84,7 @@ describe("parseProjectSettings", () => {
 
 describe("buildHeader — PASS case (X2D report + X2D --plate)", () => {
   const plate = x2dPlate();
-  const h = buildHeader(X2D_REPORT_FRAME, plate, new Date("2026-09-17T12:00:00Z"));
+  const h = buildHeader(X2D_REPORT_FRAME, plate, undefined, new Date("2026-09-17T12:00:00Z"));
 
   it("fills material type / color / brand from the AMS tray", () => {
     expect(h.material_type).toMatchObject({ value: "PLA", state: "filled" });
@@ -231,7 +231,7 @@ describe("parseNozzleSides", () => {
 
 describe("buildHeader — FAIL guard (frame has no nozzle, no --plate)", () => {
   // The design's by-design FAIL: a header that fabricates a nozzle diameter the machine did not answer.
-  const h = buildHeader(LOADED_FRAME, null, new Date("2026-09-17T12:00:00Z"));
+  const h = buildHeader(LOADED_FRAME, null, undefined, new Date("2026-09-17T12:00:00Z"));
 
   it("marks nozzle diameter todo-plate — it does NOT fabricate one from the frame", () => {
     expect(h.nozzle_diameter.state).toBe("todo-plate");
@@ -299,12 +299,12 @@ describe("buildHeader — spool id / third-party material honesty", () => {
         ],
       },
     };
-    const fed = buildHeader(frame, null, new Date(), 2);
+    const fed = buildHeader(frame, null, 2);
     expect(fed.material_color.value).toBe("#F7ADA6");
     expect(fed.material_brand.value).toBe("PLA Silk+");
     // No fed tray named, or one the frame does not hold: the first loaded tray, as before.
     expect(buildHeader(frame, null).material_color.value).toBe("#F5547C");
-    expect(buildHeader(frame, null, new Date(), 9).material_color.value).toBe("#F5547C");
+    expect(buildHeader(frame, null, 9).material_color.value).toBe("#F5547C");
   });
 });
 

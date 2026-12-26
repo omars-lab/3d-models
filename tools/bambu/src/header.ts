@@ -179,8 +179,8 @@ function materialBrand(t: Tray): Field {
  *  describes that tray. Without it, the first loaded tray stands in, which is wrong whenever a lower
  *  slot holds another spool (garland-lana-yara's draft named slot 0's PLA Basic for a Silk+ print
  *  fed from slot 2, 2026-12-24). */
-export function buildHeader(frame: PrinterStatus, plate: PlateMeta | null, now: Date = new Date(), fed?: number): Header {
-  const slot = (fed !== undefined ? collectSlots(frame).find((s) => s.index === fed) : undefined) ?? loadedSlot(frame);
+export function buildHeader(frame: PrinterStatus, plate: PlateMeta | null, fed?: number, now: Date = new Date()): Header {
+  const slot = collectSlots(frame).find((s) => s.index === fed) ?? loadedSlot(frame);
   const tray = slot?.tray ?? {};
 
   // ---- material (printer-side, from the AMS) ----
@@ -365,7 +365,7 @@ export function headerToRecordProfile(h: Header): RecordProfile {
 export async function recordProfileFrom(frame: PrinterStatus, plateFile?: string, fed?: number): Promise<RecordProfile | undefined> {
   try {
     const plateMeta = plateFile ? await readPlateMeta(plateFile) : null;
-    return headerToRecordProfile(buildHeader(frame, plateMeta, new Date(), fed));
+    return headerToRecordProfile(buildHeader(frame, plateMeta, fed));
   } catch {
     return undefined; // fall back to the TODO scaffold
   }

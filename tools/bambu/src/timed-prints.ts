@@ -5,10 +5,11 @@
 // design (§9.1 step 4) corrects sliced minutes by the ratio of watched to sliced minutes over past
 // prints with the same printer, process and filament, and says how many prints it rests on.
 //
-// A run counts only when the monitor watched all of it: a `watching` row at layer 0 and 0%, then a
-// `finished` row, with nothing paused, stalled, stopped, failed, errored or lost between. A watch that
-// started mid-print (sheets-04b's second run began at 38%) has no start time, so it is not counted.
-// Watched minutes run from the `watching` row to the `finished` one. Sliced minutes are the plate
+// A run counts only when the monitor watched all of it: a `watching` row at layer 0 and 0% (or, when
+// that row is stale, the first `printing` row there), then a `finished` row, with nothing paused,
+// stalled, stopped, failed, errored or lost between. A watch that started mid-print (sheets-04b's
+// second run began at 38%) has no start time, so it is not counted.
+// Watched minutes run from that starting row to the `finished` one. Sliced minutes are the plate
 // page's `minutes:`, and the profile is the recipe's, matched exactly: a two-filament plate's
 // "Basic;Basic" is not a one-filament Basic plate, and is not pooled with one.
 
@@ -48,26 +49,23 @@ export function logRows(text: string): LogRow[] {
 /** Each fully watched run in a log: [start time, watched minutes]. */
 export function watchedRuns(rows: LogRow[]): Array<{ started: string; watched: number }> {
   const runs: Array<{ started: string; watched: number }> = [];
-  let start: LogRow | null = null;
+  // The row the run started at, or "pending": a watch has begun but no row at layer 0 yet.
   // A `watching` row written while the printer still prepares can carry the last print's layer
   // (garland-sara-2's said 368/368 at 0%, PREPARE). So once a watch has begun, a `printing` row at
   // layer 0 and 0% also starts the run. A watch that began mid-print never shows layer 0, so it
   // still does not count.
-  let watching = false;
+  let start: LogRow | "pending" | null = null;
   const atZero = (r: LogRow) => /^0\//.test(r.layer) && r.done === "0%";
   for (const r of rows) {
     if (r.event === "watching") {
-      watching = true;
-      start = atZero(r) ? r : null;
+      start = atZero(r) ? r : "pending";
     } else if (BREAKS.has(r.event)) {
       start = null;
-      watching = false;
-    } else if (r.event === "printing" && watching && !start && atZero(r)) {
+    } else if (r.event === "printing" && start === "pending" && atZero(r)) {
       start = r;
-    } else if (r.event === "finished" && start) {
+    } else if (r.event === "finished" && start && start !== "pending") {
       runs.push({ started: start.time, watched: minutesBetween(start.time, r.time) });
       start = null;
-      watching = false;
     }
   }
   return runs;
