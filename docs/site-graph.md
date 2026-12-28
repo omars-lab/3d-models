@@ -28,7 +28,6 @@ flowchart LR
   G_index -.-> G_lab
   G_index -.-> G_lego
   G_readme -->|"blog.bytesofpurpose.com"| G_index
-  G_readme -->|"omars-lab.github.io"| G_index
   G_index -->|"sign-in wall"| S_index
   G_lab -.->|"sign-in wall"| S_editor
   G_lego -.->|"sign-in wall"| S_editor

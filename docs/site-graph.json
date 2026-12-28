@@ -234,18 +234,10 @@
     {
       "from": "G.readme",
       "to": "G.index",
-      "at": "README.md:7",
+      "at": "README.md:14",
       "evidence": "https://blog.bytesofpurpose.com/3d-models/",
       "visibility": "static",
       "viaHost": "blog.bytesofpurpose.com"
-    },
-    {
-      "from": "G.readme",
-      "to": "G.index",
-      "at": "README.md:105",
-      "evidence": "omars-lab.github.io/3d-models/",
-      "visibility": "static",
-      "viaHost": "omars-lab.github.io"
     },
     {
       "from": "G.index",
