@@ -240,6 +240,14 @@ def load_outline(args):
             log("poc_failed", reason="overlapping_contours", glyph=args.glyph,
                 fix="remove overlaps in the font first (fontTools removeOverlaps)")
             return None
+    if args.counter != "grow":
+        # Ink inside a counter (the C in a copyright sign): open would cut it away with the
+        # hole, and sealed would sink it into the dimple.
+        outers, counters = split_counters(loops)
+        if counters and any(outline_fields(counters, lp[:1])[0][0] > 0 for lp in outers):
+            log("poc_failed", reason="ink_inside_counter", glyph=args.glyph,
+                fix="use --counter grow for this glyph")
+            return None
     log("glyph", font=args.font.split("/")[-1], char=args.glyph, wght=args.wght,
         loops=len(loops), scale_mm_per_unit=f"{scale:.4f}", grow_mm=args.grow)
     return loops
@@ -255,6 +263,26 @@ def split_counters(loops):
     return outers, counters
 
 
+def letter_distances(args, loops, pts):
+    """For each point: the distance in from the letter's edge as --counter draws it, the
+    distance the seam bead follows, the sealed dimple's distance (None if no dimple), and
+    the arc length of the nearest outline point.
+    The mesh and the band check both read this, so they agree on where the edge is."""
+    sd, arc = outline_fields(loops, pts)
+    outers, counters = split_counters(loops)
+    if not counters or args.counter == "grow":
+        sd = sd + args.grow  # growing the outline by g adds g to the signed distance
+        return sd, sd, None, arc  # the bead follows every edge
+    # Distance from the outer contour alone, grown: the counters are not in it.
+    sd_o = outline_fields(outers, pts)[0] + args.grow
+    # Distance out of the counters, not grown: positive in the ink, negative in a hole.
+    sd_c = -outline_fields(counters, pts)[0]
+    # No bead round the hole in either mode, so the bead follows sd_o.
+    if args.counter == "open":
+        return np.minimum(sd_o, sd_c), sd_o, None, arc  # the hole keeps the font's own size
+    return sd_o, sd_o, np.maximum(sd_c, 0) + args.dimple_floor, arc  # the hole is filled
+
+
 def build_field(args, loops):
     """The 3D field (negative inside), its grid, and the foot cut height (None if flat)."""
     loop = np.concatenate(loops)
@@ -264,24 +292,10 @@ def build_field(args, loops):
     zs = np.arange(-(args.h + 3.0), args.h + 3.0 + vx, vx)
     gx, gy = np.meshgrid(xs, ys, indexing="ij")
     grid = np.stack([gx.ravel(), gy.ravel()], 1)
-    sd, arc = outline_fields(loops, grid)
-    sd = sd.reshape(gx.shape) + grow  # growing the outline by g adds g to the signed distance
-    arc = arc.reshape(gx.shape)
-    outers, counters = split_counters(loops)
-    sd_bead = sd  # the bead follows every edge it is given
-    dimple = None
-    if counters and args.counter != "grow":
-        # Distance from the outer contour alone, grown: the counters are not in it.
-        sd_o = outline_fields(outers, grid)[0].reshape(gx.shape) + grow
-        # Distance out of the counters, not grown: positive in the ink, negative in a hole.
-        sd_c = -outline_fields(counters, grid)[0].reshape(gx.shape)
-        if args.counter == "open":
-            sd = np.minimum(sd_o, sd_c)  # the hole keeps the font's own size
-        else:
-            sd = sd_o  # the hole is filled
-            dimple = np.maximum(sd_c, 0) + args.dimple_floor
-        sd_bead = sd_o  # no bead round the hole
-        log("counter", mode=args.counter, counters=len(counters),
+    sd, sd_bead, dimple, arc = (None if f is None else f.reshape(gx.shape)
+                                for f in letter_distances(args, loops, grid))
+    if args.counter != "grow":
+        log("counter", mode=args.counter, counters=len(split_counters(loops)[1]),
             dimple_floor_mm=args.dimple_floor if dimple is not None else "-")
     log("distance_field", nx=len(xs), ny=len(ys), nz=len(zs), max_inside_mm=f"{sd.max():.2f}")
 
@@ -361,11 +375,13 @@ BANDS = [(0.0, 2.6, 3.8), (0.5, 5.4, 6.8), (1.0, 6.7, 8.1), (2.0, 8.4, 10.1),
          (3.0, 9.8, 11.6), (4.0, 11.0, 12.8), (6.0, 12.6, 14.2)]
 
 
-def check_bands(verts, loops, grow, cut_y) -> bool:
+def check_bands(verts, args, loops, cut_y) -> bool:
     """Median half-depth of front points binned by distance in from the outline,
     the way the bought set was measured. Every bin must sit in its band."""
     front = verts[verts[:, 2] > 0.5]
-    vsd = outline_fields(loops, front[:, :2])[0] + grow
+    vsd, _, dimple, _ = letter_distances(args, loops, front[:, :2])
+    if dimple is not None:
+        vsd = np.minimum(vsd, dimple)  # the face takes the lower of the two profiles
     keep = front[:, 1] > (cut_y + 1.0 if cut_y is not None else -np.inf)  # leave the foot out
     ok = True
     for d0, lo, hi in BANDS:
@@ -431,7 +447,7 @@ def main() -> int:
     ok = check_closed(faces)
     if cut_y is not None:
         ok &= check_foot(verts, faces, cut_y, args.voxel)
-    ok &= check_bands(verts, loops, args.grow, cut_y)
+    ok &= check_bands(verts, args, loops, cut_y)
     report_overhang(verts, faces, cut_y, args.voxel)
     write_stl(args.out, verts, faces)
     if not ok:
