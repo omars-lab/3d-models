@@ -1142,8 +1142,8 @@ balloon-own-1:
 	mkdir -p $(ROOT_DIR)/build/fonts $(BALLOON_OUT)
 	test -f $(ROOT_DIR)/build/fonts/Fredoka.ttf || curl -fsSL -o $(ROOT_DIR)/build/fonts/Fredoka.ttf '$(FREDOKA_URL)'
 	echo '$(FREDOKA_SHA)  $(ROOT_DIR)/build/fonts/Fredoka.ttf' | shasum -a 256 -c -
-	$(BALLOON_POC) $(BALLOON_OUT)/a-standing.stl $(BALLOON_FONT) --glyph A --counter open --carve 'LT1/1 S'
-	$(BALLOON_POC) $(BALLOON_OUT)/a-half-front.stl $(BALLOON_FONT) --glyph A --counter open --half front --carve 'LT1/1 F'
-	$(BALLOON_POC) $(BALLOON_OUT)/a-half-back.stl $(BALLOON_FONT) --glyph A --counter open --half back --carve 'LT1/1 K'
-	$(BALLOON_POC) $(BALLOON_OUT)/y-standing.stl $(BALLOON_FONT) --glyph Y --carve 'LT1/1 Y'
+	$(BALLOON_POC) $(BALLOON_OUT)/a-standing.stl $(BALLOON_FONT) --glyph A --counter open --carve 'LT1/S'
+	$(BALLOON_POC) $(BALLOON_OUT)/a-half-front.stl $(BALLOON_FONT) --glyph A --counter open --half front --carve 'LT1/F'
+	$(BALLOON_POC) $(BALLOON_OUT)/a-half-back.stl $(BALLOON_FONT) --glyph A --counter open --half back --carve 'LT1/K'
+	$(BALLOON_POC) $(BALLOON_OUT)/y-standing.stl $(BALLOON_FONT) --glyph Y --carve 'LT1/Y'
 	shasum -a 256 $(BALLOON_OUT)/*.stl

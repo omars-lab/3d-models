@@ -23,6 +23,10 @@ Run:  uv run --with numpy --with scikit-image python tools/balloon_letter_poc.py
 Options: --voxel 0.3  --no-seam  --no-wrinkles  --flat (lying flat: no foot cut)
          --counter open|sealed (the hole in A or R: keep it at the font's size with no bead, or
          fill it with a dip each side; the default grows it shut, as before)
+         --half front|back (one half split at the seam, seam face down, with --pins holes)
+         --carve 'LT1/S' (an id cut into the bed face: the foot, or a half's seam face)
+Defaults are the picked profile (z0 3.0, H 14.75, reach 12, p 2; D-136). `make balloon-own-1`
+builds the first test plate's four pieces.
 The font is not in git: fetch an OFL font into a scratch folder and pass its path.
 """
 from __future__ import annotations
@@ -260,7 +264,7 @@ def parse_args():
                     help="pin hole diameter, mm (a 1.75 mm filament pin with room for glue)")
     ap.add_argument("--pin-depth", type=float, default=5.0, help="pin hole depth into each half, mm")
     ap.add_argument("--carve", help="an id cut into the bed face (the foot, or a half's seam face), "
-                                    "its lines split by spaces, e.g. 'LT1/1 2'")
+                                    "its lines split at '/', e.g. 'LT1/S'")
     ap.add_argument("--carve-height", type=float, default=4.0, help="carved id letter height, mm")
     ap.add_argument("--carve-depth", type=float, default=0.6, help="carved id depth, mm")
     return ap.parse_args()
@@ -627,6 +631,7 @@ def main() -> int:
     if (args.half or args.carve) and not args.font:
         log("poc_failed", reason="needs_font", fix="--half and --carve need --font")
         return 1
+    log("profile", z0=args.z0, h=args.h, reach=args.a, p=args.p, grow=args.grow, counter=args.counter)
     F, origin, cut_y = build_field(args, loops)
     verts, faces = mesh_field(F, origin, args.voxel, marching_cubes)
     verts, faces = weld(verts, faces)
