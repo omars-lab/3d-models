@@ -30,8 +30,9 @@ print. The seam bead and wrinkles are taste values nobody has judged yet.*
 
 We make each letter as a 3D field in Python and mesh it with marching cubes.
 
-1. Take the glyph outline from Fredoka Bold, an OFL font. Grow it 2 mm outward. On the A (and so
-   YARA and LANA) only the outer contour grows and the hole keeps the font's own size (section 3.3).
+1. Take the glyph outline from Fredoka Bold, an OFL font. Grow it 2 mm outward. On the A
+   (the first test A, then the A in YARA and LANA) only the outer contour grows and the hole keeps
+   the font's own size (section 3.3). The R in YARA is not decided yet (section 8, question 2).
 2. For each grid point, compute `d`, the distance in from the outline.
 3. Set the half-depth from `d` with a capped quarter-ellipse profile (section 3).
 4. The body is every point with `|z| ≤ Z(x, y)`. Add the seam bead, the crimps and the
@@ -279,7 +280,7 @@ Before the plate goes on its review page:
    page settles both looks (section 3.1).
    The page: [the A's hole and stem shape](../working-model/feedback-requests/2026-12-28-balloon-a-look.md),
    drawn with `tools/balloon_letter_poc.py --counter open|sealed`.
-   **Decided 2026-12-28,** for the first test A, then YARA and LANA: the hole stays open ([D-135](../working-model/decisions-log.md#d-135--our-balloon-a-keeps-its-hole-open))
+   **Decided 2026-12-28,** for the first test A, then YARA and LANA: the A's hole stays open ([D-135](../working-model/decisions-log.md#d-135--our-balloon-a-keeps-its-hole-open))
    and the stems use the rounder profile, reach 12, `p = 2` ([D-136](../working-model/decisions-log.md#d-136--the-balloon-a-then-yara-and-lana-use-the-rounder-stem-profile-reach-12-mm-p-2)).
 2. Each piece carries a carved id on its foot or seam face, so the questions name pieces by id.
 3. Slice in Bambu Studio for the X2D, 0.4 mm nozzle. Record time and grams for each piece.
@@ -318,7 +319,9 @@ rule "robust over cheap" leans toward bikar if letters become a product line.
    letters may be deeper where they are wider. One measurement settles it: on the bought set, the
    largest half-depth of each stroke against that stroke's half-width, and where the 35.9 mm
    point sits. If depth grows with width, blend in a capped Poisson term. Ask the coordinator.
-2. **The A counter.** Decided 2026-12-28: open ([D-135](../working-model/decisions-log.md#d-135--our-balloon-a-keeps-its-hole-open)).
+2. **Counters.** The A is decided, 2026-12-28: open ([D-135](../working-model/decisions-log.md#d-135--our-balloon-a-keeps-its-hole-open)).
+   Still open: the other letters with a hole. YARA needs the R's settled before it is built. A look
+   call for Omar.
 3. **How "0 mm" was measured.** The profile is vertical at the outline, so the d = 0 reading
    depends on the bin. `z0` stays a fitted guess until we know the bin the coordinator used.
 4. **Seam and wrinkle look.** No number exists for the bought set's seam or wrinkles. A real foil
