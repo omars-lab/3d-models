@@ -274,6 +274,8 @@ Before the plate goes on its review page:
    them on a feedback page. This is Omar's look call. On the same page, show the "A" at our
    profile (reach 12, `p = 2`, round stems) beside B's (reach 9, `p = 1.5`, a flat strip), so one
    page settles both looks (section 3.1).
+   The page: [the A's hole and stem shape](../working-model/feedback-requests/2026-12-28-balloon-a-look.md),
+   drawn with `tools/balloon_letter_poc.py --counter open|sealed`.
 2. Each piece carries a carved id on its foot or seam face, so the questions name pieces by id.
 3. Slice in Bambu Studio for the X2D, 0.4 mm nozzle. Record time and grams for each piece.
 4. Put the plate on a review page for approval (`prioritize-prints`), then `send-plate`.
