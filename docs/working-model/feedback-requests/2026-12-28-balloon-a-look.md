@@ -56,9 +56,11 @@ the upper shape, the crossbar the lower one. The gap between them is the hole.*
 
 **Your answer:**
 
-- [ ] 1. Open
+- [x] 1. Open
 - [ ] 2. Sealed
 - Notes:
+
+**Decided 2026-12-28:** 1. Open → [D-135](../decisions-log.md#d-135--our-balloon-a-keeps-its-hole-open)
 
 ## Call 2: how round the stems are
 
@@ -89,9 +91,11 @@ is slanted to the leg, so the leg looks wider than it is.*
 
 **Your answer:**
 
-- [ ] 1. Rounder
+- [x] 1. Rounder
 - [ ] 2. Flatter top
 - [ ] 3. Print both
 - Notes:
+
+**Decided 2026-12-28:** 1. Rounder → [D-136](../decisions-log.md#d-136--our-balloon-letters-use-the-rounder-stem-profile-reach-12-mm-p-2)
 
 Background: [the balloon letter design](../../design/balloon-letters.md), sections 3.1 and 6.

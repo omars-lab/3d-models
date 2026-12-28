@@ -276,6 +276,8 @@ Before the plate goes on its review page:
    page settles both looks (section 3.1).
    The page: [the A's hole and stem shape](../working-model/feedback-requests/2026-12-28-balloon-a-look.md),
    drawn with `tools/balloon_letter_poc.py --counter open|sealed`.
+   **Decided 2026-12-28:** the hole stays open ([D-135](../working-model/decisions-log.md#d-135--our-balloon-a-keeps-its-hole-open))
+   and the stems use the rounder profile, reach 12, `p = 2` ([D-136](../working-model/decisions-log.md#d-136--our-balloon-letters-use-the-rounder-stem-profile-reach-12-mm-p-2)).
 2. Each piece carries a carved id on its foot or seam face, so the questions name pieces by id.
 3. Slice in Bambu Studio for the X2D, 0.4 mm nozzle. Record time and grams for each piece.
 4. Put the plate on a review page for approval (`prioritize-prints`), then `send-plate`.
@@ -312,8 +314,7 @@ rule "robust over cheap" leans toward bikar if letters become a product line.
    letters may be deeper where they are wider. One measurement settles it: on the bought set, the
    largest half-depth of each stroke against that stroke's half-width, and where the 35.9 mm
    point sits. If depth grows with width, blend in a capped Poisson term. Ask the coordinator.
-2. **The A counter.** Open or sealed (section 6). Real foil "A" balloons exist both ways. A look
-   call for Omar.
+2. **The A counter.** Decided 2026-12-28: open ([D-135](../working-model/decisions-log.md#d-135--our-balloon-a-keeps-its-hole-open)).
 3. **How "0 mm" was measured.** The profile is vertical at the outline, so the d = 0 reading
    depends on the bin. `z0` stays a fitted guess until we know the bin the coordinator used.
 4. **Seam and wrinkle look.** No number exists for the bought set's seam or wrinkles. A real foil

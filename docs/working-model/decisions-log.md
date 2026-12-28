@@ -7194,3 +7194,45 @@ both nozzles reach.
 
 **What would reverse it:** Studio's command line slicing our two-color plates reliably with the
 printer named, so its own boundary check sees everything this one does.
+
+## D-135 — Our balloon "A" keeps its hole open
+
+Omar, 2026-12-28, on [the A's hole and stem shape](feedback-requests/2026-12-28-balloon-a-look.md),
+call 1: "Call 1 - open".
+
+### The options on the table
+
+- **Open:** only the outside of the letter is grown; the hole keeps the font's own size (about
+  11 mm wide and 11 mm tall on the 86 mm A) and has no seam bead round it (the pick).
+- **Sealed:** the hole is filled and each face dips in where it was, from 14.75 mm to about 9.5 mm.
+- **Leave it as today:** the grown outline and bead pinch the hole into a sliver; listed only so
+  its cost was written out.
+
+### What was picked
+
+Open. `tools/balloon_letter_poc.py --counter open` draws it. Every letter with a hole (A, R, the
+bowls of P and 4) follows the same rule unless a print says otherwise. Omar gave no note.
+
+**What would reverse it:** the standing A on the first test plate showing support marks inside the
+hole that cannot be cleaned, or the hole printing too small to read.
+
+## D-136 — Our balloon letters use the rounder stem profile (reach 12 mm, p 2)
+
+Omar, 2026-12-28, on [the A's hole and stem shape](feedback-requests/2026-12-28-balloon-a-look.md),
+call 2: "call 2 rounder".
+
+### The options on the table
+
+- **Rounder, reach 12 mm, p 2:** stems round across, a soft ridge where the faces meet (the pick).
+- **Flatter top, reach 9 mm, p 1.5:** a flat strip about 7 mm wide down each stem, with a sharper
+  turn where the slope meets it.
+- **Print both and decide in the hand:** one more A on the first test plate.
+
+### What was picked
+
+Rounder: the profile in [the balloon letter design](../design/balloon-letters.md#31-the-puff-profile)
+stays as picked (z0 3.0, H 14.75, reach 12, p 2). The first test plate carries no flatter A.
+Omar gave no note.
+
+**What would reverse it:** the first print's stems reading as tubes rather than foil, in Omar's
+hand.
