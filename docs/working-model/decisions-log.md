@@ -7210,7 +7210,10 @@ call 1: "Call 1 - open".
 
 ### What was picked
 
-Open. `tools/balloon_letter_poc.py --counter open` draws it. It covers the first test A, then
+Open. `tools/balloon_letter_poc.py OUT.stl --font Fredoka.ttf --glyph A --grow 2 --z0 3.0 --a 12 --p 2 --counter open`
+draws it (the tool's docstring has the `uv run` line and where the font comes from). Pass every
+flag: the tool's defaults are not the picked values yet
+([section 7](../design/balloon-letters.md#7-where-the-code-lives)). It covers the first test A, then
 the A in YARA and LANA, as the page said; other letters with a hole (R, P, 4) are not decided yet.
 Omar gave no note.
 

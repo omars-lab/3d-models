@@ -30,7 +30,8 @@ print. The seam bead and wrinkles are taste values nobody has judged yet.*
 
 We make each letter as a 3D field in Python and mesh it with marching cubes.
 
-1. Take the glyph outline from Fredoka Bold, an OFL font. Grow it 2 mm outward.
+1. Take the glyph outline from Fredoka Bold, an OFL font. Grow it 2 mm outward. On the A (and so
+   YARA and LANA) only the outer contour grows and the hole keeps the font's own size (section 3.3).
 2. For each grid point, compute `d`, the distance in from the outline.
 3. Set the half-depth from `d` with a capped quarter-ellipse profile (section 3).
 4. The body is every point with `|z| ≤ Z(x, y)`. Add the seam bead, the crimps and the
@@ -96,9 +97,9 @@ line of the stems of L, Y, A, R and N sits 12.5 to 12.8 mm in (median, check §2
 12, a stem reaches the plateau only in a strip about 1 mm wide down its middle. So our stems are
 round across, with almost no flat top, and the two faces meet at a soft crease. Branches of the
 medial axis that run into convex corners sit under 12 mm and crease more. B's values (reach 9,
-`p = 1.5`) give a flat strip about 7 mm wide, at the cost of the curvature line above. This is a
-look call: render the "A" both ways side by side before the plate (section 6). Wider strokes
-(Fredoka's `wdth` axis) would widen the plateau for either.
+`p = 1.5`) give a flat strip about 7 mm wide, at the cost of the curvature line above. Omar
+picked the rounder stems from renders of both, for the A and then YARA and LANA
+([D-136](../working-model/decisions-log.md#d-136--the-balloon-a-then-yara-and-lana-use-the-rounder-stem-profile-reach-12-mm-p-2)). Wider strokes (Fredoka's `wdth` axis) would widen the plateau for either.
 
 | Knob | Starting value | Basis |
 |---|---|---|
@@ -141,8 +142,9 @@ copyright holder of that newly derived graphic or object".
   skia-pathops). Fredoka's "R" has overlaps; B's tool refuses it without this step.
 - Pin the weight. OpenSCAD's `font="Fredoka"` gives a thinner instance than
   `font="Fredoka:style=Bold"`; A's numbers reproduce only with Bold (check §2.2).
-- Starting value: grow 2 mm. It widens strokes and rounds corners. It also shrinks counters by
-  the same amount (section 8, question 2).
+- Starting value: grow 2 mm. It widens strokes and rounds corners. Grown everywhere, it also
+  shrinks counters by the same amount and shuts the A's hole (check §2.6). So on the A only the
+  outer contour grows ([D-135](../working-model/decisions-log.md#d-135--our-balloon-a-keeps-its-hole-open)); other letters with a hole are not decided yet.
 - Our letters are 3 to 10 mm narrower than the bought ones. Fredoka's `wdth` axis (up to 125) can
   widen them. Not tried yet.
 
@@ -153,7 +155,8 @@ outline.
 
 - Body: `max(−s, |z| − Z)`. This gives the two puff faces and a straight seam band of half-height
   `z0` at the outline.
-- Seam bead: a crimped tube round the outline at `z = 0`, joined with `min`.
+- Seam bead: a crimped tube round the outline at `z = 0`, joined with `min`. On the A it runs
+  round the outer contour only; the hole gets no bead ([D-135](../working-model/decisions-log.md#d-135--our-balloon-a-keeps-its-hole-open)).
 - Wrinkles: a ripple added to `Z`, strongest a few mm in, gone on the plateau. A real foil balloon
   crimps most near the rim ([Mylar balloon geometry](https://en.wikipedia.org/wiki/Mylar_balloon_(geometry))),
   but no source gives a wavelength or an amplitude.
@@ -293,7 +296,8 @@ Today there are three scripts and two copies of the band table:
 Three files with one table is the drift the repo's "one change, one home" rule warns about.
 
 Next step, not a choice: make `tools/balloon_letter_poc.py` the one instrument. Give it the
-picked values, the ray reader, the scored plateau, the counter check, the 5 mm balance margin,
+picked values (grow 2 and the section 3.1 profile, D-136), the open hole for the A (D-135; today
+`--counter` defaults to `grow`, which shuts the hole and still reports success), the ray reader, the scored plateau, the counter check, the 5 mm balance margin,
 `--split` and `--flat` outputs, and an admesh call. Fold the formula fit into it. Then retire
 the other two scripts in the same change.
 
