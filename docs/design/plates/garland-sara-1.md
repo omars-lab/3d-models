@@ -3,9 +3,9 @@ plate: garland-sara-1
 print_log: '[[print-logs/garland-sara-1|print log]]'
 recipe: garland-sara-1.yaml
 iteration: 3
-stage: sent
-times_printed: 0
-runs: []
+stage: printed
+times_printed: 1
+runs: [2026-12-23-garland-sara-1]
 answers: "Do the flat foil-balloon garland letters print clean on the X2D at 80%, with the maker's fine top layers, and does the cord thread through?"
 kind: new
 maturity: experiment
@@ -103,6 +103,14 @@ its own ranges, starting at its own range's height, and no other piece prints fi
 |---|---|---|---|
 | HAPPY H, A, P, P, Y and SARA S, A, R, A (no carved ids; each letter is its own name) | 1. Take the pieces off the bed. 2. Look at the rounded fronts. 3. Push a piece of your cord through two letters. Is each front smooth, and does the cord go through? All good, some marks, or the cord won't go through | All good: the maker prints them flat with no supports, and these are her layers | All good: string the garland. Some marks: say where, and we look at that letter's layers. Cord won't go through: use thinner cord, or reprint that letter larger |
 
+## Judged
+
+Omar's answers to the rows of After the print, word for word, one row each, oldest first. They are written by the review-print skill's `after_print.py answer` (the hub's Judge a print page calls it); the newest answer to a row is the one that counts. A session turns them into the print record with review-print.
+
+| Row | Answer | His words | Date |
+|---|---|---|---|
+| 1 | in my words | HAPPY and SARA are good | 2026-12-27 |
+
 ## Your call
 
 - [ ] **Approve as it stands** — HAPPY and SARA at 80%, the maker's fine top layers, pink Silk+ (#F7ADA6), 230 °C
@@ -127,3 +135,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 | 2026-12-20 | sliced — iteration 2 (no word blocks; the slicer's own arrange), fits one bed, about 11 h 55 min, 191.40 g, no slicer warnings, every plate check passes | this page |
 | 2026-12-23 | sliced — iteration 3 (filament preset Bambu PLA Silk+, to match the pink Silk+ spool in AMS slot 2), about 11 h 55 min, 184.15 g, no slicer warnings | this page |
 | 2026-12-23 | sent — by `bambu print send`; spends the approval of 2026-12-23, iteration 3 @ dd3ab27625 in #F7ADA6 | this page |
+| 2026-12-27 | printed — all 368 layers, 16:03 UTC on 2026-12-23 to 04:07 UTC on 2026-12-24 in pink Silk+; Omar in chat: "HAPPY and SARA are good". Next: string the garland | [the record](../../prints/2026-12-23-garland-sara-1/index.md) |

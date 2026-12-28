@@ -20,6 +20,7 @@ One line per print, written by `python3 .claude/skills/review-print/scripts/prin
 
 - The bought flat foil-balloon letters and spacer beads at 80% print clean face up with no supports in Bambu PLA Silk+ at 230 C, with the maker's own fine layers up the rounded top. 0.4 mm nozzle, 0.20 mm base layers, Textured PEI plate. ([2026-12-24-garland-sara-2](prints/2026-12-24-garland-sara-2/index.md))
 - The bought flat foil-balloon letters at 80% (about 75 mm tall) print clean face up with no supports in Bambu PLA Silk+ at 230 C, with the maker's own fine layers up the rounded top, and a cord threads through their 4 mm tunnels and the spacer beads. Held for L and N on their first print too. 0.4 mm nozzle, 0.20 mm base layers, Textured PEI plate. ([2026-12-24-garland-lana-yara](prints/2026-12-24-garland-lana-yara/index.md))
+- The bought flat foil-balloon letters at 80% print clean face up with no supports in Bambu PLA Silk+ at 230 C, with the maker's own fine layers up the rounded top. 0.4 mm nozzle, 0.20 mm base layers, Textured PEI plate. ([2026-12-23-garland-sara-1](prints/2026-12-23-garland-sara-1/index.md))
 - A support blocker inside the ball's hollow, with supports only from the bed, gave a ball Omar called good; toys-1's ball had support grown inside it. 0.4 mm nozzle, 0.20 mm layers, Bambu PLA Basic. ([2026-11-09-ball-1](prints/2026-11-09-ball-1/index.md))
 - The 8-point fidget star's nested rings turned freely when printed with no supports; toys-1 printed it with supports on for the whole plate. 0.4 mm nozzle, 0.20 mm layers, Bambu PLA Basic. ([2026-11-08-fidget-star-1](prints/2026-11-08-fidget-star-1/index.md))
 - The Mini Twisted Dragon Egg printed clean standing up with no supports, though the slicer warned about scale tips starting in the air. 0.4 mm nozzle, 0.20 mm layers, Bambu PLA Silk. ([2026-11-07-dragon-egg-1](prints/2026-11-07-dragon-egg-1/index.md))
@@ -95,6 +96,19 @@ Written by `python3 .claude/skills/review-print/scripts/prints_page.py --write` 
 - **Photos of the print:** none. Rendered pictures from the plate page: [bed](design/plates/garland-lana-yara-media/bed.png)
 
 ![render, not a photo: bed](design/plates/garland-lana-yara-media/bed.png)
+
+### [2026-12-23-garland-sara-1](prints/2026-12-23-garland-sara-1/index.md)
+
+- **Plate:** [garland-sara-1](design/plates/garland-sara-1.md) — HAPPY BIRTHDAY SARA garland, plate 1 of 2: HAPPY and SARA
+- **Lesson:** The bought flat foil-balloon letters at 80% print clean face up with no supports in Bambu PLA Silk+ at 230 C, with the maker's own fine layers up the rounded top. 0.4 mm nozzle, 0.20 mm base layers, Textured PEI plate.
+- **Nozzle:** 0.4 mm, left nozzle, type HS01 (standard flow, hardened steel)
+- **Pieces:** 7 (7 keep)
+- **What happened:** Omar: HAPPY and SARA are good.
+- **Why:** The maker's layer ranges carried through compose, and each letter lies flat on its whole back.
+- **What it changed:** Reuse the garland recipe and preset for other names (garland-lana-yara did).
+- **Photos of the print:** none. Rendered pictures from the plate page: [bed](design/plates/garland-sara-1-media/bed.png)
+
+![render, not a photo: bed](design/plates/garland-sara-1-media/bed.png)
 
 ### [2026-11-09-ball-1](prints/2026-11-09-ball-1/index.md)
 
@@ -544,7 +558,7 @@ Written by `python3 .claude/skills/review-print/scripts/prints_page.py --write` 
 
 ![photo: all five pieces, the pegs pair pushed together at the top](prints/2026-09-26-minis-03/photos/plate-overview.jpg)
 
-37 records; 0 measured with a tool, so no bet has moved yet.
+38 records; 0 measured with a tool, so no bet has moved yet.
 
 <!-- records:end -->
 
