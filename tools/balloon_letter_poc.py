@@ -21,6 +21,8 @@ Run:  uv run --with numpy --with scikit-image python tools/balloon_letter_poc.py
       uv run --with numpy --with scikit-image --with fonttools --with skia-pathops \
           python tools/balloon_letter_poc.py OUT.stl --font Fredoka.ttf --glyph A --grow 2
 Options: --voxel 0.3  --no-seam  --no-wrinkles  --flat (lying flat: no foot cut)
+         --counter open|sealed (the hole in A or R: keep it at the font's size with no bead, or
+         fill it with a dip each side; the default grows it shut, as before)
 The font is not in git: fetch an OFL font into a scratch folder and pass its path.
 """
 from __future__ import annotations
@@ -209,6 +211,13 @@ def parse_args():
     ap.add_argument("--flat", action="store_true", help="lying flat: no foot cut")
     ap.add_argument("--no-seam", action="store_true")
     ap.add_argument("--no-wrinkles", action="store_true")
+    ap.add_argument("--counter", choices=("grow", "open", "sealed"), default="grow",
+                    help="the hole in A, R and the like: grow (the grow shrinks it, as before), "
+                         "open (only the outer contour grows, no bead in the hole), or sealed "
+                         "(filled, with a dimple each side)")
+    ap.add_argument("--dimple-floor", type=float, default=2.0,
+                    help="sealed counter: the dimple's floor sits at the profile's height this "
+                         "many mm in from an edge")
     return ap.parse_args()
 
 
@@ -236,6 +245,16 @@ def load_outline(args):
     return loops
 
 
+def split_counters(loops):
+    """The outer loops and the counters (a loop that starts inside another loop)."""
+    outers, counters = [], []
+    for i, lp in enumerate(loops):
+        others = [o for j, o in enumerate(loops) if j != i]
+        inside = bool(others) and outline_fields(others, lp[:1])[0][0] > 0
+        (counters if inside else outers).append(lp)
+    return outers, counters
+
+
 def build_field(args, loops):
     """The 3D field (negative inside), its grid, and the foot cut height (None if flat)."""
     loop = np.concatenate(loops)
@@ -244,12 +263,32 @@ def build_field(args, loops):
     ys = np.arange(loop[:, 1].min() - grow - pad, loop[:, 1].max() + grow + pad, vx)
     zs = np.arange(-(args.h + 3.0), args.h + 3.0 + vx, vx)
     gx, gy = np.meshgrid(xs, ys, indexing="ij")
-    sd, arc = outline_fields(loops, np.stack([gx.ravel(), gy.ravel()], 1))
+    grid = np.stack([gx.ravel(), gy.ravel()], 1)
+    sd, arc = outline_fields(loops, grid)
     sd = sd.reshape(gx.shape) + grow  # growing the outline by g adds g to the signed distance
     arc = arc.reshape(gx.shape)
+    outers, counters = split_counters(loops)
+    sd_bead = sd  # the bead follows every edge it is given
+    dimple = None
+    if counters and args.counter != "grow":
+        # Distance from the outer contour alone, grown: the counters are not in it.
+        sd_o = outline_fields(outers, grid)[0].reshape(gx.shape) + grow
+        # Distance out of the counters, not grown: positive in the ink, negative in a hole.
+        sd_c = -outline_fields(counters, grid)[0].reshape(gx.shape)
+        if args.counter == "open":
+            sd = np.minimum(sd_o, sd_c)  # the hole keeps the font's own size
+        else:
+            sd = sd_o  # the hole is filled
+            dimple = np.maximum(sd_c, 0) + args.dimple_floor
+        sd_bead = sd_o  # no bead round the hole
+        log("counter", mode=args.counter, counters=len(counters),
+            dimple_floor_mm=args.dimple_floor if dimple is not None else "-")
     log("distance_field", nx=len(xs), ny=len(ys), nz=len(zs), max_inside_mm=f"{sd.max():.2f}")
 
     z_top = puff(np.maximum(sd, 0), args.z0, args.h, args.a, args.p)
+    if dimple is not None:
+        # Sealed: the face dips where the hole was, as far as the profile does that far from an edge.
+        z_top = np.minimum(z_top, puff(dimple, args.z0, args.h, args.a, args.p))
     # Wrinkle bands: a soft ripple along the outline, strongest a few mm in, gone on the plateau.
     # Taste knobs, not measured: 8 mm wavelength, 0.5 mm amplitude, centred 3 mm in.
     if not args.no_wrinkles:
@@ -263,7 +302,7 @@ def build_field(args, loops):
     # Taste knobs, not measured: radius 1.2 mm, centre 0.3 mm outside, 3 mm pitch, +-25%.
     if not args.no_seam:
         r = 1.2 * (1 + 0.25 * np.sin(2 * np.pi * arc / 3.0))
-        bead = np.sqrt((sd[:, :, None] + 0.3) ** 2 + zs[None, None, :] ** 2) - r[:, :, None]
+        bead = np.sqrt((sd_bead[:, :, None] + 0.3) ** 2 + zs[None, None, :] ** 2) - r[:, :, None]
         F = np.minimum(F, bead)
         log("seam", radius_mm=1.2, offset_out_mm=0.3, crimp_pitch_mm=3.0)
 
