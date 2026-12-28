@@ -125,8 +125,8 @@ def _flatten_pen(glyphset, step: float):
     return Flatten()
 
 
-def glyph_loops(font_path: str, char: str, wght: float, step: float):
-    """Flatten one glyph of a (variable) TrueType font into closed point loops, font units."""
+def _font_instance(font_path: str, wght: float):
+    """The font at one weight, overlaps removed."""
     from fontTools.ttLib import TTFont
     from fontTools.ttLib.removeOverlaps import removeOverlaps
 
@@ -140,10 +140,43 @@ def glyph_loops(font_path: str, char: str, wght: float, step: float):
     # Variable fonts often draw a letter as overlapping pieces (Fredoka's R does);
     # merge them into clean outlines first (fontTools' own tool, needs skia-pathops).
     removeOverlaps(font)
+    return font
+
+
+def _char_loops(font, char: str, step: float):
+    """One character's closed point loops and its advance width, font units."""
     gs = font.getGlyphSet()
+    name = font.getBestCmap()[ord(char)]
     pen = _flatten_pen(gs, step)
-    gs[font.getBestCmap()[ord(char)]].draw(pen)
-    return pen.loops
+    gs[name].draw(pen)
+    return pen.loops, gs[name].width
+
+
+def glyph_loops(font_path: str, char: str, wght: float, step: float):
+    """Flatten one glyph of a (variable) TrueType font into closed point loops, font units."""
+    return _char_loops(_font_instance(font_path, wght), char, step)[0]
+
+
+def text_loops(font_path: str, text: str, wght: float, cap_mm: float):
+    """A carved id as closed loops in mm, centred on (0, 0): lines split at '/', each centred,
+    capitals cap_mm tall. Returns the loops and the block's (width, height) in mm."""
+    font = _font_instance(font_path, wght)
+    cap = getattr(font["OS/2"], "sCapHeight", 0) or 0.7 * font["head"].unitsPerEm
+    k = cap_mm / cap
+    lines = text.split("/")
+    pitch = 1.45 * cap_mm  # line to line, mm
+    out = []
+    for i, line in enumerate(lines):
+        x, row = 0.0, []
+        for ch in line:
+            loops, adv = _char_loops(font, ch, cap / 40)
+            row += [lp + [x, 0.0] for lp in loops]
+            x += adv
+        y = ((len(lines) - 1) / 2 - i) * pitch - cap_mm / 2
+        out += [(lp - [x / 2, 0.0]) * k + [0.0, y] for lp in row]
+    allp = np.concatenate(out)
+    size = allp.max(0) - allp.min(0)
+    return [lp - (allp.max(0) + allp.min(0)) / 2 for lp in out], size
 
 
 def outline_fields(loops, pts: np.ndarray, chunk: int = 20000):
@@ -202,10 +235,11 @@ def parse_args():
     ap.add_argument("--wght", type=float, default=700)
     ap.add_argument("--height", type=float, default=86.6, help="outline height after growing, mm")
     ap.add_argument("--grow", type=float, default=0.0, help="grow the glyph outline outward, mm")
-    ap.add_argument("--z0", type=float, default=3.2)
+    # The picked profile (D-136): z0 3.0, H 14.75, reach 12, p 2.
+    ap.add_argument("--z0", type=float, default=3.0)
     ap.add_argument("--h", type=float, default=14.75)
-    ap.add_argument("--a", type=float, default=9.0)
-    ap.add_argument("--p", type=float, default=1.5)
+    ap.add_argument("--a", type=float, default=12.0)
+    ap.add_argument("--p", type=float, default=2.0)
     ap.add_argument("--foot-depth", type=float, default=20.0,
                     help="wanted front-to-back depth of the flat foot, mm")
     ap.add_argument("--flat", action="store_true", help="lying flat: no foot cut")
@@ -218,6 +252,17 @@ def parse_args():
     ap.add_argument("--dimple-floor", type=float, default=2.0,
                     help="sealed counter: the dimple's floor sits at the profile's height this "
                          "many mm in from an edge")
+    ap.add_argument("--half", choices=("front", "back"),
+                    help="one half, split at the seam, written seam face down (the foot stays)")
+    ap.add_argument("--pins", type=int, default=2,
+                    help="halves: pin holes in the seam face, placed where the letter is deepest")
+    ap.add_argument("--pin-hole", type=float, default=2.2,
+                    help="pin hole diameter, mm (a 1.75 mm filament pin with room for glue)")
+    ap.add_argument("--pin-depth", type=float, default=5.0, help="pin hole depth into each half, mm")
+    ap.add_argument("--carve", help="an id cut into the bed face (the foot, or a half's seam face), "
+                                    "its lines split by spaces, e.g. 'LT1/1 2'")
+    ap.add_argument("--carve-height", type=float, default=4.0, help="carved id letter height, mm")
+    ap.add_argument("--carve-depth", type=float, default=0.6, help="carved id depth, mm")
     return ap.parse_args()
 
 
@@ -328,11 +373,119 @@ def build_field(args, loops):
         cut_y = loop[:, 1].min() - grow + c
         F = np.maximum(F, (cut_y - gy)[:, :, None])
         log("foot_cut", cut_in_mm=f"{c:.2f}", cut_y=f"{cut_y:.2f}")
+    if args.half:
+        sgn = 1.0 if args.half == "front" else -1.0
+        F = np.maximum(F, -sgn * zs[None, None, :])  # keep one side of the seam plane z = 0
+        log("half", side=args.half)
+        F = cut_half_marks(args, F, sd, xs, ys, zs, cut_y, sgn)
+    elif args.carve:
+        F = cut_foot_id(args, F, xs, ys, zs, cut_y)
     return F, (xs[0], ys[0], zs[0]), cut_y
 
 
+def _id_sd(args, u: np.ndarray, v: np.ndarray):
+    """The carved id's signed distance (positive in the letters) on a face grid, where u is the
+    reader's right and v the reader's up, in mm from the id's centre. Also the id's loops."""
+    loops, size = text_loops(args.font, args.carve, args.wght, args.carve_height)
+    pts = np.stack([u.ravel(), v.ravel()], 1)
+    sd = np.full(len(pts), -1e3)
+    near = (np.abs(pts[:, 0]) < size[0] / 2 + 1) & (np.abs(pts[:, 1]) < size[1] / 2 + 1)
+    sd[near] = outline_fields(loops, pts[near])[0]
+    return sd.reshape(u.shape), loops, size
+
+
+def _fits(room: np.ndarray, coords, loops, centre, margin: float) -> float:
+    """The least room (mm, from a distance map over `coords`) under any point of the id's
+    outline placed at `centre`; the id fits when it is at least `margin`."""
+    a, b = coords
+    pts = np.concatenate(loops) + np.asarray(centre)
+    ia = np.clip(np.searchsorted(a, pts[:, 0]), 0, len(a) - 1)
+    ib = np.clip(np.searchsorted(b, pts[:, 1]), 0, len(b) - 1)
+    return float(room[ia, ib].min())
+
+
+def cut_foot_id(args, F, xs, ys, zs, cut_y):
+    """Cut the id into the foot, the face the standing letter prints on. Seen from below, the
+    reader's right is +x and up is +z, so the id reads the right way round on the bed face."""
+    from scipy.ndimage import distance_transform_edt
+
+    iy = int(np.searchsorted(ys, cut_y + args.voxel))
+    solid = F[:, iy, :] < 0  # the foot's footprint, in (x, z)
+    room = distance_transform_edt(solid) * args.voxel
+    i, k = np.unravel_index(int(room.argmax()), room.shape)
+    centre = (xs[i], zs[k])
+    gu, gv = np.meshgrid(xs - centre[0], zs - centre[1], indexing="ij")
+    sd_t, loops, size = _id_sd(args, gu, gv)
+    least = _fits(room, (xs, zs), loops, centre, 1.0)
+    log("carve", face="foot", text=args.carve, size_mm=f"{size[0]:.1f}x{size[1]:.1f}",
+        centre=f"{centre[0]:.1f},{centre[1]:.1f}", least_room_mm=f"{least:.2f}")
+    if least < 1.0:
+        raise SystemExit(f"ev=poc_failed reason=id_does_not_fit face=foot least_room_mm={least:.2f} "
+                         "fix=a smaller --carve-height, or a shorter id form (D-114)")
+    # The pocket: the id's letters, from below the foot up to carve_depth into it.
+    lo, hi = cut_y - 1.0, cut_y + args.carve_depth
+    slab = np.abs(ys - (lo + hi) / 2) - (hi - lo) / 2
+    pocket = np.maximum(-sd_t[:, None, :], slab[None, :, None])
+    return np.maximum(F, -pocket)
+
+
+def cut_half_marks(args, F, sd, xs, ys, zs, cut_y, sgn):
+    """On a half's seam face: the id where the letter is widest, then pin holes where it is
+    deepest, clear of the id and of each other. Seen from the seam face (outside the half), the
+    reader's up is +y and right is -x on the front half, +x on the back half."""
+    from scipy.ndimage import distance_transform_edt
+
+    room = np.where(sd > 0, sd, 0.0)  # mm in from the letter's edge, on the seam plane
+    if cut_y is not None:
+        room = np.where(ys[None, :] > cut_y + 2.0, room, 0.0)
+    gx, gy = np.meshgrid(xs, ys, indexing="ij")
+    taken = np.zeros_like(room, bool)
+    if args.carve:
+        i, j = np.unravel_index(int(room.argmax()), room.shape)
+        centre = (xs[i], ys[j])
+        right = -sgn
+        sd_t, loops, size = _id_sd(args, right * (gx - centre[0]), gy - centre[1])
+        rm = distance_transform_edt(room > 0) * args.voxel
+        least = _fits(rm, (xs, ys), [lp * [right, 1.0] for lp in loops], centre, 1.0)
+        log("carve", face="seam", text=args.carve, size_mm=f"{size[0]:.1f}x{size[1]:.1f}",
+            centre=f"{centre[0]:.1f},{centre[1]:.1f}", least_room_mm=f"{least:.2f}")
+        if least < 1.0:
+            raise SystemExit(f"ev=poc_failed reason=id_does_not_fit face=seam least_room_mm={least:.2f} "
+                             "fix=a smaller --carve-height")
+        lo, hi = -1.0, args.carve_depth  # measured into the half from the seam plane
+        slab = np.abs(sgn * zs - (lo + hi) / 2) - (hi - lo) / 2
+        F = np.maximum(F, -np.maximum(-sd_t[:, :, None], slab[None, None, :]))
+        taken = np.hypot(gx - centre[0], gy - centre[1]) < np.hypot(*size) / 2 + 4.0
+    r = args.pin_hole / 2
+    holes = []
+    for _ in range(args.pins):
+        free = room.copy()
+        free[taken] = 0
+        for hx, hy in holes:
+            free[np.hypot(gx - hx, gy - hy) < 25.0] = 0  # pins this far apart, or the halves can turn
+        i, j = np.unravel_index(int(free.argmax()), free.shape)
+        if free[i, j] < r + 3.0:
+            raise SystemExit(f"ev=poc_failed reason=no_room_for_pin pins_placed={len(holes)} "
+                             "fix=fewer --pins or a smaller --pin-hole")
+        holes.append((xs[i], ys[j]))
+    for hx, hy in holes:
+        lo, hi = -1.0, args.pin_depth
+        slab = np.abs(sgn * zs - (lo + hi) / 2) - (hi - lo) / 2
+        ring = np.hypot(gx - hx, gy - hy) - r
+        F = np.maximum(F, -np.maximum(ring[:, :, None], slab[None, None, :]))
+    log("pins", holes=";".join(f"{hx:.1f},{hy:.1f}" for hx, hy in holes),
+        diameter_mm=args.pin_hole, depth_mm=args.pin_depth)
+    return F
+
+
+# The surface is taken a hair inside zero: the field is built from max() of planes and distances,
+# so it is exactly 0 at many grid points (the foot cut, the seam plane), and marching cubes there
+# makes zero-length edges and triangles that the slicer reads as open (design section 5).
+LEVEL = -1e-3
+
+
 def mesh_field(F, origin, vx, marching_cubes):
-    verts, faces, _, _ = marching_cubes(F.astype(np.float32), level=0.0, spacing=(vx, vx, vx))
+    verts, faces, _, _ = marching_cubes(F.astype(np.float32), level=LEVEL, spacing=(vx, vx, vx))
     verts += np.array(origin)
     # Make the faces wind outward: the enclosed volume must come out positive.
     tv = verts[faces]
@@ -344,6 +497,23 @@ def mesh_field(F, origin, vx, marching_cubes):
     size = verts.max(0) - verts.min(0)
     log("size_mm", width=f"{size[0]:.1f}", height=f"{size[1]:.1f}", depth=f"{size[2]:.1f}")
     return verts, faces
+
+
+def weld(verts, faces):
+    """Join vertices that share a position and drop the triangles that collapse, as the slicer
+    reads the file: it joins by position, so a mesh closed only by index can read as open there
+    (the design's section 5: the Y read manifold = no with 4 open edges)."""
+    key = np.round(verts / 1e-5).astype(np.int64)
+    _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    inv = inv.ravel()
+    f = inv[faces]
+    keep = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])
+    v = verts[first]
+    tri = v[f[keep]]
+    area = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1) / 2
+    log("weld", joined=len(verts) - len(v), collapsed=int((~keep).sum()),
+        zero_area_left=int((area < 1e-10).sum()))
+    return v, f[keep]
 
 
 def check_closed(faces) -> bool:
@@ -411,6 +581,18 @@ def report_overhang(verts, faces, cut_y, vx):
             area_mm2=f"{area[steep].sum():.0f}", of_total_mm2=f"{area.sum():.0f}")
 
 
+def print_pose(args, verts, faces):
+    """Turn the letter the way it prints, z up: standing on its foot, or a half on its seam face.
+    Both turns are rotations, so a carved id still reads the right way round."""
+    x, y, z = verts.T
+    if args.half == "back":
+        verts = np.stack([-x, y, -z], 1)  # half a turn about y: the seam face goes down
+    elif not args.half and not args.flat:
+        verts = np.stack([x, -z, y], 1)  # a quarter turn about x: the letter's height becomes z
+    log("pose", way=args.half and f"{args.half}_half_seam_down" or ("flat" if args.flat else "standing"))
+    return verts, faces
+
+
 def write_stl(path, verts, faces):
     tri = verts[faces]
     n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
@@ -442,14 +624,20 @@ def main() -> int:
         log("poc_failed", reason="foot_depth_out_of_range", foot_depth_mm=args.foot_depth,
             fix=f"pick a depth from {2 * args.z0:g} to {2 * args.h:g} mm (2*z0 to 2*h)")
         return 1
+    if (args.half or args.carve) and not args.font:
+        log("poc_failed", reason="needs_font", fix="--half and --carve need --font")
+        return 1
     F, origin, cut_y = build_field(args, loops)
     verts, faces = mesh_field(F, origin, args.voxel, marching_cubes)
+    verts, faces = weld(verts, faces)
     ok = check_closed(faces)
-    if cut_y is not None:
+    if cut_y is not None and not args.half:
         ok &= check_foot(verts, faces, cut_y, args.voxel)
-    ok &= check_bands(verts, args, loops, cut_y)
-    report_overhang(verts, faces, cut_y, args.voxel)
-    write_stl(args.out, verts, faces)
+    mirror = np.array([1.0, 1.0, -1.0 if args.half == "back" else 1.0])
+    ok &= check_bands(verts * mirror, args, loops, cut_y)
+    if not args.half:
+        report_overhang(verts, faces, cut_y, args.voxel)
+    write_stl(args.out, *print_pose(args, verts, faces))
     if not ok:
         log("poc_failed", reason="a check above failed")
         return 1
