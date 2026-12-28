@@ -276,8 +276,8 @@ Before the plate goes on its review page:
    page settles both looks (section 3.1).
    The page: [the A's hole and stem shape](../working-model/feedback-requests/2026-12-28-balloon-a-look.md),
    drawn with `tools/balloon_letter_poc.py --counter open|sealed`.
-   **Decided 2026-12-28:** the hole stays open ([D-135](../working-model/decisions-log.md#d-135--our-balloon-a-keeps-its-hole-open))
-   and the stems use the rounder profile, reach 12, `p = 2` ([D-136](../working-model/decisions-log.md#d-136--our-balloon-letters-use-the-rounder-stem-profile-reach-12-mm-p-2)).
+   **Decided 2026-12-28,** for the first test A, then YARA and LANA: the hole stays open ([D-135](../working-model/decisions-log.md#d-135--our-balloon-a-keeps-its-hole-open))
+   and the stems use the rounder profile, reach 12, `p = 2` ([D-136](../working-model/decisions-log.md#d-136--the-balloon-a-then-yara-and-lana-use-the-rounder-stem-profile-reach-12-mm-p-2)).
 2. Each piece carries a carved id on its foot or seam face, so the questions name pieces by id.
 3. Slice in Bambu Studio for the X2D, 0.4 mm nozzle. Record time and grams for each piece.
 4. Put the plate on a review page for approval (`prioritize-prints`), then `send-plate`.

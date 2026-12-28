@@ -7210,13 +7210,14 @@ call 1: "Call 1 - open".
 
 ### What was picked
 
-Open. `tools/balloon_letter_poc.py --counter open` draws it. Every letter with a hole (A, R, the
-bowls of P and 4) follows the same rule unless a print says otherwise. Omar gave no note.
+Open. `tools/balloon_letter_poc.py --counter open` draws it. It covers the first test A, then
+the A in YARA and LANA, as the page said; other letters with a hole (R, P, 4) are not decided yet.
+Omar gave no note.
 
 **What would reverse it:** the standing A on the first test plate showing support marks inside the
 hole that cannot be cleaned, or the hole printing too small to read.
 
-## D-136 — Our balloon letters use the rounder stem profile (reach 12 mm, p 2)
+## D-136 — The balloon A, then YARA and LANA, use the rounder stem profile (reach 12 mm, p 2)
 
 Omar, 2026-12-28, on [the A's hole and stem shape](feedback-requests/2026-12-28-balloon-a-look.md),
 call 2: "call 2 rounder".
@@ -7231,8 +7232,8 @@ call 2: "call 2 rounder".
 ### What was picked
 
 Rounder: the profile in [the balloon letter design](../design/balloon-letters.md#31-the-puff-profile)
-stays as picked (z0 3.0, H 14.75, reach 12, p 2). The first test plate carries no flatter A.
-Omar gave no note.
+stays as picked (z0 3.0, H 14.75, reach 12, p 2) for the first test A, then YARA and LANA, as
+the page said. The first test plate carries no flatter A. Omar gave no note.
 
 **What would reverse it:** the first print's stems reading as tubes rather than foil, in Omar's
 hand.

@@ -96,6 +96,6 @@ is slanted to the leg, so the leg looks wider than it is.*
 - [ ] 3. Print both
 - Notes:
 
-**Decided 2026-12-28:** 1. Rounder → [D-136](../decisions-log.md#d-136--our-balloon-letters-use-the-rounder-stem-profile-reach-12-mm-p-2)
+**Decided 2026-12-28:** 1. Rounder → [D-136](../decisions-log.md#d-136--the-balloon-a-then-yara-and-lana-use-the-rounder-stem-profile-reach-12-mm-p-2)
 
 Background: [the balloon letter design](../../design/balloon-letters.md), sections 3.1 and 6.
