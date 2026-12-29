@@ -70,7 +70,7 @@ PAGES_WORKTREE := $(ROOT_DIR)/.gh-pages
 # deploy a gallery with no studio pages in it.
 DEPLOY_PATHS = index.html status.html $(LAB_PAGES) assets build/images build/stls build/orb-breakdown build/bikar-ref.txt src LICENSE README.md docs/prints.md prints-manifest.json status-manifest.json
 
-.PHONY: prints-manifest status-manifest validate-status cookie-cutters orbs orb-breakdown-index bikar-stamp bricks coasters coupons validate-coupons pattern-sets lab lego-lab lab-vendor lab-smoke web-images deploy setup-hooks site experiences validate-use-cases use-case-links validate-docs validate-pointers validate-catalog validate-counts validate-timelapse validate-prints validate-constructions validate-hooks validate-branch-guard validate-site-graph site-graph validate validate-strict validate-parity validate-secrets local.ci local.ci-strict local.ci-parity bambu-doctor bambu-discover bambu-typecheck validate-env bambu-flags validate-bambu-flags validate-reflect validate-coaster-pictures cookbook validate-cookbook
+.PHONY: turntable turntable-selftest prints-manifest status-manifest validate-status cookie-cutters orbs orb-breakdown-index bikar-stamp bricks coasters coupons validate-coupons pattern-sets lab lego-lab lab-vendor lab-smoke web-images deploy setup-hooks site experiences validate-use-cases use-case-links validate-docs validate-pointers validate-catalog validate-counts validate-timelapse validate-prints validate-constructions validate-hooks validate-branch-guard validate-site-graph site-graph validate validate-strict validate-parity validate-secrets local.ci local.ci-strict local.ci-parity bambu-doctor bambu-discover bambu-typecheck validate-env bambu-flags validate-bambu-flags validate-reflect validate-coaster-pictures cookbook validate-cookbook
 
 # One-time per clone: route git hooks to the tracked .githooks/ dir
 # (pre-commit dispatches .githooks/pre-commit.d/: gitleaks secret scan,
@@ -1150,3 +1150,13 @@ balloon-own-1:
 	test "$$(grep -o 'holes=[^ ]*' $(BALLOON_OUT)/a-half-front.log)" = "$$(grep -o 'holes=[^ ]*' $(BALLOON_OUT)/a-half-back.log)" || { echo 'ev=pins_do_not_meet fix=see tools/balloon_letter_poc.py cut_half_marks'; exit 1; }
 	$(BALLOON_POC) $(BALLOON_OUT)/y-standing.stl $(BALLOON_FONT) --glyph Y --carve 'LT1/Y'
 	shasum -a 256 $(BALLOON_OUT)/*.stl
+
+# A slow turntable of one model, as an animated AVIF (72 frames, smooth), a WebP fallback (every
+# 4th frame) and a still, for the portfolio's 3D Model Gallery card (docs/guides/turntable.md).
+# Output goes to build/turntable/ (gitignored); the portfolio keeps its own copy. Needs `make orbs` first for StarOrb.stl.
+# The Star Orb looks the same after half a turn, so the loop is half a turn.
+turntable:
+	cd ${ROOT_DIR} && tools/turntable.py render build/stls/StarOrb.stl --out build/turntable/star-orb --frames 72 --size 240 --seconds 6 --symmetry 2 --quality 50 --avif 32 --webp-every 4
+
+turntable-selftest:
+	cd ${ROOT_DIR} && tools/turntable.py selftest
