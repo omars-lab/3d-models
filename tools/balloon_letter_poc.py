@@ -433,6 +433,9 @@ def cut_foot_id(args, F, xs, ys, zs, cut_y):
     return np.maximum(F, -pocket)
 
 
+ID_KEEP_MM = 11.0  # the pins stay this far from the id's centre on a half's seam face
+
+
 def cut_half_marks(args, F, sd, xs, ys, zs, cut_y, sgn):
     """On a half's seam face: the id where the letter is widest, then pin holes where it is
     deepest, clear of the id and of each other. Seen from the seam face (outside the half), the
@@ -443,12 +446,17 @@ def cut_half_marks(args, F, sd, xs, ys, zs, cut_y, sgn):
     if cut_y is not None:
         room = np.where(ys[None, :] > cut_y + 2.0, room, 0.0)
     gx, gy = np.meshgrid(xs, ys, indexing="ij")
-    taken = np.zeros_like(room, bool)
+    # The id's place depends on the letter alone, and the pins keep clear of a fixed circle round
+    # it whether or not this half carries an id, so both halves of a letter get the same pins.
+    i, j = np.unravel_index(int(room.argmax()), room.shape)
+    centre = (xs[i], ys[j])
+    taken = np.hypot(gx - centre[0], gy - centre[1]) < ID_KEEP_MM
     if args.carve:
-        i, j = np.unravel_index(int(room.argmax()), room.shape)
-        centre = (xs[i], ys[j])
         right = -sgn
         sd_t, loops, size = _id_sd(args, right * (gx - centre[0]), gy - centre[1])
+        if np.hypot(*size) / 2 + 2.0 > ID_KEEP_MM:
+            raise SystemExit(f"ev=poc_failed reason=id_too_big_for_its_place size_mm={size[0]:.1f}x{size[1]:.1f} "
+                             f"keep_mm={ID_KEEP_MM} fix=a smaller --carve-height or a shorter id")
         rm = distance_transform_edt(room > 0) * args.voxel
         least = _fits(rm, (xs, ys), [lp * [right, 1.0] for lp in loops], centre, 1.0)
         log("carve", face="seam", text=args.carve, size_mm=f"{size[0]:.1f}x{size[1]:.1f}",
@@ -459,7 +467,6 @@ def cut_half_marks(args, F, sd, xs, ys, zs, cut_y, sgn):
         lo, hi = -1.0, args.carve_depth  # measured into the half from the seam plane
         slab = np.abs(sgn * zs - (lo + hi) / 2) - (hi - lo) / 2
         F = np.maximum(F, -np.maximum(-sd_t[:, :, None], slab[None, None, :]))
-        taken = np.hypot(gx - centre[0], gy - centre[1]) < np.hypot(*size) / 2 + 4.0
     r = args.pin_hole / 2
     holes = []
     for _ in range(args.pins):
