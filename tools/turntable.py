@@ -45,11 +45,12 @@ def load_stl(path: Path) -> np.ndarray:
     data = path.read_bytes()
     if len(data) >= 84:
         n = struct.unpack_from("<I", data, 80)[0]
-        if 84 + 50 * n == len(data):
+        # some exporters add bytes at the end; ASCII text read as a count is far too big to fit
+        if n and 84 + 50 * n <= len(data):
             rec = np.frombuffer(data, dtype=np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]),
                                 count=n, offset=84)
             return rec["v"].astype(np.float64)
-    text = data.decode("ascii", errors="strict")
+    text = data.decode("ascii", errors="replace")  # the model's name can hold any character
     verts = [list(map(float, line.split()[1:4])) for line in text.splitlines() if line.strip().startswith("vertex")]
     if not verts or len(verts) % 3:
         raise SystemExit(f"{path}: not an STL this tool can read (no whole triangles found)")
@@ -92,14 +93,20 @@ def frame(tris: np.ndarray, angle: float, tilt: float, size: int, color: np.ndar
     return img.resize((size, size), Image.LANCZOS)
 
 
-def normalise(tris: np.ndarray, up: str) -> np.ndarray:
+def normalise(tris: np.ndarray, up: str, sym: int = 1) -> np.ndarray:
     """Centre the model, put its `up` axis upright, and scale it to fit a unit circle as it turns."""
     axes = {"z": [0, 2, 1], "y": [0, 1, 2], "x": [1, 0, 2]}
     t = tris[..., axes[up]]
     if up != "y":
         t = t * [1, 1, -1]  # swapping two axes mirrors the model; flipping the depth undoes that
     lo, hi = t.reshape(-1, 3).min(0), t.reshape(-1, 3).max(0)
-    t = t - (lo + hi) / 2
+    mid = (lo + hi) / 2
+    if sym > 1:
+        # The spin must be about the model's own symmetry axis or the loop jumps, and the middle of the
+        # box is off that axis when sym is odd (a triangle). The surface's centroid is always on it.
+        area = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1)
+        mid[[0, 2]] = np.average(t.mean(axis=1), axis=0, weights=area)[[0, 2]]
+    t = t - mid
     reach = np.sqrt((t.reshape(-1, 3) ** 2).sum(1)).max()
     return t / reach
 
@@ -117,7 +124,7 @@ def render(stl: Path, out: Path, *, frames: int, size: int, seconds: float, tilt
         raise SystemExit(f"--webp-every must divide --frames ({frames}) evenly, got {webp_every}")
     if avif_quality is not None and not features.check("avif"):
         raise SystemExit("this Pillow cannot write AVIF: Pillow 11.3 or later from PyPI has it built in")
-    tris = normalise(load_stl(stl), up)
+    tris = normalise(load_stl(stl), up, sym)
     log("turntable_start", stl=stl.name, triangles=len(tris), frames=frames, size=size, symmetry=sym)
     imgs = [frame(tris, 2 * math.pi * k / (frames * sym), math.radians(tilt_deg), size, rgb) for k in range(frames)]
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -136,6 +143,15 @@ def render(stl: Path, out: Path, *, frames: int, size: int, seconds: float, tilt
     log("turntable_done", loop=loop, loop_kb=loop.stat().st_size // 1024, still_kb=still.stat().st_size // 1024,
         avif_kb=avif_kb, frame_ms=ms, webp_frame_ms=ms * webp_every)
     return loop, still
+
+
+def reads_as(path: Path, tris: np.ndarray) -> bool:
+    """For the selftest: does the file load as these triangles?"""
+    try:
+        got = load_stl(path)
+    except (ValueError, SystemExit):  # a UnicodeDecodeError is a ValueError
+        return False
+    return got.shape == tris.shape and np.allclose(got, tris)
 
 
 def selftest() -> int:
@@ -159,6 +175,15 @@ def selftest() -> int:
         checks = []
         checks.append(("binary STL reads 12 triangles", len(load_stl(b)) == 12))
         checks.append(("ASCII STL reads the same triangles", np.allclose(load_stl(a), load_stl(b))))
+        odd = td / "odd.stl"
+        odd.write_bytes(b.read_bytes() + b"\xff\xff")
+        checks.append(("bytes after the last triangle are ignored", reads_as(odd, tris)))
+        odd.write_bytes(a.read_bytes().replace(b"solid c", b"solid caf\xc3\xa9"))
+        checks.append(("an accent in an ASCII STL's name is fine", reads_as(odd, tris)))
+        ring = np.array([[math.cos(2 * math.pi * k / 3), math.sin(2 * math.pi * k / 3)] for k in range(3)])
+        prism = normalise(np.array([np.column_stack([ring, [z] * 3]) for z in (0, 1)]), "z", sym=3)
+        checks.append(("--symmetry 3 turns a 3-sided model about its own axis",
+                       np.ptp(np.hypot(prism[..., 0], prism[..., 2])) < 1e-9))
         n = normalise(load_stl(b), "z")
         checks.append(("model is centred and fits the unit circle",
                        abs(n.reshape(-1, 3).mean(0)).max() < 1e-9 and abs(np.sqrt((n.reshape(-1, 3) ** 2).sum(1)).max() - 1) < 1e-9))
