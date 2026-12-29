@@ -41,6 +41,10 @@ tool draws the model itself with numpy and Pillow: it sorts the triangles back t
 each one flat, draws at three times the size and shrinks the picture so the edges are smooth. The
 background is transparent, so the picture sits on a light or dark card.
 
+It suits models made of many small triangles, such as the orbs. A model with large flat faces (a coaster,
+a letter, a brick) can come out wrong: a step in brightness across a face, or a part hidden behind the
+face it stands on. Look at the picture before you use it.
+
 ## Where the pictures go
 
 `build/` is gitignored, so the pictures are not kept in this repo. The portfolio keeps its own copy
