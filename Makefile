@@ -1134,8 +1134,8 @@ local-links:
 # not committed; the recipe pins each one's sha256, and the mesher is deterministic.
 FREDOKA_URL = https://github.com/google/fonts/raw/eda3fe521878f70de0e2d91fd6d800f93f8c4758/ofl/fredoka/Fredoka%5Bwdth,wght%5D.ttf
 FREDOKA_SHA = 2ba02e68b152868aef9ba28e24b3648c7d457fe6f25c761f2c2c53fb61a73fc8
-# The packages are held to the day the recipe's sha256s were written: a later one may mesh differently.
-BALLOON_POC = uv run -q --exclude-newer 2026-12-29T00:14:42Z --with numpy --with scikit-image --with fonttools --with skia-pathops --with scipy python $(ROOT_DIR)/tools/balloon_letter_poc.py
+# Python and the packages are held to the ones that wrote the recipe's sha256s: a later one may mesh differently.
+BALLOON_POC = uv run -q --python 3.14.7 --exclude-newer 2026-12-29T00:14:42Z --with numpy --with scikit-image --with fonttools --with skia-pathops --with scipy python $(ROOT_DIR)/tools/balloon_letter_poc.py
 BALLOON_OUT = $(ROOT_DIR)/build/balloon-own-1
 BALLOON_FONT = --font $(ROOT_DIR)/build/fonts/Fredoka.ttf --grow 2
 .PHONY: balloon-own-1
