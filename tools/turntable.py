@@ -3,16 +3,16 @@
 # requires-python = ">=3.10"
 # dependencies = ["numpy>=1.26", "pillow>=11.3"]
 # ///
-"""Draw a model as a slow turntable: an animated WebP that spins it once, plus a still.
+"""Draw a model as a slow turntable: a looping picture plus a still.
 
 The portfolio's 3D Model Gallery card shows one of these, so a visitor sees the model is a real
 3D object, not a flat icon. Any STL from build/stls/ works:
 
-    tools/turntable.py render build/stls/StarOrb.stl --out docs/media/turntable/star-orb
+    tools/turntable.py render build/stls/StarOrb.stl --out build/turntable/star-orb
     tools/turntable.py selftest
 
-`render` writes <out>.webp (the loop) and <out>-still.webp (the first frame, for people who turn
-off motion). The picture is drawn here, with no 3D library: each frame sorts the triangles back to
+`render` writes <out>.webp (the loop), <out>-still.webp (the first frame, for people who turn off
+motion) and, with --avif, <out>.avif. docs/guides/turntable.md explains the options. The picture is drawn here, with no 3D library: each frame sorts the triangles back to
 front and paints them with flat light, at three times the size, then shrinks, so edges are smooth.
 The background is transparent, so the picture sits on any card.
 
@@ -85,49 +85,51 @@ def frame(tris: np.ndarray, angle: float, tilt: float, size: int, color: np.ndar
     order = np.argsort(zc)  # far to near
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    for i in order:
-        c = tuple(int(v) for v in np.clip(color * shade[i], 0, 255)) + (255,)
-        d.polygon([tuple(q) for q in pts[i]], fill=c, outline=c)
+    fills = np.clip(color * shade[order, None], 0, 255).astype(int).tolist()
+    for xy, rgb in zip(pts[order].reshape(-1, 6).tolist(), fills):
+        c = (*rgb, 255)
+        d.polygon(xy, fill=c, outline=c)
     return img.resize((size, size), Image.LANCZOS)
 
 
 def normalise(tris: np.ndarray, up: str) -> np.ndarray:
     """Centre the model, put its `up` axis upright, and scale it to fit a unit circle as it turns."""
     axes = {"z": [0, 2, 1], "y": [0, 1, 2], "x": [1, 0, 2]}
-    if up not in axes:
-        raise SystemExit(f"--up must be x, y or z, got {up!r}")
     t = tris[..., axes[up]]
+    if up != "y":
+        t = t * [1, 1, -1]  # swapping two axes mirrors the model; flipping the depth undoes that
     lo, hi = t.reshape(-1, 3).min(0), t.reshape(-1, 3).max(0)
     t = t - (lo + hi) / 2
     reach = np.sqrt((t.reshape(-1, 3) ** 2).sum(1)).max()
     return t / reach
 
 
-def render(stl: Path, out: Path, frames: int, size: int, seconds: float, tilt_deg: float, color: str,
+def render(stl: Path, out: Path, *, frames: int, size: int, seconds: float, tilt_deg: float, color: str,
            up: str, quality: int, sym: int = 1, avif_quality: int | None = None,
            webp_every: int = 1) -> tuple[Path, Path]:
     """`sym` is how many times the model looks the same in one turn (2 for a half-turn match). The
     loop then covers 1/sym of a turn, so it needs 1/sym of the frames for the same smooth spin."""
-    tris = normalise(load_stl(stl), up)
-    log("turntable_start", stl=stl.name, triangles=len(tris), frames=frames, size=size, symmetry=sym)
+    # check the options before drawing: the frames are the slow part
     rgb = hex_rgb(color)
     if sym < 1:
         raise SystemExit(f"--symmetry must be 1 or more, got {sym}")
-    imgs = [frame(tris, 2 * math.pi * k / (frames * sym), math.radians(tilt_deg), size, rgb) for k in range(frames)]
-    out.parent.mkdir(parents=True, exist_ok=True)
-    loop = out.with_suffix(".webp")
-    still = out.with_name(out.name + "-still.webp")
     if webp_every < 1 or frames % webp_every:
         raise SystemExit(f"--webp-every must divide --frames ({frames}) evenly, got {webp_every}")
+    if avif_quality is not None and not features.check("avif"):
+        raise SystemExit("this Pillow cannot write AVIF: Pillow 11.3 or later from PyPI has it built in")
+    tris = normalise(load_stl(stl), up)
+    log("turntable_start", stl=stl.name, triangles=len(tris), frames=frames, size=size, symmetry=sym)
+    imgs = [frame(tris, 2 * math.pi * k / (frames * sym), math.radians(tilt_deg), size, rgb) for k in range(frames)]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    loop = out.with_name(out.name + ".webp")  # not with_suffix: it would cut "orb-1.5" to "orb-1"
+    still = out.with_name(out.name + "-still.webp")
     ms = int(round(seconds * 1000 / frames))
     web = imgs[::webp_every]
     web[0].save(loop, save_all=True, append_images=web[1:], duration=ms * webp_every, loop=0, quality=quality, method=6)
     imgs[0].save(still, quality=quality, method=6)
     avif_kb = None
     if avif_quality is not None:
-        if not features.check("avif"):
-            raise SystemExit("this Pillow cannot write AVIF: Pillow 11.3 or later from PyPI has it built in")
-        avif = out.with_suffix(".avif")
+        avif = out.with_name(out.name + ".avif")
         # speed 6 of 0 (slowest, smallest) to 10: the same size within a few percent, far quicker
         imgs[0].save(avif, save_all=True, append_images=imgs[1:], duration=ms, loop=0, quality=avif_quality, speed=6)
         avif_kb = avif.stat().st_size // 1024
@@ -160,11 +162,18 @@ def selftest() -> int:
         n = normalise(load_stl(b), "z")
         checks.append(("model is centred and fits the unit circle",
                        abs(n.reshape(-1, 3).mean(0)).max() < 1e-9 and abs(np.sqrt((n.reshape(-1, 3) ** 2).sum(1)).max() - 1) < 1e-9))
-        loop, still = render(b, td / "cube", 12, 64, 1.2, 20, "c9a227", "z", 80)
-        render(b, td / "cube2", 12, 64, 1.2, 20, "c9a227", "z", 80, 1, 40, 3)
-        a_im = Image.open(td / "cube2.avif")
+        corner = np.array([[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 0, 0]] * 3], dtype=np.float64)
+        for up in "xyz":
+            c = normalise(corner, up)
+            checks.append((f"--up {up} does not mirror the model", np.linalg.det(c[0] - c[1, 0]) > 0))
+        opts = dict(frames=12, size=64, seconds=1.2, tilt_deg=20, color="c9a227", up="z", quality=80)
+        loop, still = render(b, td / "cube", **opts)
+        render(b, td / "cube-1.5", **opts, avif_quality=40, webp_every=3)
+        named = all((td / f"cube-1.5{end}").is_file() for end in (".avif", ".webp", "-still.webp"))
+        checks.append(("a dot in --out is kept in all three names", named))
         checks.append(("AVIF has every frame, the WebP fallback every 3rd",
-                       getattr(a_im, "n_frames", 1) == 12 and getattr(Image.open(td / "cube2.webp"), "n_frames", 1) == 4))
+                       named and getattr(Image.open(td / "cube-1.5.avif"), "n_frames", 1) == 12
+                       and getattr(Image.open(td / "cube-1.5.webp"), "n_frames", 1) == 4))
         im = Image.open(loop)
         checks.append(("loop has 12 frames", getattr(im, "n_frames", 1) == 12))
         checks.append(("loop repeats forever", im.info.get("loop") == 0))
@@ -196,7 +205,7 @@ def main() -> int:
     r.add_argument("--seconds", type=float, default=8.0, help="one loop of the picture")
     r.add_argument("--tilt", type=float, default=22.0, help="degrees the model leans toward the viewer")
     r.add_argument("--color", default="c9a227", help="model color, six hex digits")
-    r.add_argument("--up", default="z", help="the model's upright axis in the STL (x, y or z)")
+    r.add_argument("--up", default="z", choices=("x", "y", "z"), help="the model's upright axis in the STL")
     r.add_argument("--quality", type=int, default=82)
     r.add_argument("--symmetry", type=int, default=1,
                    help="times the model looks the same in one turn; the loop covers 1/N of a turn "
@@ -211,8 +220,8 @@ def main() -> int:
         return selftest()
     if not a.stl.is_file():
         raise SystemExit(f"{a.stl}: no such file (STLs are built into build/stls/ by make orbs and friends)")
-    render(a.stl, a.out, a.frames, a.size, a.seconds, a.tilt, a.color, a.up, a.quality, a.symmetry,
-           a.avif, a.webp_every)
+    render(a.stl, a.out, frames=a.frames, size=a.size, seconds=a.seconds, tilt_deg=a.tilt, color=a.color, up=a.up,
+           quality=a.quality, sym=a.symmetry, avif_quality=a.avif, webp_every=a.webp_every)
     return 0
 
 

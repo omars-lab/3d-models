@@ -12,11 +12,12 @@ make turntable         # writes build/turntable/star-orb.avif, star-orb.webp and
 make turntable-selftest
 ```
 
-For another model, run the tool directly:
+For another model, run the tool directly. Add `--symmetry N` only when the model looks the same N times
+in one turn (2 for the Star Orb); on any other model the loop jumps when it starts over:
 
 ```bash
 tools/turntable.py render build/stls/<Model>.stl --out build/turntable/<name> \
-  --frames 72 --size 240 --seconds 6 --symmetry 2 --quality 50 --avif 32 --webp-every 4
+  --frames 72 --size 240 --seconds 6 --quality 50 --avif 32 --webp-every 4
 ```
 
 | Option | What it does | Star Orb value |
