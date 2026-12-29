@@ -1,0 +1,44 @@
+# Turntable pictures of a model
+
+A turntable picture shows a model spinning slowly, as an animated WebP, with a still of its first
+frame for people who turn motion off. The portfolio's 3D Model Gallery card uses the Star Orb's.
+
+## Make one
+
+```bash
+make orbs              # builds build/stls/StarOrb.stl, if it is not there yet
+make turntable         # writes build/turntable/star-orb.webp and star-orb-still.webp
+make turntable-selftest
+```
+
+For another model, run the tool directly:
+
+```bash
+tools/turntable.py render build/stls/<Model>.stl --out build/turntable/<name> \
+  --frames 18 --size 280 --symmetry 2 --quality 50
+```
+
+| Option | What it does | Star Orb value |
+|---|---|---|
+| `--size` | Picture width and height in pixels. Use twice the size it shows at, so it stays sharp on a Retina screen | 280 (shown 140 tall) |
+| `--frames` | Frames in one loop | 18 |
+| `--symmetry N` | The loop covers 1/N of a turn. Use it when the model looks the same after that much turning: the loop is seamless and the file is N times smaller | 2 |
+| `--quality` | WebP quality, 0 to 100 | 50 |
+| `--tilt`, `--up`, `--color`, `--seconds` | Camera tilt in degrees, the model's up axis, the color as hex, and the loop's length | defaults |
+
+The Star Orb at these values is about 410 KB.
+
+## Why a renderer of our own
+
+The standard tools for this (Blender, or a browser 3D viewer such as `<model-viewer>`) were weighed
+first. Blender is a large install for one small picture, and a live 3D viewer on a portfolio card
+loads a whole library and the full STL for something a looping picture does just as well. So the
+tool draws the model itself with numpy and Pillow: it sorts the triangles back to front, lights
+each one flat, draws at three times the size and shrinks the picture so the edges are smooth. The
+background is transparent, so the picture sits on a light or dark card.
+
+## Where the pictures go
+
+`build/` is gitignored, so the pictures are not kept in this repo. The portfolio keeps its own copy
+next to its cards. After you change the model or the settings, make the picture again and give the
+portfolio the new copy.

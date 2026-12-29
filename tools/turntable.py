@@ -1,0 +1,199 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["numpy>=1.26", "pillow>=10.0"]
+# ///
+"""Draw a model as a slow turntable: an animated WebP that spins it once, plus a still.
+
+The portfolio's 3D Model Gallery card shows one of these, so a visitor sees the model is a real
+3D object, not a flat icon. Any STL from build/stls/ works:
+
+    tools/turntable.py render build/stls/StarOrb.stl --out docs/media/turntable/star-orb
+    tools/turntable.py selftest
+
+`render` writes <out>.webp (the loop) and <out>-still.webp (the first frame, for people who turn
+off motion). The picture is drawn here, with no 3D library: each frame sorts the triangles back to
+front and paints them with flat light, at three times the size, then shrinks, so edges are smooth.
+The background is transparent, so the picture sits on any card.
+
+Logs ev= lines with UTC time to stderr.
+"""
+from __future__ import annotations
+
+import argparse
+import math
+import os
+import struct
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+SUPER = 3  # draw at 3x, then shrink
+
+
+def log(ev: str, **kv) -> None:
+    t = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    print(f"{t} pid={os.getpid()} ev={ev} " + " ".join(f"{k}={v}" for k, v in kv.items()), file=sys.stderr)
+
+
+def load_stl(path: Path) -> np.ndarray:
+    """The triangles as an (n, 3, 3) array. Reads binary and ASCII STL."""
+    data = path.read_bytes()
+    if len(data) >= 84:
+        n = struct.unpack_from("<I", data, 80)[0]
+        if 84 + 50 * n == len(data):
+            rec = np.frombuffer(data, dtype=np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]),
+                                count=n, offset=84)
+            return rec["v"].astype(np.float64)
+    text = data.decode("ascii", errors="strict")
+    verts = [list(map(float, line.split()[1:4])) for line in text.splitlines() if line.strip().startswith("vertex")]
+    if not verts or len(verts) % 3:
+        raise SystemExit(f"{path}: not an STL this tool can read (no whole triangles found)")
+    return np.array(verts, dtype=np.float64).reshape(-1, 3, 3)
+
+
+def hex_rgb(s: str) -> np.ndarray:
+    s = s.lstrip("#")
+    if len(s) != 6:
+        raise SystemExit(f"--color wants six hex digits like c9a227, got {s!r}")
+    return np.array([int(s[i:i + 2], 16) for i in (0, 2, 4)], dtype=np.float64)
+
+
+def frame(tris: np.ndarray, angle: float, tilt: float, size: int, color: np.ndarray) -> Image.Image:
+    """One view: the model turned by `angle` about its upright axis, tipped toward the viewer by `tilt`."""
+    ca, sa, ct, st = math.cos(angle), math.sin(angle), math.cos(tilt), math.sin(tilt)
+    spin = np.array([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]])
+    tip = np.array([[1, 0, 0], [0, ct, -st], [0, st, ct]])
+    p = tris @ (tip @ spin).T  # x right, y up, z toward the viewer
+    S = size * SUPER
+    pts = np.empty(p.shape[:2] + (2,))
+    pts[..., 0] = (p[..., 0] * 0.46 + 0.5) * S
+    pts[..., 1] = (0.5 - p[..., 1] * 0.46) * S
+    nrm = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+    nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
+    light = np.array([-0.45, 0.6, 0.66])
+    light /= np.linalg.norm(light)
+    lam = np.abs(nrm @ light)  # walls seen through the openings get light too
+    rim = 1.0 - np.abs(nrm[:, 2])  # edges turned away from the viewer read a little darker
+    zc = p[..., 2].mean(axis=1)  # -1 (far) .. 1 (near) after normalise
+    depth = 0.55 + 0.45 * (zc + 1) / 2  # the far side darker, so the near lattice reads first
+    shade = np.clip((0.38 + 0.62 * lam - 0.12 * rim) * depth, 0, 1)
+    order = np.argsort(zc)  # far to near
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i in order:
+        c = tuple(int(v) for v in np.clip(color * shade[i], 0, 255)) + (255,)
+        d.polygon([tuple(q) for q in pts[i]], fill=c, outline=c)
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def normalise(tris: np.ndarray, up: str) -> np.ndarray:
+    """Centre the model, put its `up` axis upright, and scale it to fit a unit circle as it turns."""
+    axes = {"z": [0, 2, 1], "y": [0, 1, 2], "x": [1, 0, 2]}
+    if up not in axes:
+        raise SystemExit(f"--up must be x, y or z, got {up!r}")
+    t = tris[..., axes[up]]
+    lo, hi = t.reshape(-1, 3).min(0), t.reshape(-1, 3).max(0)
+    t = t - (lo + hi) / 2
+    reach = np.sqrt((t.reshape(-1, 3) ** 2).sum(1)).max()
+    return t / reach
+
+
+def render(stl: Path, out: Path, frames: int, size: int, seconds: float, tilt_deg: float, color: str,
+           up: str, quality: int, sym: int = 1) -> tuple[Path, Path]:
+    """`sym` is how many times the model looks the same in one turn (2 for a half-turn match). The
+    loop then covers 1/sym of a turn, so it needs 1/sym of the frames for the same smooth spin."""
+    tris = normalise(load_stl(stl), up)
+    log("turntable_start", stl=stl.name, triangles=len(tris), frames=frames, size=size, symmetry=sym)
+    rgb = hex_rgb(color)
+    if sym < 1:
+        raise SystemExit(f"--symmetry must be 1 or more, got {sym}")
+    imgs = [frame(tris, 2 * math.pi * k / (frames * sym), math.radians(tilt_deg), size, rgb) for k in range(frames)]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    loop = out.with_suffix(".webp")
+    still = out.with_name(out.name + "-still.webp")
+    ms = int(round(seconds * 1000 / frames))
+    imgs[0].save(loop, save_all=True, append_images=imgs[1:], duration=ms, loop=0, quality=quality, method=6)
+    imgs[0].save(still, quality=quality, method=6)
+    log("turntable_done", loop=loop, loop_kb=loop.stat().st_size // 1024, still_kb=still.stat().st_size // 1024,
+        frame_ms=ms)
+    return loop, still
+
+
+def selftest() -> int:
+    """A cube, written as binary and as ASCII STL, drawn as a 12-frame loop."""
+    v = np.array([[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)], dtype=np.float64)
+    faces = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1),
+             (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
+    tris = v[np.array(faces)]
+    fails = 0
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        b = td / "cube.stl"
+        with b.open("wb") as f:
+            f.write(b"\0" * 80 + struct.pack("<I", len(tris)))
+            for t in tris:
+                f.write(struct.pack("<3f", 0, 0, 0) + t.astype("<f4").tobytes() + b"\0\0")
+        a = td / "cube-ascii.stl"
+        a.write_text("solid c\n" + "".join(
+            "facet normal 0 0 0\nouter loop\n" + "".join(f"vertex {x} {y} {z}\n" for x, y, z in t) + "endloop\nendfacet\n"
+            for t in tris) + "endsolid c\n")
+        checks = []
+        checks.append(("binary STL reads 12 triangles", len(load_stl(b)) == 12))
+        checks.append(("ASCII STL reads the same triangles", np.allclose(load_stl(a), load_stl(b))))
+        n = normalise(load_stl(b), "z")
+        checks.append(("model is centred and fits the unit circle",
+                       abs(n.reshape(-1, 3).mean(0)).max() < 1e-9 and abs(np.sqrt((n.reshape(-1, 3) ** 2).sum(1)).max() - 1) < 1e-9))
+        loop, still = render(b, td / "cube", 12, 64, 1.2, 20, "c9a227", "z", 80)
+        im = Image.open(loop)
+        checks.append(("loop has 12 frames", getattr(im, "n_frames", 1) == 12))
+        checks.append(("loop repeats forever", im.info.get("loop") == 0))
+        first = np.array(Image.open(still).convert("RGBA"))
+        checks.append(("still has a drawn model on a clear background",
+                       first[..., 3].max() == 255 and first[0, 0, 3] == 0))
+        im.seek(3)
+        checks.append(("the model turns between frames", not np.array_equal(np.array(im.convert("RGBA")), first)))
+        try:
+            hex_rgb("zz")
+            checks.append(("a bad color is refused", False))
+        except SystemExit:
+            checks.append(("a bad color is refused", True))
+    for name, ok in checks:
+        print(f"{'ok  ' if ok else 'FAIL'} {name}")
+        fails += not ok
+    print(f"{len(checks) - fails}/{len(checks)} passed")
+    return 1 if fails else 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("render", help="draw an STL as a turntable loop and a still")
+    r.add_argument("stl", type=Path)
+    r.add_argument("--out", type=Path, required=True, help="output path without extension")
+    r.add_argument("--frames", type=int, default=48)
+    r.add_argument("--size", type=int, default=240, help="picture width and height in pixels")
+    r.add_argument("--seconds", type=float, default=8.0, help="one loop of the picture")
+    r.add_argument("--tilt", type=float, default=22.0, help="degrees the model leans toward the viewer")
+    r.add_argument("--color", default="c9a227", help="model color, six hex digits")
+    r.add_argument("--up", default="z", help="the model's upright axis in the STL (x, y or z)")
+    r.add_argument("--quality", type=int, default=82)
+    r.add_argument("--symmetry", type=int, default=1,
+                   help="times the model looks the same in one turn; the loop covers 1/N of a turn "
+                        "(check with: make the frame at 360/N degrees and compare it with the first)")
+    sub.add_parser("selftest", help="check the reader and the renderer on a made-up cube")
+    a = ap.parse_args()
+    if a.cmd == "selftest":
+        return selftest()
+    if not a.stl.is_file():
+        raise SystemExit(f"{a.stl}: no such file (STLs are built into build/stls/ by make orbs and friends)")
+    render(a.stl, a.out, a.frames, a.size, a.seconds, a.tilt, a.color, a.up, a.quality, a.symmetry)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
