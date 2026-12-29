@@ -1,0 +1,55 @@
+# balloon-own-1: the first test plate of our own foil-balloon letters (docs/design/balloon-letters.md §6).
+#
+# Omar picked the look on the balloon A page, 2026-12-28: "Call 1 - open , call 2 rounder" (D-135,
+# D-136). This plate prints that A two ways and one Y, so his hand decides how YARA and LANA print:
+#
+#   A standing   whole, on its foot, tree supports under it alone: how bad are the
+#                marks under the crossbar and inside the open hole?
+#   A halves     front and back, split at the seam, each printed seam face down with no supports:
+#                does the bead hide the glue line, and how do the domed tops look? Two 2.2 mm pin
+#                holes in each seam face take a 1.75 mm filament pin, with glue.
+#   Y standing   whole: Y has the shortest foot (22.8 x 21.0 mm). Does it stay up to the top?
+#
+# The pieces are our own: Fredoka Bold (OFL) grown 2 mm, the picked profile (z0 3.0, H 14.75, reach
+# 12, p 2), meshed by tools/balloon_letter_poc.py, which also cuts each id into the bed face (the
+# foot, or a half's seam face, hidden once glued). Compose cuts ids only into bikar pieces, so each
+# item says so in its `no_id:`. The id is the plate's code and the piece (LT1 over S, F, K or Y), with
+# no iteration: the recipe pins each mesh's sha256, so a mesh that carried the iteration would change
+# the recipe and so the iteration it carries. Full design size, 86 mm tall: every check in the design was made at
+# this size. The meshes are built, not committed (about 20 MB each):
+#
+#   make balloon-own-1      # fetches Fredoka, pinned by sha256, and writes build/balloon-own-1/
+#
+# One preset for the plate: the standing balloon preset balloon-y-1 used (tree supports, 5 mm brim).
+# Supports and the brim are plate-wide: compose sets nothing per piece on a mesh it did not make,
+# `slice coaster` (which does) slices PLA Basic only, and a support blocker may not cover a whole
+# piece. So the Y gets tree supports under its arms, as the bought Y did, and the halves get a brim
+# to trim off the seam bead, which the glue line hides.
+# Stock Bambu PLA Silk at 230 °C (Omar saw no difference at 235); the color is picked at the send.
+#
+# Validate (no hardware; slicing is local):
+#   bambu slice compose docs/design/plates/balloon-own-1.yaml --dry-run
+
+bed: x2d
+id_code: LT1
+profile:
+  settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/foil-balloon-standing-brim-0.16.json"
+  filament: "Bambu PLA Silk @BBL X2D 0.4 nozzle"
+
+items:
+  - stl:     build/balloon-own-1/a-standing.stl
+    sha256:  46a92cfa019679289ebf49866a8b99ec90ae6b3ed1ecac9fa8dd3680ac3643b2
+    label:   A STANDING
+    no_id:   "our own mesh, not bikar's: tools/balloon_letter_poc.py cuts LT1/S into its foot"
+  - stl:     build/balloon-own-1/a-half-front.stl
+    sha256:  6850c4b39b25b5ed508bd3cc4225a5ee9206136d4b5a87196f385773800d05ed
+    label:   A FRONT HALF
+    no_id:   "our own mesh, not bikar's: tools/balloon_letter_poc.py cuts LT1/F into its seam face"
+  - stl:     build/balloon-own-1/a-half-back.stl
+    sha256:  50f837c1149d60b503708341d5a102b48440f69de410fc1317c60318af52df42
+    label:   A BACK HALF
+    no_id:   "our own mesh, not bikar's: tools/balloon_letter_poc.py cuts LT1/K into its seam face"
+  - stl:     build/balloon-own-1/y-standing.stl
+    sha256:  c9aabfbf9ecc4a2df9c494416c3e033cb59461bd66f5e5120c306fafef029914
+    label:   Y STANDING
+    no_id:   "our own mesh, not bikar's: tools/balloon_letter_poc.py cuts LT1/Y into its foot"

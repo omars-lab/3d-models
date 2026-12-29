@@ -1127,3 +1127,26 @@ RETIRED_PATHS = studio.html
 local-links:
 	$(PYTHON) $(ROOT_DIR)/.claude/skills/check-local-links/scripts/local_links.py --self-test
 	$(PYTHON) $(ROOT_DIR)/.claude/skills/check-local-links/scripts/local_links.py
+
+# Our own foil-balloon letters for the first test plate (docs/design/balloon-letters.md §6,
+# D-135 open hole, D-136 rounder stems): fetch Fredoka (OFL, pinned by sha256) and mesh the
+# four pieces into build/balloon-own-1/. The meshes are about 20 MB each, so they are built,
+# not committed; the recipe pins each one's sha256, and the mesher is deterministic.
+FREDOKA_URL = https://github.com/google/fonts/raw/eda3fe521878f70de0e2d91fd6d800f93f8c4758/ofl/fredoka/Fredoka%5Bwdth,wght%5D.ttf
+FREDOKA_SHA = 2ba02e68b152868aef9ba28e24b3648c7d457fe6f25c761f2c2c53fb61a73fc8
+# The packages are held to the day the recipe's sha256s were written: a later one may mesh differently.
+BALLOON_POC = uv run -q --exclude-newer 2026-12-29T00:14:42Z --with numpy --with scikit-image --with fonttools --with skia-pathops --with scipy python $(ROOT_DIR)/tools/balloon_letter_poc.py
+BALLOON_OUT = $(ROOT_DIR)/build/balloon-own-1
+BALLOON_FONT = --font $(ROOT_DIR)/build/fonts/Fredoka.ttf --grow 2
+.PHONY: balloon-own-1
+balloon-own-1:
+	mkdir -p $(ROOT_DIR)/build/fonts $(BALLOON_OUT)
+	test -f $(ROOT_DIR)/build/fonts/Fredoka.ttf || curl -fsSL -o $(ROOT_DIR)/build/fonts/Fredoka.ttf '$(FREDOKA_URL)'
+	echo '$(FREDOKA_SHA)  $(ROOT_DIR)/build/fonts/Fredoka.ttf' | shasum -a 256 -c - || { rm -f $(ROOT_DIR)/build/fonts/Fredoka.ttf; exit 1; }
+	$(BALLOON_POC) $(BALLOON_OUT)/a-standing.stl $(BALLOON_FONT) --glyph A --counter open --carve 'LT1/S'
+	set -o pipefail; $(BALLOON_POC) $(BALLOON_OUT)/a-half-front.stl $(BALLOON_FONT) --glyph A --counter open --half front --carve 'LT1/F' | tee $(BALLOON_OUT)/a-half-front.log
+	set -o pipefail; $(BALLOON_POC) $(BALLOON_OUT)/a-half-back.stl $(BALLOON_FONT) --glyph A --counter open --half back --carve 'LT1/K' | tee $(BALLOON_OUT)/a-half-back.log
+	# the two halves' pin holes must meet: the same positions, read from each run's own log
+	test "$$(grep -o 'holes=[^ ]*' $(BALLOON_OUT)/a-half-front.log)" = "$$(grep -o 'holes=[^ ]*' $(BALLOON_OUT)/a-half-back.log)" || { echo 'ev=pins_do_not_meet fix=see tools/balloon_letter_poc.py cut_half_marks'; exit 1; }
+	$(BALLOON_POC) $(BALLOON_OUT)/y-standing.stl $(BALLOON_FONT) --glyph Y --carve 'LT1/Y'
+	shasum -a 256 $(BALLOON_OUT)/*.stl

@@ -286,6 +286,9 @@ Before the plate goes on its review page:
 3. Slice in Bambu Studio for the X2D, 0.4 mm nozzle. Record time and grams for each piece.
 4. Put the plate on a review page for approval (`prioritize-prints`), then `send-plate`.
 
+The plate: [balloon-own-1](plates/balloon-own-1.md), built by `make balloon-own-1`. It also asks
+the R's hole as a look call, drawn both ways.
+
 After the print: the way Omar picks makes "YARA" and "LANA". F, P and 4 need a foot design before
 any of them is printed (section 8, question 5).
 
