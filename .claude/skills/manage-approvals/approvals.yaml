@@ -10,6 +10,8 @@ ball-1:
 balloon-names-1:
   - {iteration: 1, recipe: '514ae0a04735', date: '2026-12-19'}
   - {iteration: 2, recipe: 'a17c91e6adaa', date: '2026-12-19'}
+balloon-own-1:
+  - {iteration: 1, recipe: '4d768d1abc07', date: '2026-12-28'}
 balloon-temp-1:
   - {iteration: 1, recipe: '3671d17e5be0', date: '2026-12-19'}
 balloon-temp-2:
