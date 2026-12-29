@@ -471,6 +471,10 @@ def cut_half_marks(args, F, sd, xs, ys, zs, cut_y, sgn):
         if free[i, j] < r + 3.0:
             raise SystemExit(f"ev=poc_failed reason=no_room_for_pin pins_placed={len(holes)} "
                              "fix=fewer --pins or a smaller --pin-hole")
+        deep = float(np.abs(zs[F[i, j] < 0]).max())  # this half's thickness here, mm
+        if args.pin_depth > deep - 1.0:
+            raise SystemExit(f"ev=poc_failed reason=pin_hole_too_deep half_depth_mm={deep:.1f} "
+                             f"pin_depth_mm={args.pin_depth:g} fix=a smaller --pin-depth, or fewer --pins")
         holes.append((xs[i], ys[j]))
     for hx, hy in holes:
         lo, hi = -1.0, args.pin_depth
@@ -630,6 +634,10 @@ def main() -> int:
         return 1
     if (args.half or args.carve) and not args.font:
         log("poc_failed", reason="needs_font", fix="--half and --carve need --font")
+        return 1
+    if args.carve and args.flat and not args.half:
+        log("poc_failed", reason="no_bed_face_to_carve",
+            fix="--carve cuts the foot or a seam face: drop --flat, or add --half front|back")
         return 1
     log("profile", z0=args.z0, h=args.h, reach=args.a, p=args.p, grow=args.grow, counter=args.counter)
     F, origin, cut_y = build_field(args, loops)
