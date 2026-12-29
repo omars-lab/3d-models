@@ -1151,12 +1151,12 @@ balloon-own-1:
 	$(BALLOON_POC) $(BALLOON_OUT)/y-standing.stl $(BALLOON_FONT) --glyph Y --carve 'LT1/Y'
 	shasum -a 256 $(BALLOON_OUT)/*.stl
 
-# A slow turntable of one model, as an animated WebP and a still, for the portfolio's
-# 3D Model Gallery card (docs/guides/turntable.md). Output goes to build/turntable/
-# (gitignored); the portfolio keeps its own copy. Needs `make orbs` first for StarOrb.stl.
+# A slow turntable of one model, as an animated AVIF (72 frames, smooth), a WebP fallback (every
+# 4th frame) and a still, for the portfolio's 3D Model Gallery card (docs/guides/turntable.md).
+# Output goes to build/turntable/ (gitignored); the portfolio keeps its own copy. Needs `make orbs` first for StarOrb.stl.
 # The Star Orb looks the same after half a turn, so the loop is half a turn.
 turntable:
-	cd ${ROOT_DIR} && tools/turntable.py render build/stls/StarOrb.stl --out build/turntable/star-orb --frames 18 --size 280 --symmetry 2 --quality 50
+	cd ${ROOT_DIR} && tools/turntable.py render build/stls/StarOrb.stl --out build/turntable/star-orb --frames 72 --size 240 --seconds 6 --symmetry 2 --quality 50 --avif 32 --webp-every 4
 
 turntable-selftest:
 	cd ${ROOT_DIR} && tools/turntable.py selftest

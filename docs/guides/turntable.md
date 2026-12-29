@@ -1,13 +1,14 @@
 # Turntable pictures of a model
 
-A turntable picture shows a model spinning slowly, as an animated WebP, with a still of its first
-frame for people who turn motion off. The portfolio's 3D Model Gallery card uses the Star Orb's.
+A turntable picture shows a model spinning slowly: an animated AVIF with every frame, a WebP with
+every 4th frame for browsers that do not show AVIF, and a still of the first frame for people who
+turn motion off. The portfolio's 3D Model Gallery card uses the Star Orb's.
 
 ## Make one
 
 ```bash
 make orbs              # builds build/stls/StarOrb.stl, if it is not there yet
-make turntable         # writes build/turntable/star-orb.webp and star-orb-still.webp
+make turntable         # writes build/turntable/star-orb.avif, star-orb.webp and star-orb-still.webp
 make turntable-selftest
 ```
 
@@ -15,18 +16,20 @@ For another model, run the tool directly:
 
 ```bash
 tools/turntable.py render build/stls/<Model>.stl --out build/turntable/<name> \
-  --frames 18 --size 280 --symmetry 2 --quality 50
+  --frames 72 --size 240 --seconds 6 --symmetry 2 --quality 50 --avif 32 --webp-every 4
 ```
 
 | Option | What it does | Star Orb value |
 |---|---|---|
-| `--size` | Picture width and height in pixels. Use twice the size it shows at, so it stays sharp on a Retina screen | 280 (shown 140 tall) |
-| `--frames` | Frames in one loop | 18 |
+| `--size` | Picture width and height in pixels. Use twice the size it shows at, so it stays sharp on a Retina screen | 240 (shown 120 tall) |
+| `--frames` | Frames in one loop. 18 frames of a quarter second each looked jerky at card size; 72 frames of 83 ms each is smooth | 72 |
 | `--symmetry N` | The loop covers 1/N of a turn. Use it when the model looks the same after that much turning: the loop is seamless and the file is N times smaller | 2 |
-| `--quality` | WebP quality, 0 to 100 | 50 |
+| `--quality` | WebP and still quality, 0 to 100 | 50 |
+| `--avif Q` | Also write the AVIF, from every frame, at quality Q. Needs Pillow 11.3 or later | 32 |
+| `--webp-every N` | Keep every Nth frame in the WebP fallback; each shows N times as long, so the loop's length is the same. N must divide `--frames` | 4 |
 | `--tilt`, `--up`, `--color`, `--seconds` | Camera tilt in degrees, the model's up axis, the color as hex, and the loop's length | defaults |
 
-The Star Orb at these values is about 410 KB.
+The Star Orb at these values: the AVIF is about 440 KB, the WebP about 330 KB, the still 14 KB. It takes about 40 seconds on an M-series Mac.
 
 ## Why a renderer of our own
 

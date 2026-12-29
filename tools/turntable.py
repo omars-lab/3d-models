@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["numpy>=1.26", "pillow>=10.0"]
+# dependencies = ["numpy>=1.26", "pillow>=11.3"]
 # ///
 """Draw a model as a slow turntable: an animated WebP that spins it once, plus a still.
 
@@ -30,7 +30,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, features, ImageDraw
 
 SUPER = 3  # draw at 3x, then shrink
 
@@ -104,7 +104,8 @@ def normalise(tris: np.ndarray, up: str) -> np.ndarray:
 
 
 def render(stl: Path, out: Path, frames: int, size: int, seconds: float, tilt_deg: float, color: str,
-           up: str, quality: int, sym: int = 1) -> tuple[Path, Path]:
+           up: str, quality: int, sym: int = 1, avif_quality: int | None = None,
+           webp_every: int = 1) -> tuple[Path, Path]:
     """`sym` is how many times the model looks the same in one turn (2 for a half-turn match). The
     loop then covers 1/sym of a turn, so it needs 1/sym of the frames for the same smooth spin."""
     tris = normalise(load_stl(stl), up)
@@ -116,11 +117,22 @@ def render(stl: Path, out: Path, frames: int, size: int, seconds: float, tilt_de
     out.parent.mkdir(parents=True, exist_ok=True)
     loop = out.with_suffix(".webp")
     still = out.with_name(out.name + "-still.webp")
+    if webp_every < 1 or frames % webp_every:
+        raise SystemExit(f"--webp-every must divide --frames ({frames}) evenly, got {webp_every}")
     ms = int(round(seconds * 1000 / frames))
-    imgs[0].save(loop, save_all=True, append_images=imgs[1:], duration=ms, loop=0, quality=quality, method=6)
+    web = imgs[::webp_every]
+    web[0].save(loop, save_all=True, append_images=web[1:], duration=ms * webp_every, loop=0, quality=quality, method=6)
     imgs[0].save(still, quality=quality, method=6)
+    avif_kb = None
+    if avif_quality is not None:
+        if not features.check("avif"):
+            raise SystemExit("this Pillow cannot write AVIF: Pillow 11.3 or later from PyPI has it built in")
+        avif = out.with_suffix(".avif")
+        # speed 6 of 0 (slowest, smallest) to 10: the same size within a few percent, far quicker
+        imgs[0].save(avif, save_all=True, append_images=imgs[1:], duration=ms, loop=0, quality=avif_quality, speed=6)
+        avif_kb = avif.stat().st_size // 1024
     log("turntable_done", loop=loop, loop_kb=loop.stat().st_size // 1024, still_kb=still.stat().st_size // 1024,
-        frame_ms=ms)
+        avif_kb=avif_kb, frame_ms=ms, webp_frame_ms=ms * webp_every)
     return loop, still
 
 
@@ -149,6 +161,10 @@ def selftest() -> int:
         checks.append(("model is centred and fits the unit circle",
                        abs(n.reshape(-1, 3).mean(0)).max() < 1e-9 and abs(np.sqrt((n.reshape(-1, 3) ** 2).sum(1)).max() - 1) < 1e-9))
         loop, still = render(b, td / "cube", 12, 64, 1.2, 20, "c9a227", "z", 80)
+        render(b, td / "cube2", 12, 64, 1.2, 20, "c9a227", "z", 80, 1, 40, 3)
+        a_im = Image.open(td / "cube2.avif")
+        checks.append(("AVIF has every frame, the WebP fallback every 3rd",
+                       getattr(a_im, "n_frames", 1) == 12 and getattr(Image.open(td / "cube2.webp"), "n_frames", 1) == 4))
         im = Image.open(loop)
         checks.append(("loop has 12 frames", getattr(im, "n_frames", 1) == 12))
         checks.append(("loop repeats forever", im.info.get("loop") == 0))
@@ -185,13 +201,18 @@ def main() -> int:
     r.add_argument("--symmetry", type=int, default=1,
                    help="times the model looks the same in one turn; the loop covers 1/N of a turn "
                         "(check with: make the frame at 360/N degrees and compare it with the first)")
+    r.add_argument("--avif", type=int, default=None, metavar="QUALITY",
+                   help="also write <out>.avif from every frame at this quality (the portfolio uses 32)")
+    r.add_argument("--webp-every", type=int, default=1,
+                   help="keep every Nth frame in the WebP fallback (it must divide --frames)")
     sub.add_parser("selftest", help="check the reader and the renderer on a made-up cube")
     a = ap.parse_args()
     if a.cmd == "selftest":
         return selftest()
     if not a.stl.is_file():
         raise SystemExit(f"{a.stl}: no such file (STLs are built into build/stls/ by make orbs and friends)")
-    render(a.stl, a.out, a.frames, a.size, a.seconds, a.tilt, a.color, a.up, a.quality, a.symmetry)
+    render(a.stl, a.out, a.frames, a.size, a.seconds, a.tilt, a.color, a.up, a.quality, a.symmetry,
+           a.avif, a.webp_every)
     return 0
 
 
