@@ -30,6 +30,7 @@ work from. Use `on <circle>` to pick a different circle.
 Related: [star lines on a tiling](#star-lines-on-a-tiling-one-angle-draws-every-star), [rosette](#rosette-a-star-ringed-by-petals), [how far to step](scaffold.md#how-far-to-step-when-joining).
 
 ## Star lines on a tiling: one angle draws every star
+<!--covers:hankin-->
 
 `hankin angle θ stars [a b]` draws the star lines inside each tile you name, all at one
 angle. Tiles that share a side share the middle of that side, so a line leaves one tile and
@@ -56,7 +57,7 @@ pattern wreath
 **Watch out:** a star is only as even as its tile. Under `stars`, bikar refuses a tile whose
 star would come out uneven. Put a gap tile, which only carries lines across, under `between`.
 
-Related: [Hankin stars](#hankin-stars-one-angle-sets-the-star), [point and polygon](scaffold.md#name-points-and-build-a-polygon-from-them), [color the faces](#color-the-faces-by-how-many-sides-they-have).
+Related: [Hankin stars](#hankin-stars-one-angle-sets-the-star), [point and polygon](scaffold.md#name-points-and-build-a-polygon-from-them), [rotated copies](copies.md#rotated-copies-around-a-point), [color the faces](#color-the-faces-by-how-many-sides-they-have).
 
 ## Rosette: a star ringed by petals
 <!--covers:rosette-->
