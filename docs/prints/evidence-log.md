@@ -44,6 +44,8 @@ Calibration bets a print record names: a number we print by before a print has s
 
 Plates printed and finished but not judged yet. Until they are, what they test is still a guess, and the longer they wait the more a later plate may replace them.
 
+- [balloon-32-1 — a standing 32, the banner's size](../design/plates/balloon-32-1.md): 0 of 1 questions answered. Still open:
+  - Row 1: 1. Peel off the brims and supports. 2. Stand both on a table beside a banner letter. Do they stand on their own, look clean from the front, and match the banner's height? All good, some marks, or one tips over
 - [balloon-names-1 — YARA and LANA in standing foil-balloon letters](../design/plates/balloon-names-1.md): 0 of 1 questions answered. Still open:
   - Row 1: 1. Take the letters off the bed. 2. Peel the supports off the undersides. 3. Stand YARA and LANA on a shelf. Does each letter stand on its own, and is the front face smooth? All good, some marks, or a letter falls over
 - [balloon-temp-1 — one balloon A in silk at 230 °C](../design/plates/balloon-temp-1.md): 1 of 1 questions answered. Still open:

@@ -19,7 +19,9 @@ worktree reads an empty `.bambu/` and sees nothing.
 
 - Script: `/Users/omareid/Workspace/git/3d-models/.claude/skills/monitor-print/scripts/print_monitor.py`
 - Pictures: `/Users/omareid/Workspace/git/3d-models/.bambu/monitor/<plate>/frames/<UTC>.jpg`
-- PATH for every call: `env PATH="/Users/omareid/.nvm/versions/node/v22.22.3/bin:/usr/local/bin/miniconda3/envs/py3/bin:/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin"`
+- PATH for every call: `env PATH="/opt/homebrew/bin:/Users/omareid/.nvm/versions/node/v22.22.3/bin:/usr/bin:/bin:/usr/local/bin"`
+  (Homebrew's Python has the PyYAML the script needs; the shared conda one was rebuilt without it
+  on 2026-12-31)
 
 **The loop.** Start with the cursor `<cursor>`.
 
@@ -72,6 +74,7 @@ show Omar the picture and start a new watcher from where you stopped.
   Those are Omar's, at the printer or on his word in chat. The script reads; you only look.
 - Run git, open a PR, or edit any file by hand. The script writes the log, the looks and the
   page; the main session ships them.
+- End with a command of yours still running: the main session then shows you as waiting.
 - Ask Omar anything, or tell him anything. You report to the main session; it talks to him.
 - Copy a picture anywhere but where `--publish` puts it, or read
   `~/Library/Application Support/BambuStudio/BambuStudio.conf`.
