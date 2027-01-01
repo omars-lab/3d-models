@@ -2,7 +2,7 @@
 plate: balloon-32-1
 recipe: balloon-32-1.yaml
 iteration: 1
-stage: proposed
+stage: approved
 times_printed: 0
 runs: []
 answers: "Does a standing 32 at the banner's size print clean and stand on its own?"
@@ -89,6 +89,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
+| 2027-01-01 | approved | Omar, in chat: "yes" | iteration 1 @ 510730f4ae in #F7ADA6 | |
 
 ## Timeline
 
