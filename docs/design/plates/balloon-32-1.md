@@ -1,8 +1,9 @@
 ---
 plate: balloon-32-1
+print_log: '[[print-logs/balloon-32-1|print log]]'
 recipe: balloon-32-1.yaml
 iteration: 1
-stage: approved
+stage: sent
 times_printed: 0
 runs: []
 answers: "Does a standing 32 at the banner's size print clean and stand on its own?"
@@ -61,6 +62,14 @@ The slice: the 3 and the 2 on the bed, seen from above at an angle. Supports and
 | NUMBER 3 | 1 | 59.9 x 28.7 x 74.6 |
 | NUMBER 2 | 1 | 57.5 x 28.7 x 74.6 |
 
+## The print
+
+The print as the chamber camera saw it: 25 pictures from 18:44 to 22:21 UTC, half a second each, the last held. Made by the monitor-print skill's `print_monitor.py --publish`; what the printer said is in the print log.
+
+![balloon-32-1 printing, as the chamber camera saw it](balloon-32-1-media/timelapse.webp)
+
+![balloon-32-1 finished, on the bed](balloon-32-1-media/finished.webp)
+
 ## Cost and risk
 
 One bed, about 3 h 30 min, 49.97 g of Silk+ (local slice, 2027-01-01, X2D 0.4 nozzle, the standing
@@ -89,7 +98,7 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 
 | Date | Decision | By | Covers | Spent by |
 |---|---|---|---|---|
-| 2027-01-01 | approved | Omar, in chat: "yes" | iteration 1 @ 510730f4ae in #F7ADA6 | |
+| 2027-01-01 | approved | Omar, in chat: "yes" | iteration 1 @ 510730f4ae in #F7ADA6 | sent 2027-01-01 |
 
 ## Timeline
 
@@ -97,3 +106,4 @@ Every yes or hold Omar gives this plate, one row each, oldest first (D-096). A t
 |---|---|---|
 | 2027-01-01 | proposed — Omar asked for a standing 32 in the height and width of the banner's letters, for a 32nd birthday | this page |
 | 2027-01-01 | sliced — local slice, about 3 h 30 min, 50 g, no slicer warnings | this page |
+| 2027-01-01 | sent — by `bambu print send`; spends the approval of 2027-01-01, iteration 1 @ 510730f4ae in #F7ADA6 | this page |
