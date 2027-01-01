@@ -1,0 +1,44 @@
+# balloon-32-1 — a standing foil-balloon 32, the size of the banner's letters, for a 32nd birthday
+#
+# Omar, 2027-01-01: "in the same hight and width of the letters in the banner, can we also print a
+# standing 32", "for 32 yo". The banner is the HAPPY BIRTHDAY SARA garland (garland-sara-1 and -2),
+# printed at 80%: 74.6 mm tall.
+#
+#   3  x1   scale 0.8, 0.8, 0.862   59.9 x 28.7 x 74.6 mm   (the garland's own 3 at 80%: 59.9 x 74.6)
+#   2  x1   scale 0.8, 0.8, 0.862   57.5 x 28.7 x 74.6 mm   (the garland's own 2 at 80%: 57.5 x 74.6)
+#
+# Why the height has its own scale: the standing set is the garland set with its bottom cut flat to
+# stand on, 86.6 mm tall where the garland's is 93.3, and the same width. So 0.8 all round would stand
+# 69.3 mm, 5 mm short of the banner. Height alone takes 74.64 / 86.6 = 0.862, a 7.7% stretch.
+#
+# The numbers are from the Standing Foil Balloon Letters by 3D Printed Mom (3dprintedmom.com), bought
+# by Omar and downloaded 2026-12-19. License: personal use only, gifts included; the files may not be
+# shared or uploaded anywhere. So they stay out of git, in the gitignored imports folder
+# (.bambu/imports, a link to Omar's iCloud), and the recipe holds each to its sha256.
+#
+# The preset is balloon-y-1's: the maker's standing settings (tree supports, 3 walls, 8% gyroid, slow
+# outer wall) with a 5 mm brim, since round bottoms stand on small feet. Silk+ PLA like the banner, at
+# the X2D's stock 230 C; the color is picked at the send.
+#
+# Validate (no hardware; slicing is local):
+#   bambu slice compose docs/design/plates/balloon-32-1.yaml --dry-run
+
+bed: x2d
+id_code: N32
+profile:
+  settings: "Bambu Lab X2D 0.4 nozzle;tools/bambu/presets/foil-balloon-standing-brim-0.16.json"
+  filament: "Bambu PLA Silk+ @BBL X2D 0.4 nozzle"
+
+items:
+  - stl:     .bambu/imports/foil-balloon-standing-3.stl # Foil Balloon 3 - Standing.3mf, its one mesh
+    sha256:   3f5f10ae4434f7f8dfc9dcca35c3728aee8d28bac2abd0461fcf15ba95d51c51
+    count:    1
+    scale:    [0.8, 0.8, 0.862]
+    label:    NUMBER 3
+    no_id:    "a gift number, not an experiment, and the number is its own name; an outside mesh, so nothing is cut into it"
+  - stl:     .bambu/imports/foil-balloon-standing-2.stl # Foil Balloon 2 - Standing.3mf, its one mesh
+    sha256:   a792a07e86052c673cfb2efee58149a609c1a9f8daf683520c211115b757ae4e
+    count:    1
+    scale:    [0.8, 0.8, 0.862]
+    label:    NUMBER 2
+    no_id:    "a gift number, not an experiment, and the number is its own name; an outside mesh, so nothing is cut into it"

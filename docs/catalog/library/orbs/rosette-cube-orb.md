@@ -31,6 +31,7 @@ shoulder-to-shoulder so their inner edges zigzag into an 8-pointed
 star core. 17 voids per face: 8 petals + 8 boundary cells + the
 pierced star core.
 Render with: bikar render Rosette-Cube-Orb.bkr --format stl -o out.stl
+craft: unlike-petals 8 because the long petals reach the face's four corners and the short ones the middles of its sides
 ```
 
 ## Knobs

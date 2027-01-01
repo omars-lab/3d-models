@@ -32,6 +32,7 @@ shoulder-to-shoulder on a ring so their inner edges zigzag into a
 cells + the pierced star core.
 Render with: bikar render Rosette-Orb.bkr --format stl -o out.stl
 Sweep a knob: bikar render Rosette-Orb.bkr --format stl --param inner=50 -o out.stl
+craft: unlike-petals 10 because the long petals reach the face's five corners and the short ones the middles of its sides
 ```
 
 ## Knobs

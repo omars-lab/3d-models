@@ -98,7 +98,7 @@ pictures are drawn by `catalog.py render-library`.
 
 | Picture | Pattern | File | Status |
 |---|---|---|---|
-| ![Darb-i-Imam\|96](media/library/stars/Darb-i-Imam.webp) | [Darb-i Imam: Self-Similar Girih Subdivision](library/stars/darb-i-imam.md) | `Darb-i-Imam.bkr` | built |
+| ![Darb-i-Imam\|96](media/library/stars/Darb-i-Imam.webp) | [Darb-i Imam: large girih tiles cut into small ones](library/stars/darb-i-imam.md) | `Darb-i-Imam.bkr` | built |
 | ![Gem-Cut\|96](media/library/stars/Gem-Cut.webp) | [Gem Cut](library/stars/gem-cut.md) | `Gem-Cut.bkr` | built |
 | ![Girih-10\|96](media/library/stars/Girih-10.webp) | [Girih 10](library/stars/girih-10.md) | `Girih-10.bkr` | built |
 | ![Girih-Decagon\|96](media/library/stars/Girih-Decagon.webp) | [Girih-Decagon: Girih Tile Demonstration](library/stars/girih-decagon.md) | `Girih-Decagon.bkr` | built |
