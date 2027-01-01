@@ -424,6 +424,13 @@ from the queue in item 2 when Omar asks for it.
     store's. No second picture path in the catalog script: one path for pictures is the
     rule. Agreed with the manager session on 2026-11-10.
 
+- [ ] **The catalog tool calls a failed drawing "nothing flat to draw", and deletes the picture.**
+      `render-library` in `.claude/skills/pattern-catalog/scripts/catalog.py` ignores bikar's exit
+      code. On 2027-01-01 a bikar build nine commits old could not read Darb-i Imam's new
+      `clip pattern to` line, so its picture was dropped; a current build drew it. Done when a bikar
+      error stops the run with bikar's message and the picture stays. A gate runs this script, so the
+      fix needs Omar's sign-off.
+
 ## Handed to the video loop
 
 GO candidates not yet reconstructed go to the youtube repo's ladder, not here. Name the id

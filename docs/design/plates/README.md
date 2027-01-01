@@ -49,7 +49,8 @@ Written by `python3 .claude/gates/plates_gate.py --write` from the plate pages a
 | 27 | [theme-midnight-blue-10101](theme-midnight-blue-10101.md) | waiting | 1 | 1.1 | 0.90 | ok | Midnight blue, one of its 2 plates: does its frame ×1 come out as the theme draws it, in PLA Basic Black (10101)? |
 | 28 | [theme-terracotta-souk-10101](theme-terracotta-souk-10101.md) | waiting | 1 | 1.1 | 0.90 | ok | Terracotta souk, one of its 4 plates: does its frame ×1 come out as the theme draws it, in PLA Basic Black (10101)? |
 | 29 | [theme-night-sky-13101](theme-night-sky-13101.md) | waiting | 1 | 1.1 | 0.89 | ok | Night sky, one of its 4 plates: does its frame ×1 come out as the theme draws it, in PLA Sparkle Onyx Black Sparkle (13101)? |
-| 30 | [balloon-own-1](balloon-own-1.md) | proposed | 2 | 6.5 | 0.31 | ok | Do our own balloon letters print better standing with supports or as two glued halves, and does our Y stand up on its own foot? |
+| 30 | [balloon-32-1](balloon-32-1.md) | proposed | 2 | 4.0 | 0.50 | ok | Does a standing 32 at the banner's size print clean and stand on its own? |
+| 31 | [balloon-own-1](balloon-own-1.md) | proposed | 2 | 6.5 | 0.31 | ok | Do our own balloon letters print better standing with supports or as two glued halves, and does our Y stand up on its own foot? |
 
 **Waiting on a build** (no recipe or slice yet, so no hours; highest value first): [pkt-2](pkt-2.md) (value 6), [sheets-05](sheets-05.md) (value 5).
 
